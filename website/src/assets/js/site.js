@@ -136,16 +136,50 @@
   const fmtSize = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB');
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
+  // One request lists every release of a repo (game versions vX.Y.Z and app versions app-vX.Y.Z).
+  const releasesOf = async (repo) => {
+    const KEY = 'pb-rels:' + repo;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (cached && Date.now() - cached.t < 10 * 60 * 1000) return cached.list;
+    } catch (e) { /* ignore */ }
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = (await r.json()).filter((x) => !x.draft && !x.prerelease).map((x) => ({
+      tag: x.tag_name, date: (x.published_at || '').slice(0, 10),
+      assets: (x.assets || []).map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })),
+    }));
+    try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), list })); } catch (e) { /* ignore */ }
+    return list;
+  };
+  const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const gameVersionsFrom = (list, assets) => list.filter((r) => /^v\d+\.\d+\.\d+$/.test(r.tag)).map((r) => {
+    const files = {};
+    Object.entries(assets).forEach(([os, f]) => { const a = r.assets.find((x) => x.name === f); if (a) files[os] = { url: a.url, size: a.size }; });
+    return { version: r.tag.slice(1), date: r.date, files };
+  }).filter((v) => Object.keys(v.files).length).sort((a, b) => cmpVer(b.version, a.version));
+  const fmtDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString(SRB ? 'sr-Latn-RS' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   $$('[data-download]').forEach(async (box) => {
     const repo = box.dataset.repo;
     const assets = JSON.parse(box.dataset.assets || '{}');
     const primary = $('[data-dl-primary]', box);
     const note = $('[data-dl-note]', box);
     const list = $('[data-dl-list]', box);
+    const verWrap = $('[data-dl-ver-wrap]', box);
+    const verSel = $('[data-dl-ver]', box);
     const mine = detectOS();
+    let versions = [];
+    try { versions = JSON.parse(($('[data-versions]', box) || {}).textContent || '[]'); } catch (e) { /* ignore */ }
 
-    const enable = (urls, sizes, version) => {
+    // Show one version's files in the box. The first version in the list is the newest.
+    const show = (v) => {
+      if (!v) return;
+      const urls = {}, sizes = {};
+      Object.entries(v.files).forEach(([k, f]) => { urls[k] = f.url; sizes[k] = f.size; });
       const os = mine && urls[mine] ? mine : null;
+      const latest = v === versions[0];
       primary.classList.remove('is-disabled');
       primary.removeAttribute('aria-disabled');
       primary.href = urls[os || 'windows'] || Object.values(urls)[0];
@@ -154,50 +188,126 @@
       list.hidden = false;
       $$('.dl-os', list).forEach((a) => {
         const k = a.dataset.os;
-        if (!urls[k]) { a.remove(); return; }
+        a.hidden = !urls[k];
+        if (!urls[k]) return;
         a.href = urls[k];
         a.classList.toggle('is-mine', k === os);
         const small = $('[data-size]', a);
-        if (small && sizes[k]) small.textContent = `.zip · ${fmtSize(sizes[k])}`;
+        if (small) small.textContent = sizes[k] ? `.zip · ${fmtSize(sizes[k])}` : '.zip';
       });
       if (isMobile) note.textContent = SRB ? `${box.dataset.title} je igra za računar. Otvori ovu stranicu na Windowsu, macOS-u ili Linuxu da bi igrao.` : `${box.dataset.title} is a computer game. Open this page on Windows, macOS or Linux to play.`;
-      else note.textContent = version ? (SRB ? `Verzija ${version} · besplatno preuzimanje` : `Version ${version} · free download`) : (SRB ? 'Besplatno preuzimanje' : 'Free download');
-      if (version) { const v = $('[data-version]'); if (v) v.textContent = version; }
+      else if (latest) note.textContent = SRB ? `Verzija ${v.version} · besplatno preuzimanje` : `Version ${v.version} · free download`;
+      else note.textContent = SRB ? `Starija verzija ${v.version} · najnovija je ${versions[0].version}` : `Older version ${v.version} · the newest is ${versions[0].version}`;
+      const app = $('[data-app-link]', box);
+      if (app) app.href = `pbstudios://install/${box.dataset.slug}${latest ? '' : '?version=' + v.version}`;
     };
+    const fillSelect = () => {
+      if (!verSel) return;
+      const cur = verSel.value;
+      verSel.innerHTML = versions.map((v, i) => `<option value="${esc(v.version)}">${esc(v.version)}${i === 0 ? (SRB ? ' (najnovija)' : ' (latest)') : ''}</option>`).join('');
+      if (versions.some((v) => v.version === cur)) verSel.value = cur;
+      verWrap.hidden = versions.length < 2;
+    };
+    if (verSel) verSel.addEventListener('change', () => show(versions.find((v) => v.version === verSel.value)));
 
-    const direct = Object.fromEntries(Object.entries(assets).map(([k, f]) => [k, `https://github.com/${repo}/releases/latest/download/${f}`]));
-    if (box.dataset.status === 'released') enable(direct, {}, '');
+    if (box.dataset.status === 'released' && versions.length) show(versions[0]);
 
-    // Ask GitHub whether a release exists. This turns the buttons on automatically on release day.
+    // Ask GitHub for the live list of versions. New versions appear without rebuilding the site,
+    // and the buttons switch on by themselves on release day.
     if (!repo) return;
-    const KEY = 'pb-rel:' + repo;
-    let rel = null;
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-      if (cached && Date.now() - cached.t < 10 * 60 * 1000) rel = cached.rel;
-    } catch (e) { /* ignore */ }
-    if (!rel) {
-      try {
-        const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-        const raw = r.ok ? await r.json() : null;
-        // Keep only what we need. `url` is the real file link (browser_download_url);
-        // GitHub's own `url` field is an API address that shows JSON instead of downloading.
-        rel = raw ? { tag_name: raw.tag_name, published_at: raw.published_at, assets: (raw.assets || []).map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) } : { none: true };
-        try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), rel })); } catch (e) { /* ignore */ }
-      } catch (e) { return; }
-    }
-    if (!rel || rel.none || !rel.assets) return;
-    const urls = {}, sizes = {};
-    Object.entries(assets).forEach(([k, f]) => {
-      const a = rel.assets.find((x) => x.name === f);
-      if (a && a.url) { urls[k] = a.url; sizes[k] = a.size; }
-    });
-    if (Object.keys(urls).length) {
-      enable(urls, sizes, (rel.tag_name || '').replace(/^v/, ''));
-      const d = $('[data-release-date]');
-      if (d && rel.published_at && /announced/i.test(d.textContent)) d.textContent = new Date(rel.published_at).toLocaleDateString(SRB ? 'sr-Latn-RS' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    }
+    let live;
+    try { live = gameVersionsFrom(await releasesOf(repo), assets); } catch (e) { return; }
+    if (!live.length) return;
+    versions = live;
+    fillSelect();
+    show(versions.find((v) => verSel && v.version === verSel.value) || versions[0]);
+    const vEl = $('[data-version]'); if (vEl) vEl.textContent = versions[0].version;
+    const d = $('[data-release-date]');
+    if (d && /announced|najav/i.test(d.textContent)) d.textContent = fmtDay(versions[versions.length - 1].date);
+    renderVersions(versions);
   });
+
+  /* ---- all versions list ---- */
+  function renderVersions(versions) {
+    const box = $('[data-versions-list]');
+    if (!box || !versions.length) return;
+    const icons = {};
+    $$('.ver-file[title]', box).forEach((a) => { const k = Object.keys(OS).find((o) => OS[o] === a.title); if (k && !icons[k]) icons[k] = $('svg', a).outerHTML; });
+    const pb = ($('.ver-app .pb-ic', box) || {}).outerHTML || '';
+    const slug = box.dataset.slug;
+    box.innerHTML = versions.map((v, i) => `<div class="ver${i === 0 ? ' is-latest' : ''}">
+      <div class="ver-head"><b class="ver-num">${esc(v.version)}</b>${i === 0 ? `<span class="badge latest">${SRB ? 'Najnovija' : 'Latest'}</span>` : ''}${v.date ? `<time datetime="${v.date}">${fmtDay(v.date)}</time>` : ''}</div>
+      <div class="ver-files">${Object.keys(OS).filter((os) => v.files[os]).map((os) => `<a class="ver-file" href="${esc(v.files[os].url)}" title="${OS[os]}">${icons[os] || ''}<span>${OS[os]}</span>${v.files[os].size ? `<small>${fmtSize(v.files[os].size)}</small>` : ''}</a>`).join('')}<a class="ver-file ver-app" href="pbstudios://install/${esc(slug)}?version=${esc(v.version)}" data-app-link>${pb}<span>${SRB ? 'Instaliraj preko aplikacije' : 'Install with the app'}</span></a></div>
+    </div>`).join('');
+    bindAppLinks(box);
+  }
+
+  /* ---- PB Studios App download box ---- */
+  $$('[data-appdl]').forEach(async (box) => {
+    const assets = JSON.parse(box.dataset.assets || '{}');
+    const primary = $('[data-appdl-primary]', box);
+    const note = $('[data-appdl-note]', box);
+    const mine = detectOS();
+    const pick = () => {
+      const a = $(`.dl-os[data-os="${mine}"]`, box);
+      $$('.dl-os', box).forEach((x) => x.classList.toggle('is-mine', x.dataset.os === mine));
+      if (!a) return;
+      primary.href = a.href;
+      primary.querySelector('span').textContent = SRB ? `Preuzmi za ${OS[mine]}` : `Download for ${OS[mine]}`;
+    };
+    pick();
+    try {
+      const prefix = box.dataset.prefix;
+      const rels = (await releasesOf(box.dataset.repo)).filter((r) => r.tag.startsWith(prefix))
+        .sort((a, b) => cmpVer(b.tag.slice(prefix.length), a.tag.slice(prefix.length)));
+      const top = rels[0];
+      if (!top) return;
+      $$('.dl-os', box).forEach((x) => {
+        const f = top.assets.find((a) => a.name === assets[x.dataset.os]);
+        if (!f) return;
+        x.href = f.url;
+        const small = $('small', x);
+        if (small && !/MB|GB/.test(small.textContent)) small.textContent += ` · ${fmtSize(f.size)}`;
+      });
+      note.textContent = SRB ? `Verzija ${top.tag.slice(prefix.length)} · Besplatno · Windows, macOS i Linux` : `Version ${top.tag.slice(prefix.length)} · Free · Windows, macOS and Linux`;
+      pick();
+    } catch (e) { /* keep the links from the page */ }
+  });
+
+  /* ---- "Install with PB Studios App" links ----
+     pbstudios:// opens the app. If nothing happens (the app is not installed yet), point to /app/. */
+  function bindAppLinks(root) {
+    $$('[data-app-link]', root).forEach((a) => {
+      if (a.dataset.bound) return;
+      a.dataset.bound = '1';
+      a.addEventListener('click', () => {
+        if (a.classList.contains('is-disabled')) return;
+        let left = false;
+        const onBlur = () => { left = true; };
+        window.addEventListener('blur', onBlur, { once: true });
+        document.addEventListener('visibilitychange', onBlur, { once: true });
+        setTimeout(() => {
+          window.removeEventListener('blur', onBlur);
+          document.removeEventListener('visibilitychange', onBlur);
+          if (left) return;
+          let tip = $('.app-tip');
+          if (!tip) {
+            tip = document.createElement('div');
+            tip.className = 'app-tip';
+            tip.setAttribute('role', 'status');
+            document.body.appendChild(tip);
+          }
+          tip.innerHTML = SRB
+            ? 'Ništa se nije otvorilo? Prvo instaliraj <a href="/sr/app/">PB Studios aplikaciju</a>, pa klikni ponovo.'
+            : 'Nothing opened? Install the <a href="/app/">PB Studios App</a> first, then click again.';
+          tip.classList.add('is-on');
+          clearTimeout(tip._t);
+          tip._t = setTimeout(() => tip.classList.remove('is-on'), 9000);
+        }, 1600);
+      });
+    });
+  }
+  bindAppLinks(document);
 
   /* ---- share ---- */
   $$('[data-share]').forEach((b) => b.addEventListener('click', async () => {

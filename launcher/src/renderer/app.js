@@ -1,0 +1,452 @@
+/* PB Studios App: the window. Store, library, downloads and settings. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ICON = {
+    store: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1 2.5 2.6 2.5S20 10.9 20 9.5M5.5 12v8h13v-8M10 20v-5h4v5"/>',
+    library: '<path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.5-1 2 13.5-3.5 1z"/>',
+    downloads: '<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    back: '<path d="m15 5-7 7 7 7"/>',
+    play: '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>',
+    more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    update: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    desktop: '<path d="M4 5h16v11H4zM9 20h6M12 16v4"/>',
+    menu: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    trophies: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    door: '<path d="M6 21V4h12v17M4 21h16M14 12h.01"/>',
+    sword: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1-5 2 2"/>',
+    coop: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6m1.5-9.5a2.5 2.5 0 1 0 0-5M18 14c1.8.6 3 2.4 3 4.5"/>',
+    skull: '<path d="M12 3a8 8 0 0 0-5 14.2V21h10v-3.8A8 8 0 0 0 12 3zM9 12.5h.01M15 12.5h.01M10 21v-2m4 2v-2"/>',
+    map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
+    home: '<path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/>',
+    shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+    shrine: '<path d="M12 3c1.5 2.2 3 3.6 3 5.5a3 3 0 0 1-6 0C9 6.6 10.5 5.2 12 3zM5 21h14M7 21v-5h10v5M4 16h16"/>',
+    heart: '<path d="M12 20s-7-4.4-9-9c-1.3-3 .8-6.5 4.2-6.5 2 0 3.5 1.2 4.8 3 1.3-1.8 2.8-3 4.8-3 3.4 0 5.5 3.5 4.2 6.5-2 4.6-9 9-9 9z"/>',
+    note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',
+    coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6c0 2.4-5 1.2-5 3.6 0 1 1.1 1.8 2.5 1.8s2.5-.6 2.5-1.5"/>',
+  };
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</g></svg>`;
+
+  let S = null;                       // state from the main process
+  let route = { view: 'store' };
+  const history = [];
+  let lastSig = '';
+  let query = '';
+
+  const L = () => window.I18N[(S && S.settings.language) || 'en'];
+  const t = (k, vars) => { let s = L()[k] ?? window.I18N.en[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+  const lang = () => (S && S.settings.language) || 'en';
+  const txt = (g) => (g.text && (g.text[lang()] || g.text.en)) || {};
+  const fmtSize = (b) => (!b ? '—' : b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB');
+  const fmtSpeed = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB/s' : Math.round(b / 1e3) + ' KB/s');
+  const fmtTime = (s) => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : m ? `${m} min ${s % 60} s` : `${s} s`; };
+  const fmtDate = (d) => (d ? new Date(d.length === 10 ? d + 'T12:00:00Z' : d).toLocaleDateString(lang() === 'sr' ? 'sr-Latn-RS' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
+  const fmtPlay = (s) => (!s ? '—' : s >= 3600 ? t('hours', { n: (s / 3600).toFixed(1) }) : t('minutes', { n: Math.max(1, Math.round(s / 60)) }));
+  const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const OSK = { macos: 'mac', windows: 'win', linux: 'lin' };
+
+  const game = (slug) => S.catalog.games.find((g) => g.slug === slug);
+  const vers = (slug) => S.versions[slug] || [];
+  const rec = (slug) => S.installs[slug];
+  const hasUpdate = (slug) => { const r = rec(slug), v = vers(slug)[0]; return !!(r && v && !r.pinned && cmpVer(v.version, r.version) > 0); };
+  const trophyList = (slug) => (S.trophies || {})[slug] || [];
+  const trophyCount = (slug) => trophyList(slug).filter((x) => x.unlocked).length;
+  const busy = (slug) => (S.job && S.job.slug === slug) || S.queue.some((q) => q.slug === slug);
+
+  /* ---------- actions ---------- */
+  const act = async (fn) => { try { await fn(); } catch (e) { toast('error', e.message); } };
+  const go = (r, remember = true) => { if (remember && route.view !== r.view || remember && route.slug !== r.slug) history.push(route); route = r; render(true); $('#view').scrollTop = 0; };
+  const goBack = () => { route = history.pop() || { view: 'store' }; render(true); };
+
+  /* ---------- toasts ---------- */
+  function toast(kind, text) {
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.innerHTML = `${ic(kind === 'error' ? 'x' : kind === 'ok' ? 'check' : kind === 'trophy' ? 'trophy' : 'update')}<span>${esc(text)}</span>`;
+    $('#toasts').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('on'));
+    setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, kind === 'error' ? 8000 : 5000);
+  }
+
+  /* ---------- popup menu ---------- */
+  function openMenu(anchor, items) {
+    const m = $('#menu');
+    m.innerHTML = items.map((it, i) => (it === '-' ? '<hr>' : `<button type="button" data-i="${i}" class="${it.danger ? 'danger' : ''}${it.on !== undefined ? ' toggle' : ''}">${ic(it.icon)}<span>${esc(it.label)}</span>${it.on !== undefined ? `<i class="sw${it.on ? ' on' : ''}"></i>` : ''}</button>`)).join('');
+    m.hidden = false;
+    const r = anchor.getBoundingClientRect();
+    const w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.min(innerWidth - w - 12, Math.max(12, r.right - w)) + 'px';
+    m.style.top = (r.bottom + h + 12 > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
+    $$('button', m).forEach((b) => b.addEventListener('click', () => { m.hidden = true; items[+b.dataset.i].run(); }));
+    setTimeout(() => document.addEventListener('mousedown', function close(e) { if (!m.contains(e.target)) { m.hidden = true; document.removeEventListener('mousedown', close); } }), 0);
+  }
+
+  /* ---------- the main button of a game ---------- */
+  function actionButton(slug, big = false, chosen) {
+    const r = rec(slug), list = vers(slug), top = list[0];
+    const cls = `btn ${big ? 'btn-lg' : ''}`;
+    if (S.job && S.job.slug === slug) {
+      return `<div class="prog-btn ${big ? 'big' : ''}" data-prog="${esc(slug)}"><div class="prog-fill"></div><span class="prog-label"></span><button class="prog-x" type="button" data-cancel="${esc(slug)}" title="${esc(t('cancel'))}">${ic('x')}</button></div>`;
+    }
+    if (S.queue.some((q) => q.slug === slug)) return `<button class="${cls} btn-soft" type="button" data-cancel="${esc(slug)}">${ic('clock')}<span>${esc(t('queued'))}</span></button>`;
+    if (!top) return `<button class="${cls} btn-soft" type="button" disabled>${esc(t('comingSoon'))}</button>`;
+    const want = chosen && list.find((v) => v.version === chosen);
+    if (!top.files[S.platform] && !r) return `<button class="${cls} btn-soft" type="button" disabled>${esc(t('notForYou'))}</button>`;
+    if (r && want && want.version !== r.version) {
+      const label = want === top ? t('updateTo', { v: want.version }) : t('switchTo', { v: want.version });
+      return `<button class="${cls} btn-accent" type="button" data-install="${esc(slug)}" data-version="${esc(want.version)}">${ic('update')}<span>${esc(label)}</span></button>`;
+    }
+    if (r && S.running[slug]) return `<button class="${cls} btn-play is-running" type="button" disabled>${ic('play')}<span>${esc(t('playing'))}</span></button>`;
+    if (r && hasUpdate(slug) && !big) return `<button class="${cls} btn-accent" type="button" data-install="${esc(slug)}" data-version="${esc(top.version)}">${ic('update')}<span>${esc(t('update'))}</span></button>`;
+    if (r) return `<button class="${cls} btn-play" type="button" data-play="${esc(slug)}">${ic('play')}<span>${esc(t('play'))}</span></button>`;
+    const v = want || top;
+    return `<button class="${cls} btn-accent" type="button" data-install="${esc(slug)}" data-version="${esc(v.version)}">${ic('downloads')}<span>${esc(v === top ? t('install') : t('installV', { v: v.version }))}</span></button>`;
+  }
+
+  function progressText() {
+    const j = S.job;
+    if (!j) return '';
+    const pct = j.total ? Math.floor((j.done / j.total) * 100) : 0;
+    if (j.phase === 'install') return `${t('installing')}…`;
+    return `${t('downloading')} ${pct}%`;
+  }
+  function updateProgress() {
+    const j = S.job;
+    $$('[data-prog]').forEach((el) => {
+      if (!j || el.dataset.prog !== j.slug) return;
+      const pct = j.phase === 'install' ? 100 : j.total ? (j.done / j.total) * 100 : 0;
+      $('.prog-fill', el).style.width = pct + '%';
+      el.classList.toggle('installing', j.phase === 'install');
+      $('.prog-label', el).textContent = progressText();
+    });
+    $$('[data-prog-detail]').forEach((el) => {
+      if (!j) return;
+      const left = j.speed ? (j.total - j.done) / j.speed : 0;
+      el.textContent = j.phase === 'install' ? `${t('installing')}…` : `${fmtSize(j.done)} ${t('of')} ${fmtSize(j.total)} · ${fmtSpeed(j.speed || 0)}${left ? ` · ${fmtTime(left)} ${t('left')}` : ''}`;
+    });
+    const badge = $('#nav [data-view="downloads"] .count');
+    if (badge && j) badge.style.setProperty('--p', (j.total ? j.done / j.total : 0) * 100 + '%');
+  }
+
+  /* ---------- views ---------- */
+  function viewStore() {
+    const list = S.catalog.games.filter((g) => !query || (txt(g).title + ' ' + (txt(g).genres || []).join(' ')).toLowerCase().includes(query));
+    const f = S.catalog.games[0];
+    const hero = f && !query ? `<section class="hero" style="--img:url('${esc(f.images.hero)}')">
+      <div class="hero-copy">
+        <span class="kicker">${esc(t('featured'))} · ${esc(txt(f).price || t('free'))}</span>
+        <img class="hero-logo" src="${esc(f.images.logo)}" alt="${esc(txt(f).title)}">
+        <p>${esc(txt(f).tagline)}</p>
+        <div class="row">${actionButton(f.slug, true)}<button class="btn btn-glass btn-lg" type="button" data-open="${esc(f.slug)}">${esc(t('about'))}</button></div>
+      </div>
+    </section>` : '';
+    const teasers = query ? [] : (S.catalog.teasers || []);
+    return `${hero}
+    <section class="sect">
+      <h2>${esc(t('allGames'))}</h2>
+      <div class="caps">
+        ${list.map((g) => `<button class="cap" type="button" data-open="${esc(g.slug)}">
+          <span class="cap-img"><img src="${esc(g.images.capsule)}" alt="" loading="lazy">${hasUpdate(g.slug) ? `<span class="pill">${esc(t('updateAvail'))}</span>` : rec(g.slug) ? `<span class="pill ok">${ic('check')}${esc(t('installed'))}</span>` : ''}</span>
+          <span class="cap-kind">${esc(txt(g).kind || '')}</span>
+          <span class="cap-title">${esc(txt(g).shortTitle)}</span>
+          <span class="cap-sub">${esc(g.status === 'released' ? (txt(g).price || t('free')) : t('comingSoon'))}</span>
+        </button>`).join('')}
+        ${teasers.map((x) => { const tt = (x.text && (x.text[lang()] || x.text.en)) || x; return `<div class="cap teaser"><span class="cap-img"><img src="${esc(x.image)}" alt="" loading="lazy"></span><span class="cap-kind">${esc(tt.kind)}</span><span class="cap-title">${esc(tt.title)}</span><span class="cap-sub">${esc(tt.status)}</span></div>`; }).join('')}
+      </div>
+      ${!query ? `<div class="more-note">${ic('globe')}<div><b>${esc(t('moreGames'))}</b><span>${esc(t('moreGamesText'))}</span></div></div>` : ''}
+    </section>`;
+  }
+
+  function versionPicker(slug) {
+    const r = rec(slug), list = vers(slug);
+    if (!list.length) return '';
+    const sel = route.version || (r ? r.version : list[0].version);
+    return `<label class="select" title="${esc(t('version'))}"><span class="select-k">${esc(t('version'))}</span><select data-version-pick="${esc(slug)}">
+      ${list.map((v, i) => `<option value="${esc(v.version)}"${v.version === sel ? ' selected' : ''}${v.files[S.platform] ? '' : ' disabled'}>${esc(v.version)}${i === 0 ? ` (${t('latest')})` : ''}${r && r.version === v.version ? ` · ${t('installedV')}` : ''}</option>`).join('')}
+    </select>${ic('chevron')}</label>`;
+  }
+
+  function viewGame() {
+    const g = game(route.slug);
+    if (!g) return viewStore();
+    const x = txt(g), r = rec(g.slug), list = vers(g.slug);
+    const req = (x.requirements || {})[S.platform] || [];
+    const chosen = route.version || (r ? r.version : list[0] && list[0].version);
+    return `<section class="ghero" style="--img:url('${esc(g.images.hero)}')">
+      <div class="ghero-copy">
+        <img class="hero-logo" src="${esc(g.images.logo)}" alt="${esc(x.title)}">
+        <p class="tagline">${esc(x.tagline)}</p>
+      </div>
+    </section>
+    <div class="actionbar glass">
+      ${actionButton(g.slug, true, chosen)}
+      ${versionPicker(g.slug)}
+      <div class="actionbar-info">${r ? `<span><b>${esc(r.external ? t('foundHere') : t('installed'))}</b> · ${esc(r.version === '?' ? t('unknownVersion') : r.version)}${r.pinned ? ` · <span class="warn">${esc(t('older'))}</span>` : ''}</span><span>${esc(t('playTime'))}: ${esc(fmtPlay(r.playTime))}</span>` : `<span>${esc(t('notInstalled'))}</span>${list[0] && list[0].files[S.platform] ? `<span>${esc(fmtSize(list[0].files[S.platform].size))}</span>` : ''}`}</div>
+      ${r ? `<button class="icon-btn" type="button" data-manage="${esc(g.slug)}" title="${esc(t('manage'))}">${ic('more')}</button>` : ''}
+    </div>
+    ${S.job && S.job.slug === g.slug ? `<p class="prog-detail" data-prog-detail></p>` : ''}
+    <div class="ggrid">
+      <div>
+        <section class="sect">
+          <div class="shots">${g.screens.map((s, i) => `<button type="button" class="shot" data-shot="${i}"><img src="${esc(s.thumb)}" alt="${esc((x.screens || [])[i] || '')}" loading="lazy"></button>`).join('')}</div>
+        </section>
+        ${(g.trophies || []).length ? `<section class="sect">
+          <div class="t-title"><h2>${esc(t('trophies'))}</h2><button class="link" type="button" data-view="trophies">${esc(t('seeAll'))}</button></div>
+          ${trophyHead(g)}${trophyGrid(g, 6)}
+        </section>` : ''}
+        <section class="sect">
+          <h2>${esc(t('about'))}</h2>
+          <p class="lead">${esc(x.summary)}</p>
+          ${(x.about || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+        </section>
+        <section class="sect">
+          <h2>${esc(t('features'))}</h2>
+          <div class="feats">${(x.highlights || []).map((h) => `<div class="feat glass"><h3>${esc(h.title)}</h3><p>${esc(h.text)}</p></div>`).join('')}</div>
+        </section>
+      </div>
+      <aside class="gside">
+        <div class="card glass">
+          <h3>${esc(t('details'))}</h3>
+          <dl class="facts">
+            <div><dt>${esc(t('genres'))}</dt><dd>${esc((x.genres || []).join(', '))}</dd></div>
+            <div><dt>${esc(t('players'))}</dt><dd>${esc(x.players)}</dd></div>
+            <div><dt>${esc(t('languages'))}</dt><dd>${esc(x.languages)}</dd></div>
+            <div><dt>${esc(t('released'))}</dt><dd>${esc(fmtDate(g.releaseDate))}</dd></div>
+            ${r ? `<div><dt>${esc(t('size'))}</dt><dd>${esc(fmtSize(r.size))}</dd></div><div><dt>${esc(t('lastPlayed'))}</dt><dd>${esc(r.lastPlayed ? fmtDate(r.lastPlayed) : t('never'))}</dd></div>` : ''}
+          </dl>
+          <button class="link" type="button" data-web="${esc(g.page)}">${ic('globe')}<span>${esc(t('website'))}</span></button>
+        </div>
+        ${req.length ? `<div class="card glass"><h3>${esc(t('requirements'))} · ${esc(t(OSK[S.platform]))}</h3><dl class="facts">${req.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>` : ''}
+      </aside>
+    </div>`;
+  }
+
+  function trophyGrid(g, limit) {
+    const st = trophyList(g.slug);
+    let defs = g.trophies || [];
+    if (limit) defs = defs.slice().sort((a, b) => (st.find((x) => x.id === b.id) || {}).unlocked - (st.find((x) => x.id === a.id) || {}).unlocked).slice(0, limit);
+    return `<div class="trophies">${defs.map((t) => {
+      const x = st.find((y) => y.id === t.id) || {};
+      const name = t.name[lang()] || t.name.en, text = t.text[lang()] || t.text.en;
+      return `<div class="trophy glass${x.unlocked ? ' on' : ''}" title="${esc(text)}">
+        <span class="t-ic">${ic(x.unlocked ? (ICON[t.icon] ? t.icon : 'trophy') : 'lock')}</span>
+        <span class="t-txt"><b>${esc(name)}</b><small>${esc(text)}</small>
+        ${x.unlocked ? `<small class="t-date">${esc(fmtDate(x.at))}</small>` : x.need ? `<span class="t-bar"><i style="width:${Math.round((x.have / x.need) * 100)}%"></i></span><small class="t-date">${x.have} / ${x.need}</small>` : ''}</span>
+      </div>`;
+    }).join('')}</div>`;
+  }
+  function trophyHead(g) {
+    const n = trophyCount(g.slug), m = (g.trophies || []).length;
+    return `<div class="t-head"><div class="t-ring" style="--p:${m ? (n / m) * 100 : 0}%"><span>${n}</span></div><div><b>${esc(t('trophiesOf', { n, m }))}</b><small>${esc(t('trophiesHow'))}</small></div></div>`;
+  }
+  function viewTrophies() {
+    const list = S.catalog.games.filter((g) => (g.trophies || []).length);
+    return `<section class="sect"><h1>${esc(t('trophies'))}</h1>
+      ${list.map((g) => `<div class="sect"><div class="t-game"><img src="${esc(g.images.capsule)}" alt=""><div><h2>${esc(txt(g).title)}</h2>${trophyHead(g)}</div></div>${trophyGrid(g)}</div>`).join('')}
+    </section>`;
+  }
+
+  function viewLibrary() {
+    const mine = S.catalog.games.filter((g) => rec(g.slug) || busy(g.slug)).filter((g) => !query || txt(g).title.toLowerCase().includes(query));
+    if (!mine.length) return `<div class="empty">${ic('library', 'big')}<h2>${esc(t('emptyLib'))}</h2><p>${esc(t('emptyLibText'))}</p><button class="btn btn-accent" type="button" data-go="store">${esc(t('goStore'))}</button></div>`;
+    return `<section class="sect"><h1>${esc(t('library'))}</h1><div class="lib">
+      ${mine.map((g) => { const r = rec(g.slug); return `<div class="lib-row glass">
+        <button class="lib-art" type="button" data-open="${esc(g.slug)}"><img src="${esc(g.images.wide)}" alt=""></button>
+        <div class="lib-info"><button class="lib-title" type="button" data-open="${esc(g.slug)}">${esc(txt(g).title)}</button>
+          <span>${r ? `${esc(t('version'))} ${esc(r.version === '?' ? t('unknownVersion') : r.version)} · ${esc(fmtSize(r.size))} · ${esc(t('playTime'))}: ${esc(fmtPlay(r.playTime))}${(g.trophies || []).length ? ` · ${ic('trophy', 'inline')} ${trophyCount(g.slug)}/${g.trophies.length}` : ''}` : esc(t('queued'))}${hasUpdate(g.slug) ? ` · <b class="accent">${esc(t('updateAvail'))}</b>` : ''}</span></div>
+        <div class="row">${actionButton(g.slug)}${r ? `<button class="icon-btn" type="button" data-manage="${esc(g.slug)}" title="${esc(t('manage'))}">${ic('more')}</button>` : ''}</div>
+      </div>`; }).join('')}
+    </div></section>`;
+  }
+
+  function viewDownloads() {
+    const j = S.job;
+    if (!j && !S.queue.length) return `<div class="empty">${ic('downloads', 'big')}<h2>${esc(t('noDownloads'))}</h2><p>${esc(t('noDownloadsText'))}</p></div>`;
+    const row = (slug, v, now) => { const g = game(slug); return `<div class="dl-row glass">
+      <img src="${esc(g.images.capsule)}" alt="">
+      <div class="dl-info"><b>${esc(txt(g).title)}</b><span>${esc(t('version'))} ${esc(v)}</span>${now ? '<span class="muted" data-prog-detail></span>' : ''}</div>
+      ${now ? actionButton(slug) : `<button class="btn btn-soft" type="button" data-cancel="${esc(slug)}">${ic('x')}<span>${esc(t('cancel'))}</span></button>`}
+    </div>`; };
+    return `<section class="sect"><h1>${esc(t('downloads'))}</h1>${j ? row(j.slug, j.version, true) : ''}
+      ${S.queue.length ? `<h2 class="sub">${esc(t('upNext'))}</h2>${S.queue.map((q) => row(q.slug, q.version, false)).join('')}` : ''}</section>`;
+  }
+
+  function seg(key, options) {
+    return `<div class="seg" role="radiogroup">${options.map(([v, label]) => `<button type="button" role="radio" aria-checked="${S.settings[key] === v}" data-set="${key}" data-val="${v}">${esc(label)}</button>`).join('')}</div>`;
+  }
+  function toggle(key, label, sub) {
+    return `<label class="set-row"><span><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><input type="checkbox" class="switch" data-toggle="${key}"${S.settings[key] ? ' checked' : ''}></label>`;
+  }
+  function appUpdateBlock() {
+    const u = S.appUpdate || {};
+    if (!S.packaged) return `<p class="muted">${esc(t('devBuild'))}</p>`;
+    if (u.state === 'available') return `<div class="upd"><span>${esc(t('updateReady', { v: u.latest }))}</span><button class="btn btn-accent" type="button" data-app-update>${ic('update')}<span>${esc(t('updateRestart'))}</span></button></div>`;
+    if (u.state === 'downloading') return `<div class="upd"><span>${esc(t('updatingApp'))} ${u.total ? Math.floor((u.done / u.total) * 100) : 0}%</span></div>`;
+    return `<div class="upd"><span class="muted">${esc(u.state === 'checking' ? t('checking') : u.state === 'latest' ? t('upToDate') : u.state === 'error' ? t('updateError') : '')}</span><button class="btn btn-soft" type="button" data-check-update>${esc(t('checkUpdates'))}</button></div>`;
+  }
+  function viewSettings() {
+    const P = S.platform;
+    return `<section class="sect settings"><h1>${esc(t('settings'))}</h1>
+      <div class="card glass"><h3>${esc(t('general'))}</h3>
+        <div class="set-row"><span><b>${esc(t('language'))}</b></span>${seg('language', [['en', 'English'], ['sr', 'Srpski']])}</div>
+      </div>
+      <div class="card glass"><h3>${esc(t('look'))}</h3>
+        <div class="set-row"><span><b>${esc(t('appearance'))}</b></span>${seg('theme', [['system', t('themeSystem')], ['light', t('themeLight')], ['dark', t('themeDark')]])}</div>
+        ${P === 'macos' ? `<div class="set-row"><span><b>${esc(t('glass'))}</b></span>${seg('glass', [['clear', t('glassClear')], ['tinted', t('glassTinted')], ['solid', t('glassSolid')]])}</div>` : ''}
+        ${P === 'windows' ? `<div class="set-row"><span><b>${esc(t('backdrop'))}</b></span>${seg('backdrop', [['mica', t('mica')], ['acrylic', t('acrylic')], ['solid', t('solid')]])}</div>` : ''}
+        ${P !== 'linux' ? `<div class="set-row"><span><b>${esc(t('accent'))}</b></span>${seg('accent', [['system', t('accentSystem')], ['brand', t('accentBrand')]])}</div>` : ''}
+      </div>
+      <div class="card glass"><h3>${esc(t('gamesSection'))}</h3>
+        <div class="set-row"><span><b>${esc(t('gamesFolder'))}</b><small class="path">${esc(S.settings.libraryDir)}</small></span><button class="btn btn-soft" type="button" data-folder>${esc(t('change'))}</button></div>
+        ${toggle('autoUpdateGames', t('autoUpdate'), t('autoUpdateSub'))}
+        ${toggle('desktopShortcut', t('newDesktop'))}
+        ${P !== 'macos' ? toggle('menuShortcut', t('newMenu')) : ''}
+        ${toggle('hideWhilePlaying', t('hideWhilePlaying'))}
+      </div>
+      <div class="card glass"><h3>${esc(t('app'))}</h3>
+        <div class="set-row"><span><b>PB Studios</b><small>${esc(t('appVersion', { v: S.appVersion }))}</small></span><button class="link" type="button" data-web="https://pbstudios.web.app/app/">${ic('globe')}<span>${esc(t('website2'))}</span></button></div>
+        ${appUpdateBlock()}
+      </div>
+    </section>`;
+  }
+
+  /* ---------- sidebar ---------- */
+  function renderSide() {
+    const updates = Object.keys(S.installs).filter(hasUpdate).length;
+    const dl = (S.job ? 1 : 0) + S.queue.length;
+    const items = [['store', t('store')], ['library', t('library'), updates], ['trophies', t('trophies')], ['downloads', t('downloads'), dl], ['settings', t('settings')]];
+    const cur = route.view === 'game' ? 'store' : route.view;
+    $('#nav').innerHTML = items.map(([v, label, n]) => `<button type="button" data-view="${v}" class="${cur === v ? 'on' : ''}">${ic(v)}<span>${esc(label)}</span>${n ? `<i class="count${v === 'downloads' && S.job ? ' ring' : ''}">${n}</i>` : ''}</button>`).join('');
+    const u = S.appUpdate || {};
+    $('#side-foot').innerHTML = `${u.state === 'available' ? `<button class="upd-pill" type="button" data-app-update>${ic('update')}<span><b>${esc(t('updateRestart'))}</b><small>${esc(t('updateReady', { v: u.latest }))}</small></span></button>` : ''}
+      ${u.state === 'downloading' ? `<div class="upd-pill"><span><b>${esc(t('updatingApp'))}</b><small>${u.total ? Math.floor((u.done / u.total) * 100) : 0}%</small></span></div>` : ''}
+      ${!S.online ? `<p class="offline">${esc(t('offline'))}</p>` : ''}
+      <span class="ver">PB Studios ${esc(S.appVersion)}</span>`;
+  }
+
+  /* ---------- render ---------- */
+  function signature() {
+    const j = S.job;
+    return JSON.stringify([route, query, S.settings, S.installs, Object.keys(S.versions).map((k) => S.versions[k].length + (S.versions[k][0] || {}).version), S.queue, j && [j.slug, j.phase === 'install'], S.running, S.appUpdate && [S.appUpdate.state, S.appUpdate.state === 'downloading' ? Math.floor((S.appUpdate.done / (S.appUpdate.total || 1)) * 50) : 0], S.catalog.generated, S.online, S.accent, S.dark, S.trophies]);
+  }
+  function applyLook() {
+    const h = document.documentElement;
+    h.dataset.os = S.platform;
+    h.dataset.theme = S.dark ? 'dark' : 'light';
+    h.dataset.glass = S.settings.glass;
+    h.dataset.backdrop = S.settings.backdrop;
+    h.lang = lang();
+    h.style.setProperty('--accent', S.accent);
+    $('#q').placeholder = t('search');
+    const skip = $('#intro-skip'); if (skip) skip.textContent = t('skip');
+    $('#back').innerHTML = ic('back');
+    $('#back').title = t('back');
+    $('#back').hidden = route.view !== 'game';
+  }
+  function render(force) {
+    if (!S) return;
+    const sig = signature();
+    if (!force && sig === lastSig) { updateProgress(); return; }
+    lastSig = sig;
+    applyLook();
+    renderSide();
+    const v = $('#view');
+    const scroll = v.scrollTop;
+    v.innerHTML = ({ store: viewStore, game: viewGame, library: viewLibrary, trophies: viewTrophies, downloads: viewDownloads, settings: viewSettings }[route.view] || viewStore)();
+    v.dataset.view = route.view;
+    if (!force) v.scrollTop = scroll;
+    updateProgress();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button, [data-open]');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.view) go({ view: d.view });
+    else if (d.go) go({ view: d.go });
+    else if (d.open) go({ view: 'game', slug: d.open });
+    else if (d.install) act(() => window.pb.install(d.install, d.version));
+    else if (d.play) act(() => window.pb.play(d.play));
+    else if (d.cancel) act(() => window.pb.cancel(d.cancel));
+    else if (d.web) act(() => window.pb.openExternal(d.web));
+    else if (d.set) act(() => window.pb.set({ [d.set]: d.val }));
+    else if (d.folder !== undefined) act(() => window.pb.chooseFolder());
+    else if (d.appUpdate !== undefined) act(() => window.pb.applyAppUpdate());
+    else if (d.checkUpdate !== undefined) act(() => window.pb.checkAppUpdate());
+    else if (d.shot !== undefined) { const g = game(route.slug); if (g) openShot(g, +d.shot); }
+    else if (d.manage) {
+      const slug = d.manage, r = rec(slug);
+      openMenu(b, [
+        { icon: 'folder', label: t('openFolder'), run: () => act(() => window.pb.openFolder(slug)) },
+        { icon: 'desktop', label: t('desktopIcon'), on: !!r.desktop, run: () => act(() => window.pb.shortcut(slug, 'desktop', !r.desktop)) },
+        ...(S.platform === 'macos' ? [] : [{ icon: 'menu', label: t('menuEntry'), on: !!r.menu, run: () => act(() => window.pb.shortcut(slug, 'menu', !r.menu)) }]),
+        { icon: 'wrench', label: t('repair'), run: () => act(() => window.pb.repair(slug)) },
+        '-',
+        { icon: 'trash', label: t('uninstall'), danger: true, run: () => act(() => window.pb.uninstall(slug)) },
+      ]);
+    }
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset.versionPick) { route = { ...route, version: el.value }; render(true); }
+    if (el.dataset.toggle) act(() => window.pb.set({ [el.dataset.toggle]: el.checked }));
+  });
+  $('#back').addEventListener('click', goBack);
+  $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); if (!['store', 'library'].includes(route.view)) route = { view: 'store' }; render(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { if (!$('#menu').hidden) $('#menu').hidden = true; else if ($('.lightbox')) $('.lightbox').remove(); else if (route.view === 'game') goBack(); }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); $('#q').focus(); }
+  });
+
+  function openShot(g, i) {
+    const box = document.createElement('div');
+    box.className = 'lightbox';
+    const show = () => { box.innerHTML = `<img src="${esc(g.screens[i].full)}" alt=""><button class="icon-btn lb-x" type="button">${ic('x')}</button>`; };
+    show();
+    box.addEventListener('click', (e) => { if (e.target.closest('.lb-x') || e.target === box) box.remove(); else { i = (i + 1) % g.screens.length; show(); } });
+    document.body.appendChild(box);
+  }
+
+  /* ---------- intro: plays every time the app starts ---------- */
+  function intro() {
+    const box = $('#intro'), v = $('#intro-video');
+    let done = false;
+    const end = () => {
+      if (done) return;
+      done = true;
+      box.classList.add('out');
+      document.body.classList.add('ready');
+      window.pb.introDone();
+      setTimeout(() => { box.remove(); }, 700);
+    };
+    v.addEventListener('ended', end);
+    v.addEventListener('error', end);
+    box.addEventListener('click', end);
+    document.addEventListener('keydown', function k(e) { if (['Escape', 'Enter', ' '].includes(e.key)) { end(); document.removeEventListener('keydown', k); } });
+    v.play().catch(() => { v.muted = true; v.play().catch(end); });
+    setTimeout(end, 9000);
+  }
+
+  /* ---------- start ---------- */
+  window.pb.onState((s) => {
+    S = s;
+    (s.notices || []).forEach((n) => toast(n.kind === 'error-quiet' ? 'error' : n.kind, n.text));
+    render();
+  });
+  window.pb.onNavigate((n) => go(n.view === 'game' ? { view: 'game', slug: n.slug } : { view: n.view }));
+  intro();
+  window.pb.state().then((s) => { S = s; render(true); window.pb.ready(); });
+})();

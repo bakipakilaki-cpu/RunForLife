@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* PB Studios App icon: macOS-style rounded square (824 px on a 1024 px canvas) with a glassy dark body. */
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:transparent}
+.tile{position:absolute;left:100px;top:100px;width:824px;height:824px;border-radius:186px;overflow:hidden;
+  background:radial-gradient(120% 90% at 30% 10%,#3a2a1f 0%,#1a1414 45%,#0c0b0d 100%);
+  box-shadow:0 28px 40px -12px rgba(0,0,0,.55),0 6px 12px rgba(0,0,0,.35)}
+.tile::before{content:"";position:absolute;inset:0;border-radius:186px;
+  background:radial-gradient(70% 55% at 50% 62%,rgba(255,138,42,.45),rgba(255,138,42,0) 70%)}
+.tile::after{content:"";position:absolute;inset:0;border-radius:186px;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.07);
+  background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 38%)}
+img{position:absolute;left:252px;top:240px;width:520px;height:520px;filter:drop-shadow(0 22px 28px rgba(0,0,0,.55))}
+body.flat .tile{left:0;top:0;width:1024px;height:1024px;border-radius:0;box-shadow:none}
+body.flat .tile::before,body.flat .tile::after{border-radius:0}
+body.flat img{left:212px;top:200px;width:600px;height:600px}
+</style></head><body><script>if(location.search.includes('flat'))document.body.classList.add('flat')</script>
+<div class="tile"></div><img src="../../src/assets/brand/pb-mark.svg" alt=""></body></html>

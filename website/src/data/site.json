@@ -19,5 +19,17 @@
       "image": "/assets/brand/capsule-next.webp",
       "alt": "A glowing doorway in the dark: our next game is in development"
     }
-  ]
+  ],
+  "app": {
+    "name": "PB Studios App",
+    "repo": "bakipakilaki-cpu/RunForLife",
+    "tagPrefix": "app-v",
+    "assets": {
+      "windows": "PB-Studios-Windows-Setup.exe",
+      "macos": "PB-Studios-macOS.dmg",
+      "linux": "PB-Studios-Linux.AppImage",
+      "linuxDeb": "PB-Studios-Linux.deb",
+      "macosZip": "PB-Studios-macOS.zip"
+    }
+  }
 }

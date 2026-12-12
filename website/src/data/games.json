@@ -7,13 +7,340 @@
     "status": "released",
     "price": "Free",
     "releaseDate": "2026-12-12",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "repo": "bakipakilaki-cpu/RunForLife",
     "assets": {
       "windows": "RunForLife-Windows.zip",
       "macos": "RunForLife-macOS.zip",
       "linux": "RunForLife-Linux.zip"
     },
+    "launch": {
+      "windows": "RunForLife.exe",
+      "macos": "RunForLife I.app",
+      "linux": "RunForLife.x86_64"
+    },
+    "icon": "/assets/games/run-for-life/icon-256.png",
+    "detect": {
+      "macosBundleId": "com.pbstudios.runforlife",
+      "userData": "RunForLife I",
+      "saves": "^save_\\d+\\.json$"
+    },
+    "trophies": [
+      {
+        "id": "start",
+        "icon": "door",
+        "name": {
+          "en": "Into the Veil",
+          "sr": "U Veo"
+        },
+        "text": {
+          "en": "Start your journey with Stefan and Luka.",
+          "sr": "Započni putovanje sa Stefanom i Lukom."
+        },
+        "when": {
+          "path": "saved_at",
+          "op": "exists"
+        }
+      },
+      {
+        "id": "sword",
+        "icon": "sword",
+        "name": {
+          "en": "Bearer of Light",
+          "sr": "Nosilac svetla"
+        },
+        "text": {
+          "en": "Start a game with the Sword of Light.",
+          "sr": "Započni igru sa Mačem svetlosti."
+        },
+        "when": {
+          "path": "weapon",
+          "op": "eq",
+          "value": "sword"
+        }
+      },
+      {
+        "id": "coop",
+        "icon": "coop",
+        "name": {
+          "en": "Side by Side",
+          "sr": "Rame uz rame"
+        },
+        "text": {
+          "en": "Start a game for 2 players.",
+          "sr": "Započni igru za 2 igrača."
+        },
+        "when": {
+          "path": "coop",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "id": "foreman",
+        "icon": "skull",
+        "name": {
+          "en": "The Last Shift",
+          "sr": "Poslednja smena"
+        },
+        "text": {
+          "en": "Defeat the Foreman.",
+          "sr": "Pobedi Predradnika."
+        },
+        "when": {
+          "path": "solved.boss_foreman",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "id": "caves",
+        "icon": "map",
+        "name": {
+          "en": "The Weeping Caves",
+          "sr": "Pećine koje plaču"
+        },
+        "text": {
+          "en": "Reach the Weeping Caves.",
+          "sr": "Stigni do Pećina koje plaču."
+        },
+        "when": {
+          "path": "area",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "weeper",
+        "icon": "skull",
+        "name": {
+          "en": "No More Tears",
+          "sr": "Nema više suza"
+        },
+        "text": {
+          "en": "Defeat the Weeper.",
+          "sr": "Pobedi Uplakanu."
+        },
+        "when": {
+          "path": "solved.boss_weeper",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "id": "hollow",
+        "icon": "map",
+        "name": {
+          "en": "The Bone Hollow",
+          "sr": "Koštana jama"
+        },
+        "text": {
+          "en": "Reach the Bone Hollow.",
+          "sr": "Stigni do Koštane jame."
+        },
+        "when": {
+          "path": "area",
+          "op": "gte",
+          "value": 2
+        }
+      },
+      {
+        "id": "gate",
+        "icon": "map",
+        "name": {
+          "en": "The Veil Gate",
+          "sr": "Kapija Vela"
+        },
+        "text": {
+          "en": "Reach the Veil Gate.",
+          "sr": "Stigni do Kapije Vela."
+        },
+        "when": {
+          "path": "area",
+          "op": "gte",
+          "value": 3
+        }
+      },
+      {
+        "id": "warden",
+        "icon": "skull",
+        "name": {
+          "en": "Hollow No More",
+          "sr": "Kraj praznine"
+        },
+        "text": {
+          "en": "Defeat the Hollow Warden.",
+          "sr": "Pobedi Praznog čuvara."
+        },
+        "when": {
+          "path": "solved.boss_warden",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "id": "home",
+        "icon": "home",
+        "name": {
+          "en": "Home Together",
+          "sr": "Zajedno kući"
+        },
+        "text": {
+          "en": "Escape the Veil with your son.",
+          "sr": "Pobegni iz Vela sa svojim sinom."
+        },
+        "when": {
+          "path": "solved.finished",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "id": "iron",
+        "icon": "shield",
+        "name": {
+          "en": "Iron Will",
+          "sr": "Gvozdena volja"
+        },
+        "text": {
+          "en": "Finish the game on Hard.",
+          "sr": "Završi igru na teškom nivou."
+        },
+        "when": {
+          "all": [
+            {
+              "path": "difficulty",
+              "op": "eq",
+              "value": 2
+            },
+            {
+              "path": "solved.finished",
+              "op": "eq",
+              "value": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "again",
+        "icon": "update",
+        "name": {
+          "en": "Into the Dark Again",
+          "sr": "Ponovo u tamu"
+        },
+        "text": {
+          "en": "Start New Game+.",
+          "sr": "Započni Novu igru+."
+        },
+        "when": {
+          "path": "ng",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "shrine",
+        "icon": "shrine",
+        "name": {
+          "en": "Shrine Gift",
+          "sr": "Dar svetilišta"
+        },
+        "text": {
+          "en": "Learn an ability at a shrine.",
+          "sr": "Nauči veštinu na svetilištu."
+        },
+        "when": {
+          "path": "skills",
+          "op": "count",
+          "value": 1
+        }
+      },
+      {
+        "id": "strong",
+        "icon": "heart",
+        "name": {
+          "en": "Fully Upgraded",
+          "sr": "Sve nadograđeno"
+        },
+        "text": {
+          "en": "Raise all four upgrades to level 5.",
+          "sr": "Podigni sve četiri nadogradnje na nivo 5."
+        },
+        "when": {
+          "path": "upgrades",
+          "op": "sum",
+          "value": 20
+        }
+      },
+      {
+        "id": "notes",
+        "icon": "note",
+        "name": {
+          "en": "Keeper of Stories",
+          "sr": "Čuvar priča"
+        },
+        "text": {
+          "en": "Find all 10 notes of the lost miners.",
+          "sr": "Pronađi svih 10 beleški nestalih rudara."
+        },
+        "when": {
+          "path": "notes_found",
+          "op": "count",
+          "value": 10
+        }
+      },
+      {
+        "id": "hunter",
+        "icon": "sword",
+        "name": {
+          "en": "Monster Hunter",
+          "sr": "Lovac na čudovišta"
+        },
+        "text": {
+          "en": "Defeat 100 monsters in one journey.",
+          "sr": "Pobedi 100 čudovišta u jednom putovanju."
+        },
+        "when": {
+          "path": "stats.kills",
+          "op": "gte",
+          "value": 100
+        }
+      },
+      {
+        "id": "parry",
+        "icon": "shield",
+        "name": {
+          "en": "Perfect Timing",
+          "sr": "Savršen tajming"
+        },
+        "text": {
+          "en": "Parry 20 attacks in one journey.",
+          "sr": "Odbij 20 napada u jednom putovanju."
+        },
+        "when": {
+          "path": "stats.parries",
+          "op": "gte",
+          "value": 20
+        }
+      },
+      {
+        "id": "rich",
+        "icon": "coin",
+        "name": {
+          "en": "Miner's Fortune",
+          "sr": "Rudarsko blago"
+        },
+        "text": {
+          "en": "Carry 500 coins at once.",
+          "sr": "Nosi 500 novčića odjednom."
+        },
+        "when": {
+          "path": "coins",
+          "op": "gte",
+          "value": 500
+        }
+      }
+    ],
     "tagline": "A father and his son. One way out.",
     "metaDescription": "Run For Life I: Escape the Veil is a free third-person horror action game by PB Studios. Protect your son through cursed mines and caves, alone or in split-screen co-op. Windows, macOS & Linux.",
     "summary": "A father and his son are pulled through a portal into the Veil, a world of caves and monsters. Fight your way out together, alone or in local split-screen co-op.",

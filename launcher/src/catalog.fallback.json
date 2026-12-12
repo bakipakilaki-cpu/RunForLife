@@ -1,0 +1,797 @@
+{
+ "schema": 1,
+ "generated": "2026-12-12T17:38:27.803Z",
+ "site": "https://pbstudios.web.app",
+ "app": {
+  "repo": "bakipakilaki-cpu/RunForLife",
+  "tagPrefix": "app-v",
+  "assets": {
+   "windows": "PB-Studios-Windows-Setup.exe",
+   "macos": "PB-Studios-macOS.dmg",
+   "linux": "PB-Studios-Linux.AppImage",
+   "linuxDeb": "PB-Studios-Linux.deb",
+   "macosZip": "PB-Studios-macOS.zip"
+  },
+  "latest": "1.0.0",
+  "page": "https://pbstudios.web.app/app/"
+ },
+ "games": [
+  {
+   "slug": "run-for-life",
+   "status": "released",
+   "repo": "bakipakilaki-cpu/RunForLife",
+   "tagPrefix": "v",
+   "assets": {
+    "windows": "RunForLife-Windows.zip",
+    "macos": "RunForLife-macOS.zip",
+    "linux": "RunForLife-Linux.zip"
+   },
+   "launch": {
+    "windows": "RunForLife.exe",
+    "macos": "RunForLife I.app",
+    "linux": "RunForLife.x86_64"
+   },
+   "page": "https://pbstudios.web.app/games/run-for-life/",
+   "icon": "https://pbstudios.web.app/assets/games/run-for-life/icon-256.png",
+   "images": {
+    "capsule": "https://pbstudios.web.app/assets/games/run-for-life/capsule.webp",
+    "wide": "https://pbstudios.web.app/assets/games/run-for-life/wide.webp",
+    "hero": "https://pbstudios.web.app/assets/games/run-for-life/hero.webp",
+    "heroCoop": "https://pbstudios.web.app/assets/games/run-for-life/hero-coop.webp",
+    "logo": "https://pbstudios.web.app/assets/games/run-for-life/logo.webp",
+    "og": "https://pbstudios.web.app/assets/games/run-for-life/og.jpg"
+   },
+   "screens": [
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/camp.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/camp-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/black-mine.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/black-mine-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/father-and-son.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/father-and-son-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/shrine.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/shrine-thumb.webp"
+    }
+   ],
+   "releaseDate": "2026-12-12",
+   "text": {
+    "en": {
+     "title": "Run For Life I: Escape the Veil",
+     "shortTitle": "Run For Life I",
+     "kind": "Base Game",
+     "price": "Free",
+     "tagline": "A father and his son. One way out.",
+     "summary": "A father and his son are pulled through a portal into the Veil, a world of caves and monsters. Fight your way out together, alone or in local split-screen co-op.",
+     "about": [
+      "Long ago, the miners of the Black Mine dug too deep. A portal opened in the rock and pulled a man into a world of caves and monsters. They called that place the Veil. Last night it opened again, and it took a father and his son.",
+      "Run For Life I: Escape the Veil is a third-person horror action game about one promise: whatever happens, you walk out of here together. Fight through the Black Mine, the Weeping Caves, the Bone Hollow and the Veil Gate, solve the puzzles that keep the iron gates shut, and face the things the Veil has kept for far too long.",
+      "Play alone with Luka following and fighting at your side, or hand a second controller to a friend and play father and son on a split screen."
+     ],
+     "genres": [
+      "Action",
+      "Horror",
+      "Adventure"
+     ],
+     "features": [
+      "Single Player",
+      "Local Co-op",
+      "Split Screen",
+      "Controller Support",
+      "Puzzles",
+      "Boss Fights"
+     ],
+     "players": "1–2 (local co-op)",
+     "languages": "English voices; English and Serbian (Srpski) menus and subtitles",
+     "highlights": [
+      {
+       "title": "Choose your weapon",
+       "text": "Stefan can take the heavy iron mace, which crushes monsters when you jump down on them from a height, or the Sword of Light, a blade that glows in the dark and cuts best on solid ground."
+      },
+      {
+       "title": "Play together",
+       "text": "Pick 2 Players and the screen splits: a second controller plays Luka and his slingshot. Alone, Luka follows you, helps on his own and shoots whatever you point at."
+      },
+      {
+       "title": "Fight with skill",
+       "text": "Light and heavy attacks, dodge rolls, blocks and perfect parries, lock-on and jump attacks. Every swing costs stamina and the monsters block a button-masher, so timing matters. No friendly fire."
+      },
+      {
+       "title": "Leave no one behind",
+       "text": "If Luka or his father goes down, the other has a few seconds to help them up. If both fall, you wake at the last shrine."
+      },
+      {
+       "title": "Shrines and upgrades",
+       "text": "Shrines save the game, heal you and sell upgrades for the old coins the monsters drop: Father's Strength, Father's Endurance, Luka's Sling and Luka's Courage."
+      },
+      {
+       "title": "Puzzles in the dark",
+       "text": "Light the lamps in the right order, lift Luka to levers no grown man can reach, wake the runes and turn the statues to open the iron gates."
+      },
+      {
+       "title": "Three bosses",
+       "text": "The Foreman, the Weeper and the Hollow Warden, each with a pack of smaller monsters and a story of how the Veil took them."
+      },
+      {
+       "title": "Play your way",
+       "text": "Three difficulties, full Xbox and PlayStation controller support, every key rebindable, subtitles, spoken voices, hints, video and audio settings and three save slots."
+      }
+     ],
+     "screens": [
+      "Stefan and his son Luka resting at a campfire deep in the mine",
+      "The father fights two ghouls with glowing eyes in the Black Mine",
+      "New game: choose the iron mace or the Sword of Light for Stefan",
+      "The shrine: rest, save and buy upgrades with the coins of the dead miners"
+     ],
+     "requirements": {
+      "note": "Minimum requirements.",
+      "windows": [
+       [
+        "OS",
+        "Windows 10 or 11 (64-bit)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan-capable GPU (GeForce GTX 1050 / Radeon RX 560 or better)"
+       ],
+       [
+        "Storage",
+        "2 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional: Xbox or PlayStation controller"
+       ]
+      ],
+      "macos": [
+       [
+        "OS",
+        "macOS 12 Monterey or newer"
+       ],
+       [
+        "Processor",
+        "Apple silicon (M1 or newer) or Intel"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Metal-capable GPU"
+       ],
+       [
+        "Storage",
+        "2 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional: Xbox or PlayStation controller"
+       ]
+      ],
+      "linux": [
+       [
+        "OS",
+        "64-bit Linux (Ubuntu 22.04 or similar)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan drivers (recent Mesa or NVIDIA)"
+       ],
+       [
+        "Storage",
+        "2 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional: Xbox or PlayStation controller"
+       ]
+      ]
+     }
+    },
+    "sr": {
+     "title": "Run For Life I: Escape the Veil",
+     "shortTitle": "Run For Life I",
+     "kind": "Osnovna igra",
+     "price": "Besplatno",
+     "tagline": "Otac i sin. Jedan izlaz.",
+     "summary": "Oca i sina portal uvlači u Koprenu, svet pećina i čudovišta. Izborite se zajedno do izlaza, sam ili u zajedničkoj igri na podeljenom ekranu.",
+     "about": [
+      "Davno su rudari Crnog rudnika kopali preduboko. U steni se otvorio portal i uvukao jednog čoveka u svet pećina i čudovišta. To mesto su nazvali Koprena. Sinoć se ponovo otvorio i odneo oca i sina.",
+      "Run For Life I: Escape the Veil je horor akciona igra iz trećeg lica o jednom obećanju: šta god da se desi, odavde izlazite zajedno. Probij se kroz Crni rudnik, Pećine plača, Kosturnicu i Kapiju Koprene, reši zagonetke koje drže gvozdene kapije zatvorenim i suoči se sa onim što Koprena predugo čuva.",
+      "Igraj sam dok te Luka prati i bori se uz tebe, ili daj drugi kontroler prijatelju i igrajte oca i sina na podeljenom ekranu."
+     ],
+     "genres": [
+      "Akcija",
+      "Horor",
+      "Avantura"
+     ],
+     "features": [
+      "Jedan igrač",
+      "Lokalna zajednička igra",
+      "Podeljen ekran",
+      "Podrška za kontroler",
+      "Zagonetke",
+      "Borbe sa bosovima"
+     ],
+     "players": "1–2 (lokalna zajednička igra)",
+     "languages": "Glasovi na engleskom; meniji i titlovi na engleskom i srpskom",
+     "highlights": [
+      {
+       "title": "Izaberi oružje",
+       "text": "Stefan može da ponese težak gvozdeni buzdovan, koji smrska čudovišta kad skočiš na njih odozgo, ili Mač svetlosti, sečivo koje svetli u mraku i najbolje seče na čvrstom tlu."
+      },
+      {
+       "title": "Igrajte zajedno",
+       "text": "Izaberi 2 igrača i ekran se deli: drugi kontroler igra Luku i njegovu praćku. Kad igraš sam, Luka te prati, sam pomaže i gađa ono na šta pokažeš."
+      },
+      {
+       "title": "Bori se veštinom",
+       "text": "Laki i teški napadi, kotrljanje, blokovi i savršena odbijanja, nišanjenje i napadi iz skoka. Svaki zamah troši izdržljivost, a čudovišta blokiraju one koji samo lupaju po dugmićima, zato je bitan tajming. Ne možete povrediti jedan drugog."
+      },
+      {
+       "title": "Niko ne ostaje sam",
+       "text": "Ako Luka ili njegov otac padne, drugi ima nekoliko sekundi da ga podigne. Ako padnu obojica, budite se kod poslednjeg svetilišta."
+      },
+      {
+       "title": "Svetilišta i poboljšanja",
+       "text": "Svetilišta čuvaju igru, leče te i prodaju poboljšanja za stare novčiće koje ispuštaju čudovišta: Očeva snaga, Očeva izdržljivost, Lukina praćka i Lukina hrabrost."
+      },
+      {
+       "title": "Zagonetke u mraku",
+       "text": "Upali lampe pravim redom, podigni Luku do poluga koje odrastao čovek ne može da dohvati, probudi rune i okreni statue da otvoriš gvozdene kapije."
+      },
+      {
+       "title": "Tri bosa",
+       "text": "Nadzornik, Naričača i Šuplji čuvar, svako sa čoporom manjih čudovišta i pričom o tome kako ih je Koprena uzela."
+      },
+      {
+       "title": "Igraj na svoj način",
+       "text": "Tri nivoa težine, puna podrška za Xbox i PlayStation kontrolere, svaki taster se može promeniti, titlovi, izgovoreni glasovi, saveti, podešavanja slike i zvuka i tri mesta za čuvanje."
+      }
+     ],
+     "screens": [
+      "Stefan i njegov sin Luka odmaraju se kraj vatre duboko u rudniku",
+      "Otac se bori sa dva gula užarenih očiju u Crnom rudniku",
+      "Nova igra: izaberi Stefanu gvozdeni buzdovan ili Mač svetlosti",
+      "Svetilište: odmori se, sačuvaj igru i kupi poboljšanja novčićima mrtvih rudara"
+     ],
+     "requirements": {
+      "note": "Minimalni zahtevi.",
+      "windows": [
+       [
+        "Sistem",
+        "Windows 10 ili 11 (64-bit)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafička karta sa Vulkan podrškom (GeForce GTX 1050 / Radeon RX 560 ili bolja)"
+       ],
+       [
+        "Prostor",
+        "2 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Opciono: Xbox ili PlayStation kontroler"
+       ]
+      ],
+      "macos": [
+       [
+        "Sistem",
+        "macOS 12 Monterey ili noviji"
+       ],
+       [
+        "Procesor",
+        "Apple silicon (M1 ili noviji) ili Intel"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafika sa Metal podrškom"
+       ],
+       [
+        "Prostor",
+        "2 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Opciono: Xbox ili PlayStation kontroler"
+       ]
+      ],
+      "linux": [
+       [
+        "Sistem",
+        "64-bitni Linux (Ubuntu 22.04 ili sličan)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Vulkan drajveri (noviji Mesa ili NVIDIA)"
+       ],
+       [
+        "Prostor",
+        "2 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Opciono: Xbox ili PlayStation kontroler"
+       ]
+      ]
+     }
+    }
+   },
+   "versions": [
+    {
+     "version": "1.3.0",
+     "tag": "v1.3.0",
+     "date": "2026-12-12",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.3.0/RunForLife-Windows.zip",
+       "size": 302031272,
+       "sha256": "7deef6abfffc39fa841b8924536cfa62308b48eee8af1936a7fd751e3bee4cfb"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.3.0/RunForLife-macOS.zip",
+       "size": 325299727,
+       "sha256": "384a1626035cbb26e5de696efcc8b41a4871943aaa67492769562a6d5b0a18fd"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.3.0/RunForLife-Linux.zip",
+       "size": 292376013,
+       "sha256": "eb72ff5b8292aa8ec4a276ad4ea825da3f6371d59d167eb670f706169a16c0f8"
+      }
+     }
+    },
+    {
+     "version": "1.2.0",
+     "tag": "v1.2.0",
+     "date": "2026-12-12",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.2.0/RunForLife-Windows.zip",
+       "size": 301491821,
+       "sha256": "bae324540792d4297b011b62c02033c010bdd202138e0ff39d438f448b784b5e"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.2.0/RunForLife-macOS.zip",
+       "size": 324758796,
+       "sha256": "912a8e15bdcd41a81a643060ab6929a85054986f8ba0c4ecc304790bd00c2f64"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.2.0/RunForLife-Linux.zip",
+       "size": 291829875,
+       "sha256": "d899e41f0f5570e4cf9a898d58b70fee09bcce2789510e4f8df56c5a7f476c09"
+      }
+     }
+    },
+    {
+     "version": "1.1.0",
+     "tag": "v1.1.0",
+     "date": "2026-12-12",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.1.0/RunForLife-Windows.zip",
+       "size": 301290730,
+       "sha256": "2cbba6819b28e26c4d44ce89aa38a8baedd7910c34340b096457b61f3a5d19da"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.1.0/RunForLife-macOS.zip",
+       "size": 324549722,
+       "sha256": "b9289c62c4dcce52e0d610b3c6d60b68fcca63c9429b0ee0008bb341e0348eb4"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.1.0/RunForLife-Linux.zip",
+       "size": 291623416,
+       "sha256": "b68415ffd54f945953fb5c388566e7761a2936207b45668174e9ab82dfbe493c"
+      }
+     }
+    },
+    {
+     "version": "1.0.0",
+     "tag": "v1.0.0",
+     "date": "2026-12-12",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.0.0/RunForLife-Windows.zip",
+       "size": 309374958,
+       "sha256": "6b36fba9abdb4b67ea8ea84d5a4ee7b5512b6a587d6aebb4bbd831e4a08d9951"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.0.0/RunForLife-macOS.zip",
+       "size": 332646630,
+       "sha256": "c0b621c9ef7dc611accaf331db64da4c1c7ab60f405ec450a8549f3a3d967f3b"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.0.0/RunForLife-Linux.zip",
+       "size": 299718173,
+       "sha256": "357c3bc7efef68841cb974ac0b7cbb2677233530516cda448dc469b252f40418"
+      }
+     }
+    }
+   ],
+   "detect": {
+    "macosBundleId": "com.pbstudios.runforlife",
+    "userData": "RunForLife I",
+    "saves": "^save_\\d+\\.json$"
+   },
+   "trophies": [
+    {
+     "id": "start",
+     "icon": "door",
+     "name": {
+      "en": "Into the Veil",
+      "sr": "U Veo"
+     },
+     "text": {
+      "en": "Start your journey with Stefan and Luka.",
+      "sr": "Započni putovanje sa Stefanom i Lukom."
+     },
+     "when": {
+      "path": "saved_at",
+      "op": "exists"
+     }
+    },
+    {
+     "id": "sword",
+     "icon": "sword",
+     "name": {
+      "en": "Bearer of Light",
+      "sr": "Nosilac svetla"
+     },
+     "text": {
+      "en": "Start a game with the Sword of Light.",
+      "sr": "Započni igru sa Mačem svetlosti."
+     },
+     "when": {
+      "path": "weapon",
+      "op": "eq",
+      "value": "sword"
+     }
+    },
+    {
+     "id": "coop",
+     "icon": "coop",
+     "name": {
+      "en": "Side by Side",
+      "sr": "Rame uz rame"
+     },
+     "text": {
+      "en": "Start a game for 2 players.",
+      "sr": "Započni igru za 2 igrača."
+     },
+     "when": {
+      "path": "coop",
+      "op": "eq",
+      "value": true
+     }
+    },
+    {
+     "id": "foreman",
+     "icon": "skull",
+     "name": {
+      "en": "The Last Shift",
+      "sr": "Poslednja smena"
+     },
+     "text": {
+      "en": "Defeat the Foreman.",
+      "sr": "Pobedi Predradnika."
+     },
+     "when": {
+      "path": "solved.boss_foreman",
+      "op": "eq",
+      "value": true
+     }
+    },
+    {
+     "id": "caves",
+     "icon": "map",
+     "name": {
+      "en": "The Weeping Caves",
+      "sr": "Pećine koje plaču"
+     },
+     "text": {
+      "en": "Reach the Weeping Caves.",
+      "sr": "Stigni do Pećina koje plaču."
+     },
+     "when": {
+      "path": "area",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "weeper",
+     "icon": "skull",
+     "name": {
+      "en": "No More Tears",
+      "sr": "Nema više suza"
+     },
+     "text": {
+      "en": "Defeat the Weeper.",
+      "sr": "Pobedi Uplakanu."
+     },
+     "when": {
+      "path": "solved.boss_weeper",
+      "op": "eq",
+      "value": true
+     }
+    },
+    {
+     "id": "hollow",
+     "icon": "map",
+     "name": {
+      "en": "The Bone Hollow",
+      "sr": "Koštana jama"
+     },
+     "text": {
+      "en": "Reach the Bone Hollow.",
+      "sr": "Stigni do Koštane jame."
+     },
+     "when": {
+      "path": "area",
+      "op": "gte",
+      "value": 2
+     }
+    },
+    {
+     "id": "gate",
+     "icon": "map",
+     "name": {
+      "en": "The Veil Gate",
+      "sr": "Kapija Vela"
+     },
+     "text": {
+      "en": "Reach the Veil Gate.",
+      "sr": "Stigni do Kapije Vela."
+     },
+     "when": {
+      "path": "area",
+      "op": "gte",
+      "value": 3
+     }
+    },
+    {
+     "id": "warden",
+     "icon": "skull",
+     "name": {
+      "en": "Hollow No More",
+      "sr": "Kraj praznine"
+     },
+     "text": {
+      "en": "Defeat the Hollow Warden.",
+      "sr": "Pobedi Praznog čuvara."
+     },
+     "when": {
+      "path": "solved.boss_warden",
+      "op": "eq",
+      "value": true
+     }
+    },
+    {
+     "id": "home",
+     "icon": "home",
+     "name": {
+      "en": "Home Together",
+      "sr": "Zajedno kući"
+     },
+     "text": {
+      "en": "Escape the Veil with your son.",
+      "sr": "Pobegni iz Vela sa svojim sinom."
+     },
+     "when": {
+      "path": "solved.finished",
+      "op": "eq",
+      "value": true
+     }
+    },
+    {
+     "id": "iron",
+     "icon": "shield",
+     "name": {
+      "en": "Iron Will",
+      "sr": "Gvozdena volja"
+     },
+     "text": {
+      "en": "Finish the game on Hard.",
+      "sr": "Završi igru na teškom nivou."
+     },
+     "when": {
+      "all": [
+       {
+        "path": "difficulty",
+        "op": "eq",
+        "value": 2
+       },
+       {
+        "path": "solved.finished",
+        "op": "eq",
+        "value": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "again",
+     "icon": "update",
+     "name": {
+      "en": "Into the Dark Again",
+      "sr": "Ponovo u tamu"
+     },
+     "text": {
+      "en": "Start New Game+.",
+      "sr": "Započni Novu igru+."
+     },
+     "when": {
+      "path": "ng",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "shrine",
+     "icon": "shrine",
+     "name": {
+      "en": "Shrine Gift",
+      "sr": "Dar svetilišta"
+     },
+     "text": {
+      "en": "Learn an ability at a shrine.",
+      "sr": "Nauči veštinu na svetilištu."
+     },
+     "when": {
+      "path": "skills",
+      "op": "count",
+      "value": 1
+     }
+    },
+    {
+     "id": "strong",
+     "icon": "heart",
+     "name": {
+      "en": "Fully Upgraded",
+      "sr": "Sve nadograđeno"
+     },
+     "text": {
+      "en": "Raise all four upgrades to level 5.",
+      "sr": "Podigni sve četiri nadogradnje na nivo 5."
+     },
+     "when": {
+      "path": "upgrades",
+      "op": "sum",
+      "value": 20
+     }
+    },
+    {
+     "id": "notes",
+     "icon": "note",
+     "name": {
+      "en": "Keeper of Stories",
+      "sr": "Čuvar priča"
+     },
+     "text": {
+      "en": "Find all 10 notes of the lost miners.",
+      "sr": "Pronađi svih 10 beleški nestalih rudara."
+     },
+     "when": {
+      "path": "notes_found",
+      "op": "count",
+      "value": 10
+     }
+    },
+    {
+     "id": "hunter",
+     "icon": "sword",
+     "name": {
+      "en": "Monster Hunter",
+      "sr": "Lovac na čudovišta"
+     },
+     "text": {
+      "en": "Defeat 100 monsters in one journey.",
+      "sr": "Pobedi 100 čudovišta u jednom putovanju."
+     },
+     "when": {
+      "path": "stats.kills",
+      "op": "gte",
+      "value": 100
+     }
+    },
+    {
+     "id": "parry",
+     "icon": "shield",
+     "name": {
+      "en": "Perfect Timing",
+      "sr": "Savršen tajming"
+     },
+     "text": {
+      "en": "Parry 20 attacks in one journey.",
+      "sr": "Odbij 20 napada u jednom putovanju."
+     },
+     "when": {
+      "path": "stats.parries",
+      "op": "gte",
+      "value": 20
+     }
+    },
+    {
+     "id": "rich",
+     "icon": "coin",
+     "name": {
+      "en": "Miner's Fortune",
+      "sr": "Rudarsko blago"
+     },
+     "text": {
+      "en": "Carry 500 coins at once.",
+      "sr": "Nosi 500 novčića odjednom."
+     },
+     "when": {
+      "path": "coins",
+      "op": "gte",
+      "value": 500
+     }
+    }
+   ]
+  }
+ ],
+ "teasers": [
+  {
+   "title": "Next PB Studios game",
+   "kind": "In development",
+   "status": "Announcement soon",
+   "image": "https://pbstudios.web.app/assets/brand/capsule-next.webp",
+   "alt": "A glowing doorway in the dark: our next game is in development",
+   "text": {
+    "en": {
+     "title": "Next PB Studios game",
+     "kind": "In development",
+     "status": "Announcement soon"
+    },
+    "sr": {
+     "title": "Sledeća PB Studios igra",
+     "kind": "U razvoju",
+     "status": "Uskoro najava"
+    }
+   }
+  }
+ ]
+}

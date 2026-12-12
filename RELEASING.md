@@ -62,3 +62,29 @@ every time, so the website always offers the newest one.
 * The workflow turns on *Import ETC2 ASTC* in `project.godot` only inside the build (needed for Apple
   silicon Macs). You can also turn it on in **Project Settings → Rendering → Textures** to build Macs locally.
 * `assets/source/` (Blender base meshes, ~95 MB) is in `.gitignore`; it is only needed by `tools/build_characters.py`.
+
+## The PB Studios app
+
+The desktop app (store, installer, updater and trophies for every PB Studios game) lives in `launcher/`
+(Electron). It is released from the same repository with its own tags, `app-vX.Y.Z`, so it never
+replaces the game as the "Latest" release.
+
+1. Raise `"version"` in `launcher/package.json` (for example `1.0.1`) and commit.
+2. Tag and push:
+
+   ```bash
+   git tag app-v1.0.1
+   git push origin main app-v1.0.1
+   ```
+
+   `.github/workflows/app.yml` builds on macOS, Windows and Linux and publishes the release with
+   `PB-Studios-macOS.dmg`, `PB-Studios-macOS.zip`, `PB-Studios-Windows-Setup.exe`,
+   `PB-Studios-Linux.AppImage` and `PB-Studios-Linux.deb` (about 10 minutes).
+3. Every copy of the app sees the new release and shows **Update and restart**.
+4. Publish the site so its /app/ page and `api/catalog.json` show the new version: `cd website && npm run deploy`.
+
+New games, versions and trophies need no app release: the app reads `https://pbstudios.web.app/api/catalog.json`
+(built from `website/src/data/games.json`) and each game's GitHub releases. Trophies are rules over the
+game's save files, listed under `"trophies"` in `games.json`.
+
+Try the app locally with `cd launcher && npm install && npm start`.

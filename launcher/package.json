@@ -1,0 +1,114 @@
+{
+  "name": "pbstudios-app",
+  "productName": "PB Studios",
+  "version": "1.0.0",
+  "description": "PB Studios App: install, update and play every PB Studios game.",
+  "homepage": "https://pbstudios.web.app/app/",
+  "author": "PB Studios",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/test.js",
+    "dist:mac": "bash scripts/build-mac.sh",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
+  },
+  "dependencies": {
+    "extract-zip": "^2.0.1"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "rs.pbstudios.app",
+    "productName": "PB Studios",
+    "copyright": "© 2026 PB Studios",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "protocols": [
+      {
+        "name": "PB Studios",
+        "schemes": [
+          "pbstudios"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "darkModeSupport": true,
+      "minimumSystemVersion": "12.0"
+    },
+    "win": {
+      "icon": "build/icon-win.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PB-Studios-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "PB Studios",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "icon": "build/icon-linux.png",
+      "category": "Game",
+      "maintainer": "PB Studios <noreply@pbstudios.web.app>",
+      "vendor": "PB Studios",
+      "synopsis": "Install, update and play PB Studios games",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PB-Studios-Linux.${ext}",
+      "executableName": "pbstudios",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "PB Studios",
+          "MimeType": "x-scheme-handler/pbstudios;"
+        }
+      }
+    }
+  }
+}

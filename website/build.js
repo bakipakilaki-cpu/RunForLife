@@ -33,6 +33,74 @@ const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { 
 const released = (g) => g.status === 'released';
 const dlUrl = (g, os) => `https://github.com/${g.repo}/releases/latest/download/${g.assets[os]}`;
 const OS_NAMES = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+const fmtSize = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB');
+const semverCmp = (a, b) => {
+  const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
+};
+
+/* ---------- versions (GitHub releases) ----------
+   Every game version is a GitHub release tagged vX.Y.Z; the PB Studios App is released in
+   site.app.repo with tags app-vX.Y.Z. They are read at build time (cached in .cache/ for offline
+   builds); site.js and the app read them again live, so a new release shows up without a deploy. */
+const CACHE = path.join(ROOT, '.cache');
+const LAUNCHER = path.join(ROOT, '..', 'launcher');
+const RELEASES = {};
+async function fetchReleases(repo) {
+  const file = path.join(CACHE, 'releases-' + repo.replace(/\W+/g, '_') + '.json');
+  try {
+    const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'pbstudios-site-build' };
+    if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = (await r.json()).map((x) => ({
+      tag_name: x.tag_name, draft: x.draft, prerelease: x.prerelease, published_at: x.published_at,
+      assets: (x.assets || []).map((a) => ({ name: a.name, size: a.size, digest: a.digest || '', browser_download_url: a.browser_download_url })),
+    }));
+    fs.mkdirSync(CACHE, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(list));
+    return list;
+  } catch (e) {
+    console.warn(`Could not read releases of ${repo} (${e.message}); using the cached copy.`);
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return []; }
+  }
+}
+
+function gameVersions(g) {
+  const re = /^v(\d+\.\d+\.\d+)$/;
+  let list = (RELEASES[g.repo] || []).filter((r) => !r.draft && !r.prerelease && re.test(r.tag_name)).map((r) => {
+    const files = {};
+    for (const [os, name] of Object.entries(g.assets)) {
+      const a = r.assets.find((x) => x.name === name);
+      if (a) files[os] = { url: a.browser_download_url, size: a.size, ...(a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
+    }
+    return { version: r.tag_name.slice(1), tag: r.tag_name, date: (r.published_at || '').slice(0, 10), files };
+  }).filter((v) => Object.keys(v.files).length);
+  list.sort((a, b) => semverCmp(b.version, a.version));
+  if (!list.length && released(g) && g.version) {
+    list = [{ version: g.version, tag: 'v' + g.version, date: g.releaseDate || '',
+      files: Object.fromEntries(Object.entries(g.assets).map(([os, f]) => [os, { url: `https://github.com/${g.repo}/releases/download/v${g.version}/${f}` }])) }];
+  }
+  return list;
+}
+
+function appRelease() {
+  const A = site.app;
+  const list = (RELEASES[A.repo] || []).filter((r) => !r.draft && !r.prerelease && r.tag_name.startsWith(A.tagPrefix))
+    .map((r) => ({ version: r.tag_name.slice(A.tagPrefix.length), date: (r.published_at || '').slice(0, 10), assets: r.assets }))
+    .sort((a, b) => semverCmp(b.version, a.version));
+  let local = '1.0.0';
+  try { local = JSON.parse(fs.readFileSync(path.join(LAUNCHER, 'package.json'), 'utf8')).version; } catch { /* no app folder */ }
+  const top = list[0];
+  const version = top ? top.version : local;
+  const files = {};
+  for (const [k, name] of Object.entries(A.assets)) {
+    const a = top && top.assets.find((x) => x.name === name);
+    files[k] = { url: `https://github.com/${A.repo}/releases/download/${A.tagPrefix}${version}/${name}`, size: a ? a.size : 0 };
+  }
+  return { version, date: top ? top.date : '', files };
+}
 
 /* ---------- icons ---------- */
 const I = {
@@ -55,11 +123,17 @@ const I = {
   puzzle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/></svg>',
   skull: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3a8 8 0 0 0-5 14.2V21h10v-3.8A8 8 0 0 0 12 3zm-3 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm6 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM10 21v-2m4 2v-2"/></svg>',
   settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4"/></svg>',
+  pb: '<img class="pb-ic" src="/assets/brand/pb-mark.svg" width="22" height="22" alt="">',
+  update: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg>',
+  versions: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5"/></svg>',
+  shortcut: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H4zM9 20h6M12 16v4"/></svg>',
+  lang: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h9M8.5 3v2M6 5c.8 3.4 3 6 6 7.5M11 5c-.8 3.6-3.4 6.6-7 8M13 21l4-9 4 9m-6.8-3h5.6"/></svg>',
+  glass: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 9c1-1.3 2.3-2 4-2"/></svg>',
 };
 const platformIcons = (list) => `<span class="plats">${list.map((os) => `<span class="plat" title="${OS_NAMES[os]}">${I[os]}<span class="sr">${OS_NAMES[os]}</span></span>`).join('')}</span>`;
 
 /* ---------- shared pieces ---------- */
-const NAV = [['/', 'Store'], ['/games/', 'Games'], ['/news/', 'News'], ['/about/', 'About'], ['/press/', 'Press']];
+const NAV = [['/', 'Store'], ['/games/', 'Games'], ['/app/', 'App'], ['/news/', 'News'], ['/about/', 'About'], ['/press/', 'Press']];
 
 function header(active, p) {
   return `<header class="topbar">
@@ -89,7 +163,7 @@ function footer() {
       </div>
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Games</h2>${games.map((g) => `<a href="/games/${g.slug}/">${esc(g.shortTitle)}</a>`).join('')}<a href="/games/">All games</a></div>
-        <div><h2>Studio</h2><a href="/about/">About PB Studios</a><a href="/news/">News</a><a href="/press/">Press kit</a></div>
+        <div><h2>Studio</h2><a href="/app/">PB Studios App</a><a href="/about/">About PB Studios</a><a href="/news/">News</a><a href="/press/">Press kit</a></div>
         <div><h2>Help</h2>${games.map((g) => `<a href="/games/${g.slug}/#requirements">${esc(g.shortTitle)} requirements</a><a href="/games/${g.slug}/#faq">${esc(g.shortTitle)} FAQ</a>`).join('')}</div>
       </nav>
     </div>
@@ -215,11 +289,54 @@ function newsCard(n) {
 function downloadBox(g) {
   const oses = Object.keys(g.assets);
   const rel = released(g);
-  return `<div class="dl" data-download data-repo="${esc(g.repo)}" data-status="${esc(g.status)}" data-assets='${esc(JSON.stringify(g.assets))}' data-title="${esc(g.shortTitle)}">
-  <a class="btn btn-primary btn-block${rel ? '' : ' is-disabled'}" data-dl-primary${rel ? ` href="${dlUrl(g, 'windows')}"` : ' aria-disabled="true"'}>${rel ? `${I.download}<span>Download free</span>` : '<span>Coming soon</span>'}</a>
+  const vers = gameVersions(g);
+  const top = vers[0];
+  const fileUrl = (os) => (top && top.files[os] ? top.files[os].url : dlUrl(g, os));
+  const sizeTxt = (os) => (top && top.files[os] && top.files[os].size ? `.zip · ${fmtSize(top.files[os].size)}` : '.zip');
+  return `<div class="dl" data-download data-repo="${esc(g.repo)}" data-status="${esc(g.status)}" data-assets='${esc(JSON.stringify(g.assets))}' data-title="${esc(g.shortTitle)}" data-slug="${esc(g.slug)}">
+  <a class="btn btn-app btn-block${rel ? '' : ' is-disabled'}" data-app-link href="pbstudios://install/${esc(g.slug)}">${I.pb}<span>Install with PB Studios App</span></a>
+  <p class="dl-note dl-app-note" data-app-hint>One click to install, update or go back to any version. <a href="/app/">Get the app</a></p>
+  <div class="dl-or"><span>or download the game</span></div>
+  <a class="btn btn-primary btn-block${rel ? '' : ' is-disabled'}" data-dl-primary${rel ? ` href="${fileUrl('windows')}"` : ' aria-disabled="true"'}>${rel ? `${I.download}<span>Download free</span>` : '<span>Coming soon</span>'}</a>
   <p class="dl-note" data-dl-note>${rel ? `Free download for ${oses.map((o) => OS_NAMES[o]).join(', ')}.` : `Downloads open on release day for ${oses.map((o) => OS_NAMES[o]).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`}</p>
+  <label class="dl-ver" data-dl-ver-wrap${vers.length > 1 ? '' : ' hidden'}><span>Version</span><select data-dl-ver>${vers.map((v, i) => `<option value="${esc(v.version)}">${i === 0 ? `${esc(v.version)} (latest)` : esc(v.version)}</option>`).join('')}</select></label>
   <div class="dl-list" data-dl-list${rel ? '' : ' hidden'}>
-    ${oses.map((os) => `<a class="dl-os" data-os="${os}" href="${dlUrl(g, os)}">${I[os]}<span><b>${OS_NAMES[os]}</b><small data-size>.zip</small></span>${I.download}</a>`).join('\n    ')}
+    ${oses.map((os) => `<a class="dl-os" data-os="${os}" href="${fileUrl(os)}">${I[os]}<span><b>${OS_NAMES[os]}</b><small data-size>${sizeTxt(os)}</small></span>${I.download}</a>`).join('\n    ')}
+  </div>
+  <script type="application/json" data-versions>${JSON.stringify(vers).replace(/</g, '\\u003c')}</script>
+</div>`;
+}
+
+/* Every version of a game, newest first: download any of them, or install it with the app. */
+function versionsList(g) {
+  const vers = gameVersions(g);
+  const oses = Object.keys(g.assets);
+  if (!vers.length) return '<p class="small">The first version is coming on release day.</p>';
+  return `<div class="vers" data-versions-list data-slug="${esc(g.slug)}">
+    ${vers.map((v, i) => `<div class="ver${i === 0 ? ' is-latest' : ''}">
+      <div class="ver-head"><b class="ver-num">${esc(v.version)}</b>${i === 0 ? '<span class="badge latest">Latest</span>' : ''}${v.date ? `<time datetime="${v.date}">${fmtDate(v.date)}</time>` : ''}</div>
+      <div class="ver-files">
+        ${oses.filter((os) => v.files[os]).map((os) => `<a class="ver-file" href="${v.files[os].url}" title="${OS_NAMES[os]}">${I[os]}<span>${OS_NAMES[os]}</span>${v.files[os].size ? `<small>${fmtSize(v.files[os].size)}</small>` : ''}</a>`).join('')}
+        <a class="ver-file ver-app" href="pbstudios://install/${esc(g.slug)}?version=${esc(v.version)}" data-app-link>${I.pb}<span>Install with the app</span></a>
+      </div>
+    </div>`).join('\n    ')}
+  </div>`;
+}
+
+/* Download box of the PB Studios App (desktop store for Windows, macOS and Linux). */
+function appDownloadBox() {
+  const A = appRelease();
+  const rows = [
+    ['windows', 'Windows', 'Installer for Windows 10 and 11'],
+    ['macos', 'macOS', 'Apple silicon and Intel · .dmg'],
+    ['linux', 'Linux', 'AppImage · any 64-bit Linux'],
+    ['linuxDeb', 'Linux', 'Debian and Ubuntu · .deb'],
+  ];
+  return `<div class="appdl" data-appdl data-repo="${esc(site.app.repo)}" data-prefix="${esc(site.app.tagPrefix)}" data-assets='${esc(JSON.stringify(site.app.assets))}'>
+  <a class="btn btn-primary btn-lg" data-appdl-primary href="${A.files.windows.url}">${I.download}<span>Download PB Studios App</span></a>
+  <p class="dl-note" data-appdl-note>Version ${esc(A.version)} · Free · Windows, macOS and Linux</p>
+  <div class="appdl-list">
+    ${rows.map(([k, os, sub]) => `<a class="dl-os" data-os="${k}" href="${A.files[k].url}">${I[os.toLowerCase()]}<span><b>${os}</b><small>${sub}</small></span>${I.download}</a>`).join('\n    ')}
   </div>
 </div>`;
 }
@@ -303,6 +420,18 @@ function pageHome() {
       <span class="spot-title">${esc(t)}</span><span class="spot-text">${esc(txt)}</span>
     </a>`).join('\n    ')}
   </div>
+</section>
+
+<section class="wrap section">
+  <a class="appband" href="/app/">
+    <img src="/assets/brand/app-icon-256.png" width="112" height="112" alt="PB Studios App icon" loading="lazy">
+    <div>
+      <span class="kicker">New · PB Studios App</span>
+      <h2>All our games in one app.</h2>
+      <p>Install, update and play with one click, go back to any version, and find new games the day they come out. For Windows, macOS and Linux.</p>
+    </div>
+    <span class="btn btn-primary">${I.download}<span>Get the app</span></span>
+  </a>
 </section>
 
 <section class="wrap section">
@@ -414,7 +543,7 @@ function pageGame(g) {
     <div class="tags">${g.genres.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${released(g) ? '' : '<span class="tag tag-soon">Coming soon</span>'}</div>
   </header>
   <nav class="game-tabs" aria-label="Sections">
-    <a href="#overview">Overview</a><a href="#features">Features</a><a href="#story">Story</a><a href="#worlds">Worlds</a><a href="#controls">Controls</a><a href="#requirements">Requirements</a><a href="#faq">FAQ</a>
+    <a href="#overview">Overview</a><a href="#features">Features</a><a href="#story">Story</a><a href="#worlds">Worlds</a><a href="#controls">Controls</a><a href="#requirements">Requirements</a><a href="#versions">Versions</a><a href="#faq">FAQ</a>
   </nav>
   <div class="game-grid">
     <div class="game-main">
@@ -489,6 +618,13 @@ function pageGame(g) {
         <p class="small">${esc(g.requirements.note)}</p>
       </section>
 
+      <section id="versions" class="block">
+        <h2>All versions</h2>
+        <p>Every version stays available. Install the newest one, or go back to an older one whenever you want.</p>
+        ${versionsList(g)}
+        <a class="appnote" href="/app/">${I.pb}<span><b>Easier with the PB Studios App</b><small>Install, update and switch versions with one click. New versions arrive by themselves.</small></span>${I.arrow}</a>
+      </section>
+
       <section id="faq" class="block">
         <h2>Questions and answers</h2>
         <div class="faq">
@@ -544,6 +680,121 @@ function pageGame(g) {
     ],
     body,
   });
+}
+
+function pageApp() {
+  const A = appRelease();
+  const feats = [
+    ['download', 'One-click installs', 'Pick a game and press Install. The app downloads it over several connections at once, checks every byte and sets it up for you. No zip files, no folders to unpack.'],
+    ['versions', 'Any version', 'Every version of every game is in the app. Update to the newest one, or go back to an older version whenever you like.'],
+    ['update', 'Updates by themselves', 'New versions of your games install automatically. The app updates itself too: press Update and restart.'],
+    ['shortcut', 'Desktop icons and menus', 'Games get an icon on your desktop and show up in the Start menu, Launchpad and Spotlight, or your Linux app menu.'],
+    ['lang', 'English and Srpski', 'Use the app in English or Serbian. You can switch at any time in Settings.'],
+    ['glass', 'At home on your computer', 'Clear glass on macOS, Mica on Windows 11 and a clean look on Linux. Light and dark follow your system.'],
+  ];
+  const steps = {
+    windows: ['Download the Windows installer and open it.', 'If Windows SmartScreen says it protected your PC, click More info, then Run anyway.', 'PB Studios opens by itself and adds an icon to your desktop and Start menu.'],
+    macos: ['Download the .dmg and open it.', 'Drag PB Studios into your Applications folder.', 'The first time, open System Settings → Privacy & Security and click Open Anyway (or right-click the app and choose Open).'],
+    linux: ['Download the AppImage, or the .deb for Debian and Ubuntu.', 'AppImage: make it executable (chmod +x PB-Studios-Linux.AppImage) and run it. Ubuntu may need the libfuse2 package.', '.deb: open it with your software installer, or run sudo apt install ./PB-Studios-Linux.deb'],
+  };
+  const faq = [
+    ['Is the app free?', 'Yes. The PB Studios App and every PB Studios game are free.'],
+    ['Do I need the app to play?', 'No. Every game can still be downloaded on its own page. The app just makes installing, updating and switching versions easier.'],
+    ['Can I install an older version of a game?', 'Yes. Open the game in the app, choose a version from the list and press Install. The app will not update that game by itself until you choose the newest version again.'],
+    ['Where are the games installed?', 'In your Applications folder on macOS (Applications → PB Studios), in your user folder on Windows and Linux. You can choose another folder in Settings.'],
+    ['How does the app update?', 'It checks for a new version every time it starts. When one is ready, press Update and restart in the app.'],
+    ['How do I remove a game?', 'Open the game in the app, press the … button and choose Uninstall. Its desktop icon and menu entry are removed too.'],
+  ];
+  const body = `
+<section class="wrap apphero">
+  <div class="apphero-copy">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">App</span></nav>
+    <span class="kicker">PB Studios App · Free</span>
+    <h1>All our games in one app.</h1>
+    <p class="lead">Install, update and play every PB Studios game with one click. Go back to any version, get new games the day they come out, and keep everything up to date by itself.</p>
+    ${appDownloadBox()}
+  </div>
+  <figure class="apphero-shot">
+    <img src="/assets/brand/app-shot.webp" width="1600" height="1000" alt="The PB Studios App on macOS showing Run For Life I" fetchpriority="high">
+  </figure>
+</section>
+
+<section class="wrap section">
+  <div class="feats feats-3">
+    ${feats.map(([ic, t, x]) => `<div class="feat"><span class="feat-ic">${I[ic]}</span><h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('\n    ')}
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>How to install</h2>
+  <div class="tabs" data-tabs>
+    <div class="tab-list" role="tablist" aria-label="Operating system">
+      ${['windows', 'macos', 'linux'].map((os, i) => `<button type="button" role="tab" id="app-tab-${os}" aria-controls="app-${os}" aria-selected="${i === 0}" data-os-tab="${os}">${I[os]}${OS_NAMES[os]}</button>`).join('')}
+    </div>
+    ${['windows', 'macos', 'linux'].map((os, i) => `<div class="tab-panel" role="tabpanel" id="app-${os}" aria-labelledby="app-tab-${os}"${i ? ' hidden' : ''}>
+      <ol class="steps">${steps[os].map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+    </div>`).join('\n    ')}
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>Questions and answers</h2>
+  <div class="faq">
+    ${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n    ')}
+  </div>
+</section>`;
+  return layout({
+    path: '/app/',
+    title: 'PB Studios App: install and update our games | PB Studios',
+    description: 'The free PB Studios App for Windows, macOS and Linux: install, update and play every PB Studios game with one click, and go back to any version.',
+    image: '/assets/brand/og-home.jpg',
+    active: '/app/',
+    body,
+    jsonld: [
+      ldBreadcrumbs([['Store', '/'], ['App', '/app/']]),
+      { '@type': 'SoftwareApplication', name: 'PB Studios App', url: abs('/app/'), applicationCategory: 'GameApplication', operatingSystem: 'Windows, macOS, Linux',
+        softwareVersion: A.version, publisher: { '@id': abs('/#organization') }, image: abs('/assets/brand/app-shot.webp'),
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, downloadUrl: abs('/app/') },
+      { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    ],
+  });
+}
+
+/* The catalog the PB Studios App reads: every game with its art, text (English and Serbian),
+   how to start it and a snapshot of its versions. */
+function catalog() {
+  const A = appRelease();
+  const text = (g) => ({
+    title: g.title, shortTitle: g.shortTitle, kind: g.kind, price: g.price, tagline: g.tagline, summary: g.summary, about: g.about,
+    genres: g.genres, features: g.features, players: g.players, languages: g.languages,
+    highlights: g.highlights.map((h) => ({ title: h.title, text: h.text })),
+    screens: g.screens.map((s) => s.alt),
+    requirements: g.requirements,
+  });
+  return {
+    schema: 1,
+    generated: new Date().toISOString(),
+    site: site.url,
+    app: { repo: site.app.repo, tagPrefix: site.app.tagPrefix, assets: site.app.assets, latest: A.version, page: abs('/app/') },
+    games: games.map((g) => ({
+      slug: g.slug,
+      status: g.status,
+      repo: g.repo,
+      tagPrefix: 'v',
+      assets: g.assets,
+      launch: g.launch,
+      page: abs(`/games/${g.slug}/`),
+      icon: abs(g.icon),
+      images: Object.fromEntries(Object.entries(g.images).map(([k, v]) => [k, abs(v)])),
+      screens: g.screens.map((s) => ({ full: abs(`/assets/games/${g.slug}/screens/${s.name}.webp`), thumb: abs(`/assets/games/${g.slug}/screens/${s.name}-thumb.webp`) })),
+      releaseDate: g.releaseDate,
+      text: { en: text(g), sr: trJSON(text(g)) },
+      versions: gameVersions(g),
+      detect: g.detect || null,
+      trophies: g.trophies || [],
+    })),
+    teasers: site.teasers.map((t) => ({ ...t, image: abs(t.image), text: { en: { title: t.title, kind: t.kind, status: t.status }, sr: trJSON({ title: t.title, kind: t.kind, status: t.status }) } })),
+  };
 }
 
 function pageNews() {
@@ -678,7 +929,12 @@ function trSR(raw) {
   const t = raw.trim();
   if (!t || !/[A-Za-z]{2}/.test(t) || KEEP.has(t) || /^(https?:|#|pbstudios\.web\.app)/.test(t)) return raw;
   let out = SR[t];
+  if (/^[\d.,]+ ?(KB|MB|GB)$/.test(t) || /^\.zip · [\d.,]+ ?(MB|GB)$/.test(t)) return raw;
   if (out === undefined) {
+    const v = t.match(/^Version ([\d.]+) · Free · Windows, macOS and Linux$/);
+    if (v) out = `Verzija ${v[1]} · Besplatno · Windows, macOS i Linux`;
+    const l = t.match(/^([\d.]+) \(latest\)$/);
+    if (l) out = `${l[1]} (najnovija)`;
     const m = t.match(/^(\d{1,2}) ([A-Z][a-z]+) (\d{4})$/);
     if (m && MONTHS_SR[m[2]]) out = `${m[1]}. ${MONTHS_SR[m[2]]} ${m[3]}.`;
     const n = t.match(/^(\d+) of (\d+)$/);
@@ -741,6 +997,9 @@ function write(rel, content) {
   fs.writeFileSync(file, content);
 }
 
+(async () => {
+for (const repo of new Set([...games.map((g) => g.repo), site.app.repo])) RELEASES[repo] = await fetchReleases(repo);
+
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.cpSync(path.join(SRC, 'assets'), path.join(DIST, 'assets'), { recursive: true });
 fs.copyFileSync(path.join(SRC, 'favicon.ico'), path.join(DIST, 'favicon.ico'));
@@ -749,6 +1008,7 @@ const pages = [
   ['/', pageHome(), '1.0', 'weekly'],
   ['/games/', pageGames(), '0.9', 'weekly'],
   ...games.map((g) => [`/games/${g.slug}/`, pageGame(g), '1.0', 'weekly']),
+  ['/app/', pageApp(), '0.9', 'weekly'],
   ['/news/', pageNews(), '0.7', 'weekly'],
   ['/about/', pageAbout(), '0.6', 'monthly'],
   ['/press/', pagePress(), '0.5', 'monthly'],
@@ -779,4 +1039,10 @@ write('site.webmanifest', JSON.stringify({
   ],
 }, null, 2));
 
-console.log(`Built ${pages.length * 2 + 1} pages into dist/ (css ${CSSV}, js ${JSV}).`);
+// The app's catalog, plus a copy bundled into the app for its first start without internet.
+const cat = JSON.stringify(catalog(), null, 1);
+write('api/catalog.json', cat);
+if (fs.existsSync(path.join(LAUNCHER, 'src'))) fs.writeFileSync(path.join(LAUNCHER, 'src', 'catalog.fallback.json'), cat);
+
+console.log(`Built ${pages.length * 2 + 1} pages into dist/ (css ${CSSV}, js ${JSV}); app ${appRelease().version}; ${games.map((g) => `${g.slug}: ${gameVersions(g).map((v) => v.version).join(', ')}`).join('; ')}.`);
+})();

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PB Studios">
+  <defs>
+    <linearGradient id="pbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC24D"/>
+      <stop offset="0.55" stop-color="#FF8A2A"/>
+      <stop offset="1" stop-color="#F2501C"/>
+    </linearGradient>
+    <linearGradient id="pbs" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M128 16H452a44 44 0 0 1 44 44V384L384 496H60a44 44 0 0 1-44-44V128Z" fill="url(#pbg)"/>
+  <path d="M128 16H452a44 44 0 0 1 44 44V384L384 496H60a44 44 0 0 1-44-44V128Z" fill="url(#pbs)"/>
+  <g fill="none" stroke="#120d0a" stroke-width="46" stroke-linejoin="miter" stroke-linecap="square">
+    <path d="M118 372V142H158A55 55 0 0 1 158 252H118"/>
+    <path d="M280 372V142H320A51 51 0 0 1 320 244H280M280 244H328A64 64 0 0 1 328 372H280Z"/>
+  </g>
+</svg>

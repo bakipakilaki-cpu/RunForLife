@@ -1,0 +1,123 @@
+# Builds the PB Studios app for Windows, Linux and macOS and publishes it as a GitHub release.
+#
+# Start it by pushing an app tag:   git tag app-v1.0.0 && git push origin app-v1.0.0
+# or from the Actions tab (Run workflow) with a tag name.
+#
+# App releases are never marked "Latest", so the game's download links
+# (releases/latest/download/...) keep pointing at the newest game.
+name: App builds
+
+on:
+  push:
+    tags: ["app-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "App tag to release, for example app-v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            cmd: bash scripts/build-mac.sh
+            files: |
+              launcher/dist/PB-Studios-macOS.dmg
+              launcher/dist/PB-Studios-macOS.zip
+          - os: windows-latest
+            cmd: npm run dist:win
+            files: |
+              launcher/dist/PB-Studios-Windows-Setup.exe
+          - os: ubuntu-latest
+            cmd: npm run dist:linux
+            files: |
+              launcher/dist/PB-Studios-Linux.AppImage
+              launcher/dist/PB-Studios-Linux.deb
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+
+      - name: Check the tag matches package.json
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          WANT="app-v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$WANT" ]; then
+            echo "::error::Tag $TAG does not match launcher/package.json ($WANT)"
+            exit 1
+          fi
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ${{ matrix.cmd }}
+
+      - name: Keep the files
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect the files
+        uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#app-v}"
+          ls -la out
+          NOTES="PB Studios app ${VER} for Windows, macOS and Linux. Install, update and play PB Studios games.
+
+          * **Windows:** PB-Studios-Windows-Setup.exe (if SmartScreen warns, click *More info* → *Run anyway*)
+          * **macOS:** PB-Studios-macOS.dmg, drag the app to Applications (the first time: right-click → *Open*)
+          * **Linux:** PB-Studios-Linux.AppImage (make it executable) or PB-Studios-Linux.deb
+
+          More: https://pbstudios.web.app/app/"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --title "PB Studios app ${VER}" --notes "$NOTES" --latest=false
+          fi

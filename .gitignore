@@ -15,6 +15,12 @@ assets/source/
 # Website build output and local tooling
 website/dist/
 website/brand/out/
+website/.cache/
+
+# PB Studios App build output
+launcher/node_modules/
+launcher/dist/
+!launcher/build/
 website/node_modules/
 website/.firebase/
 website/firebase-debug.log

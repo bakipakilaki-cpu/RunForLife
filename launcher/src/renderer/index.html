@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://pbstudios.web.app; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
+<title>PB Studios</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="intro" aria-hidden="true">
+  <video id="intro-video" src="assets/intro.mp4" playsinline preload="auto"></video>
+  <button id="intro-skip" type="button"></button>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="side-drag"></div>
+    <div class="brand"><img src="assets/pb-mark.svg" alt=""><span><b>PB</b> STUDIOS</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot" id="side-foot"></div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button class="icon-btn" id="back" type="button" hidden></button>
+      <label class="search"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false"></label>
+      <div class="top-drag"></div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="menu" id="menu" hidden></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
