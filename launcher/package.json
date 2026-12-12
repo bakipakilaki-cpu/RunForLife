@@ -109,6 +109,14 @@
           "MimeType": "x-scheme-handler/pbstudios;"
         }
       }
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bakipakilaki-cpu",
+        "repo": "RunForLife",
+        "releaseType": "release"
+      }
+    ]
   }
 }

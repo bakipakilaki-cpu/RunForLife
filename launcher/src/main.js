@@ -14,6 +14,8 @@ const APP_PREFIX = 'app-v';
 const PROTOCOL = 'pbstudios';
 
 /* ---------- single instance + deep links (pbstudios://install/<slug>?version=1.1.0) ---------- */
+// Developer aid: PBS_DATA=<folder> runs a second, separate copy with its own data (used for screenshots).
+if (process.env.PBS_DATA && !app.isPackaged) app.setPath('userData', process.env.PBS_DATA);
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
 else app.setAsDefaultProtocolClient(PROTOCOL);
@@ -270,6 +272,8 @@ function createWindow() {
   win.once('ready-to-show', () => { win.show(); applyTheme(); });
   // Developer aid: PBS_SHOT=file.png [PBS_VIEW=settings|game:<slug>] saves a picture of the window and quits.
   if (process.env.PBS_SHOT && !app.isPackaged) {
+    win.webContents.setAudioMuted(true);
+    win.setOpacity(0); win.setIgnoreMouseEvents(true);   // stays out of the way; the page is still painted
     win.webContents.on('console-message', (e) => console.log('[page]', e.level, e.message, e.sourceId + ':' + e.lineNumber));
     setTimeout(() => {
       const [view, slug] = (process.env.PBS_VIEW || 'store').split(':');
