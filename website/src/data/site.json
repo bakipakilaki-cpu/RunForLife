@@ -1,0 +1,23 @@
+{
+  "name": "PB Studios",
+  "url": "https://pbstudios.web.app",
+  "tagline": "Games made to be played together.",
+  "description": "PB Studios is an independent game studio. Discover our games and download them free for Windows, macOS and Linux.",
+  "founded": "2026",
+  "email": "",
+  "social": {
+    "github": "",
+    "youtube": "",
+    "x": "",
+    "discord": ""
+  },
+  "teasers": [
+    {
+      "title": "Next PB Studios game",
+      "kind": "In development",
+      "status": "Announcement soon",
+      "image": "/assets/brand/capsule-next.webp",
+      "alt": "A glowing doorway in the dark: our next game is in development"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "run-for-life-announced",
+    "date": "2026-12-12",
+    "title": "Run For Life I: Escape the Veil announced",
+    "excerpt": "Our first game is a third-person horror action game about a father and his son trapped in the Veil. Play alone or in split-screen co-op.",
+    "image": "/assets/games/run-for-life/wide.webp",
+    "imageAlt": "Run For Life I: Escape the Veil key art",
+    "body": [
+      "Long ago, the miners of the Black Mine dug too deep. A portal opened in the rock, and the world behind it, the Veil, has been hungry ever since. Last night it opened again, and it took a father and his son.",
+      "Run For Life I: Escape the Veil is a third-person horror action game. Choose Vuk with his iron mace or Stefan with the Sword of Light, keep Luka close, and fight your way out through the Black Mine, the Weeping Caves, the Bone Hollow and the Veil Gate.",
+      "Play alone with Luka at your side, or give a second controller to a friend and play father and son together on a split screen. The game is coming free to Windows, macOS and Linux."
+    ],
+    "link": "/games/run-for-life/",
+    "linkText": "See Run For Life I"
+  },
+  {
+    "slug": "welcome-to-pb-studios",
+    "date": "2026-12-12",
+    "title": "Welcome to PB Studios",
+    "excerpt": "Our new home on the web is live: every PB Studios game, the latest news and downloads for Windows, macOS and Linux in one place.",
+    "image": "/assets/brand/hero-studio.webp",
+    "imageAlt": "The PB Studios logo glowing in the dark",
+    "body": [
+      "PB Studios now has a home on the web. This is where every one of our games will live, with downloads for Windows, macOS and Linux, screenshots, system requirements and news.",
+      "Our first game, Run For Life I: Escape the Veil, is in the works, and more are coming. Check back here for updates."
+    ],
+    "link": "/about/",
+    "linkText": "About the studio"
+  }
+]

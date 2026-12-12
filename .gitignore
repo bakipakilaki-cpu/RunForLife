@@ -1,0 +1,29 @@
+# Godot cache (rebuilt on import)
+.godot/
+.import/
+*.translation
+
+# Build output
+build/
+export/
+dist/
+*.pck
+
+# Big source files for the asset tools (re-downloadable, not needed to play)
+assets/source/
+
+# Website build output and local tooling
+website/dist/
+website/brand/out/
+website/node_modules/
+website/.firebase/
+website/firebase-debug.log
+
+# Local / OS / editor
+.claude/
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+.vscode/
+.idea/

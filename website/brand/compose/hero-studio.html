@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.canvas{background:#09090b}
+.glow{position:absolute;inset:0;background:
+ radial-gradient(900px 520px at 72% 46%,rgba(255,138,42,.34),transparent 70%),
+ radial-gradient(500px 300px at 88% 80%,rgba(242,80,28,.25),transparent 70%),
+ radial-gradient(700px 420px at 40% 110%,rgba(120,70,255,.12),transparent 70%)}
+.fog{position:absolute;inset:-10%;background:url(fog.svg) 0 0/800px 800px;opacity:.28;mix-blend-mode:screen}
+.grid{position:absolute;left:-20%;right:-20%;bottom:-48%;height:90%;transform:perspective(600px) rotateX(64deg);
+ background-image:linear-gradient(rgba(255,160,70,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,160,70,.22) 1px,transparent 1px);
+ background-size:64px 64px;-webkit-mask-image:linear-gradient(0deg,#000 10%,transparent 75%)}
+.mark{position:absolute;right:250px;top:110px;width:560px;height:560px;filter:drop-shadow(0 0 80px rgba(255,130,40,.55)) drop-shadow(0 30px 60px rgba(0,0,0,.6));transform:rotate(-6deg)}
+.card{position:absolute;width:170px;height:226px;border-radius:12px;background:linear-gradient(160deg,#2a2018,#110e0c);border:1px solid rgba(255,170,90,.25);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.vig{position:absolute;inset:0;background:linear-gradient(90deg,#09090b 0,#09090b 30%,rgba(9,9,11,0) 55%)}
+</style></head><body><div class="canvas">
+<div class="glow"></div><div class="fog"></div><div class="grid"></div>
+<div class="card" style="right:780px;top:420px;transform:rotate(-14deg);opacity:.55"></div>
+<div class="card" style="right:120px;top:90px;transform:rotate(12deg);opacity:.5"></div>
+<div class="card" style="right:150px;top:520px;transform:rotate(-8deg);opacity:.4;width:130px;height:172px"></div>
+<img class="mark" src="../../src/assets/brand/pb-mark.svg" alt="">
+<div class="vig"></div>
+</div></body></html>

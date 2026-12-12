@@ -1,0 +1,115 @@
+# Builds Run For Life I for Windows, Linux and macOS and publishes a GitHub release.
+#
+# Start it by pushing a version tag:   git tag v1.0.0 && git push origin v1.0.0
+# or from the Actions tab (Run workflow) with a tag name.
+#
+# The release always has the same three file names, so the website's download links
+# (releases/latest/download/<file>) keep working for every new version.
+name: Release builds
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to release, for example v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_STATUS: "stable"
+  GAME_PAGE: "https://pbstudios.web.app/games/run-for-life/"
+
+jobs:
+  build:
+    name: Export and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_STATUS}"
+          BASE="https://github.com/godotengine/godot/releases/download/${V}"
+          curl -fsSL --retry 3 -o godot.zip "${BASE}/Godot_v${V}_linux.x86_64.zip"
+          curl -fsSL --retry 3 -o templates.tpz "${BASE}/Godot_v${V}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo mv "Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          TDIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}"
+          mkdir -p "$TDIR"
+          unzip -q templates.tpz
+          mv templates/* "$TDIR/"
+          rm -rf godot.zip templates.tpz templates
+          godot --version
+
+      - name: Enable ETC2/ASTC textures (needed for Apple silicon Macs)
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "project.godot"
+          s = open(p, encoding="utf-8").read()
+          key = "textures/vram_compression/import_etc2_astc=true"
+          if key not in s:
+              if re.search(r"^\[rendering\]\s*$", s, re.M):
+                  s = re.sub(r"^\[rendering\]\s*$", "[rendering]\n\n" + key, s, count=1, flags=re.M)
+              else:
+                  s += "\n[rendering]\n\n" + key + "\n"
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+
+      - name: Import assets
+        run: godot --headless --path . --import
+
+      - name: Export Windows, Linux and macOS
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows build/linux build/macos release
+          godot --headless --path . --export-release "Windows" build/windows/RunForLife.exe
+          godot --headless --path . --export-release "Linux" build/linux/RunForLife.x86_64
+          godot --headless --path . --export-release "macOS" build/macos/RunForLife.zip
+          test -s build/windows/RunForLife.exe
+          test -s build/linux/RunForLife.x86_64
+          test -s build/macos/RunForLife.zip
+          chmod +x build/linux/RunForLife.x86_64
+          (cd build/windows && zip -qr ../../release/RunForLife-Windows.zip .)
+          (cd build/linux && zip -qr ../../release/RunForLife-Linux.zip .)
+          cp build/macos/RunForLife.zip release/RunForLife-macOS.zip
+          ls -lh release
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<EOF
+          **Run For Life I: Escape the Veil ${TAG}** by PB Studios
+
+          Download the file for your computer below:
+
+          - **Windows:** RunForLife-Windows.zip — extract it and run RunForLife.exe
+          - **macOS:** RunForLife-macOS.zip — open it, move the app to Applications, then right-click → Open the first time
+          - **Linux:** RunForLife-Linux.zip — extract it and run ./RunForLife.x86_64
+
+          Game page, system requirements and help: ${GAME_PAGE}
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/*.zip --clobber
+          else
+            gh release create "$TAG" release/*.zip \
+              --title "Run For Life I ${TAG}" \
+              --notes-file notes.md \
+              --target "$GITHUB_SHA" \
+              --latest
+          fi

@@ -1,0 +1,12 @@
+{
+  "name": "pb-studios-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PB Studios website (pbstudios.web.app): store-style home for every PB Studios game.",
+  "scripts": {
+    "build": "node build.js",
+    "art": "bash brand/render.sh",
+    "serve": "node build.js && firebase serve --only hosting --port 5050",
+    "deploy": "node build.js && firebase deploy --only hosting"
+  }
+}

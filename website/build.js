@@ -1,0 +1,706 @@
+#!/usr/bin/env node
+/*
+ * PB Studios website generator. No dependencies: `node build.js` turns src/ into dist/.
+ *
+ *   src/data/site.json   studio name, URL, teasers, social links
+ *   src/data/games.json  every game (add a new object to add a game page)
+ *   src/data/news.json   news posts, newest first
+ *   src/assets/          css, js, images (copied as-is)
+ *
+ * Every page is plain HTML with its own title, description, canonical URL, Open Graph
+ * card and JSON-LD, so search engines can read everything without running JavaScript.
+ */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = __dirname;
+const SRC = path.join(ROOT, 'src');
+const DIST = path.join(ROOT, 'dist');
+const readJSON = (f) => JSON.parse(fs.readFileSync(path.join(SRC, 'data', f), 'utf8'));
+const site = readJSON('site.json');
+const games = readJSON('games.json');
+const news = readJSON('news.json');
+const TODAY = new Date().toISOString().slice(0, 10);
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const abs = (p) => site.url + p;
+const hashOf = (file) => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
+const CSSV = hashOf(path.join(SRC, 'assets/css/site.css'));
+const JSV = hashOf(path.join(SRC, 'assets/js/site.js'));
+const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const released = (g) => g.status === 'released';
+const dlUrl = (g, os) => `https://github.com/${g.repo}/releases/latest/download/${g.assets[os]}`;
+const OS_NAMES = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+
+/* ---------- icons ---------- */
+const I = {
+  windows: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.1 10.4 4v7.2H3zm8.4-1.2L21 2.5v8.7h-9.6zM3 12.6h7.4v7.3L3 18.9zm8.4 0H21v8.9l-9.6-1.4z"/></svg>',
+  macos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>',
+  linux: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2c-2.8 0-4.5 2.3-4.5 5.2 0 1.3.3 2.2-.6 3.6C5.5 13 4 15.2 4 17.6c0 1.2.5 2 1.3 2.5l-.7 1.4c-.2.5.2 1 .7 1h3.2c.4 0 .7-.2.9-.5l.4-.7c.7.2 1.4.3 2.2.3s1.5-.1 2.2-.3l.4.7c.2.3.5.5.9.5h3.2c.5 0 .9-.5.7-1l-.7-1.4c.8-.5 1.3-1.3 1.3-2.5 0-2.4-1.5-4.6-2.9-6.8-.9-1.4-.6-2.3-.6-3.6C16.5 4.3 14.8 2 12 2zm0 9c-2 0-3.5 2.6-3.5 5.5S10 20 12 20s3.5-.6 3.5-3.5S14 11 12 11zM10.3 6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm3.4 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>',
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>',
+  weapon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m4 20 8-8m2-6 4 4m-6-2 6-6 2 2-6 6m-8 6 2 2"/></svg>',
+  coop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6m1.5-9.5a2.5 2.5 0 1 0 0-5M18 14c1.8.6 3 2.4 3 4.5"/></svg>',
+  sword: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1-5 2 2"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20s-7-4.4-9-9c-1.3-3 .8-6.5 4.2-6.5 2 0 3.5 1.2 4.8 3 1.3-1.8 2.8-3 4.8-3 3.4 0 5.5 3.5 4.2 6.5-2 4.6-9 9-9 9z"/></svg>',
+  shrine: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3c1.5 2.2 3 3.6 3 5.5a3 3 0 0 1-6 0C9 6.6 10.5 5.2 12 3zM5 21h14M7 21v-5h10v5M4 16h16"/></svg>',
+  puzzle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/></svg>',
+  skull: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3a8 8 0 0 0-5 14.2V21h10v-3.8A8 8 0 0 0 12 3zm-3 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm6 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM10 21v-2m4 2v-2"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4"/></svg>',
+};
+const platformIcons = (list) => `<span class="plats">${list.map((os) => `<span class="plat" title="${OS_NAMES[os]}">${I[os]}<span class="sr">${OS_NAMES[os]}</span></span>`).join('')}</span>`;
+
+/* ---------- shared pieces ---------- */
+const NAV = [['/', 'Store'], ['/games/', 'Games'], ['/news/', 'News'], ['/about/', 'About'], ['/press/', 'Press']];
+
+function header(active) {
+  return `<header class="topbar">
+  <div class="topbar-in wrap">
+    <a class="brand" href="/" aria-label="PB Studios home"><img src="/assets/brand/pb-mark.svg" width="34" height="34" alt=""><span class="brand-word"><b>PB</b>STUDIOS</span></a>
+    <nav class="mainnav" id="mainnav" aria-label="Main">
+      ${NAV.map(([href, label]) => `<a href="${href}"${active === href ? ' aria-current="page"' : ''}>${label}</a>`).join('\n      ')}
+    </nav>
+    <form class="search" action="/games/" role="search">
+      ${I.search}<input type="search" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off">
+    </form>
+    <button class="navtoggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mainnav">${I.menu}</button>
+  </div>
+</header>`;
+}
+
+function footer() {
+  const socials = Object.entries(site.social).filter(([, url]) => url);
+  return `<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="/" aria-label="PB Studios home"><img src="/assets/brand/pb-mark.svg" width="40" height="40" alt="" loading="lazy"><span class="brand-word"><b>PB</b>STUDIOS</span></a>
+        <p>${esc(site.tagline)} Free games for Windows, macOS and Linux.</p>
+        ${socials.length ? `<div class="socials">${socials.map(([k, url]) => `<a href="${esc(url)}" rel="noopener" target="_blank">${esc(k)}</a>`).join('')}</div>` : ''}
+      </div>
+      <nav class="footer-cols" aria-label="Footer">
+        <div><h2>Games</h2>${games.map((g) => `<a href="/games/${g.slug}/">${esc(g.shortTitle)}</a>`).join('')}<a href="/games/">All games</a></div>
+        <div><h2>Studio</h2><a href="/about/">About PB Studios</a><a href="/news/">News</a><a href="/press/">Press kit</a></div>
+        <div><h2>Help</h2>${games.map((g) => `<a href="/games/${g.slug}/#requirements">${esc(g.shortTitle)} requirements</a><a href="/games/${g.slug}/#faq">${esc(g.shortTitle)} FAQ</a>`).join('')}</div>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© ${new Date().getFullYear()} PB Studios. All rights reserved.</span>
+      <span>All trademarks are property of their respective owners.</span>
+      <a href="#top" class="totop">Back to top ↑</a>
+    </div>
+  </div>
+</footer>`;
+}
+
+const ldOrg = () => ({
+  '@type': 'Organization',
+  '@id': abs('/#organization'),
+  name: site.name,
+  url: abs('/'),
+  logo: { '@type': 'ImageObject', url: abs('/assets/brand/icon-512-raw.png'), width: 512, height: 512 },
+  description: site.description,
+  foundingDate: site.founded,
+  ...(Object.values(site.social).some(Boolean) ? { sameAs: Object.values(site.social).filter(Boolean) } : {}),
+});
+
+const ldBreadcrumbs = (items) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
+});
+
+function layout({ path: p, title, description, image, imageAlt, ogType = 'website', jsonld = [], preload = '', body, active }) {
+  const url = abs(p);
+  const img = abs(image || '/assets/brand/og-home.jpg');
+  const graph = { '@context': 'https://schema.org', '@graph': [ldOrg(), ...jsonld] };
+  return `<!doctype html>
+<html lang="en" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="PB Studios">
+<meta name="theme-color" content="#101012">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="${ogType}">
+<meta property="og:site_name" content="PB Studios">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(imageAlt || title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${img}">
+<link rel="icon" href="/assets/brand/pb-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/brand/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=${CSSV}">
+${preload}<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+${header(active)}
+<main id="main">
+${body}
+</main>
+${footer()}
+<script src="/assets/js/site.js?v=${JSV}" defer></script>
+</body>
+</html>
+`;
+}
+
+/* ---------- components ---------- */
+function statusBadge(g) {
+  return released(g) ? `<span class="price">${esc(g.price)}</span>` : `<span class="badge soon">Coming soon</span>`;
+}
+
+function capsule(g, lazy = true) {
+  const tags = [...g.genres, ...g.features].join(' ');
+  return `<a class="cap" href="/games/${g.slug}/" data-search="${esc((g.title + ' ' + tags).toLowerCase())}" data-tags="${esc(tags.toLowerCase())}">
+  <span class="cap-img"><img src="${g.images.capsule}" width="600" height="800" alt="${esc(g.title)} cover art"${lazy ? ' loading="lazy"' : ''}></span>
+  <span class="cap-kind">${esc(g.kind)}</span>
+  <span class="cap-title">${esc(g.shortTitle)}</span>
+  <span class="cap-foot">${statusBadge(g)}${platformIcons(Object.keys(g.assets))}</span>
+</a>`;
+}
+
+function teaserCard(t) {
+  return `<div class="cap teaser" data-search="${esc(t.title.toLowerCase())}" data-tags="">
+  <span class="cap-img"><img src="${t.image}" width="600" height="800" alt="${esc(t.alt)}" loading="lazy"></span>
+  <span class="cap-kind">${esc(t.kind)}</span>
+  <span class="cap-title">${esc(t.title)}</span>
+  <span class="cap-foot"><span class="badge dev">${esc(t.status)}</span></span>
+</div>`;
+}
+
+function newsCard(n) {
+  return `<a class="news-card" href="/news/#${n.slug}">
+  <span class="news-img"><img src="${n.image}" alt="${esc(n.imageAlt)}" loading="lazy" width="640" height="360"></span>
+  <span class="news-meta"><time datetime="${n.date}">${fmtDate(n.date)}</time></span>
+  <span class="news-title">${esc(n.title)}</span>
+  <span class="news-text">${esc(n.excerpt)}</span>
+  <span class="link-more">Read more ${I.arrow}</span>
+</a>`;
+}
+
+/* The download box. Its state is rendered here for search engines and first paint;
+   site.js then checks GitHub for a published release and picks the visitor's OS. */
+function downloadBox(g) {
+  const oses = Object.keys(g.assets);
+  const rel = released(g);
+  return `<div class="dl" data-download data-repo="${esc(g.repo)}" data-status="${esc(g.status)}" data-assets='${esc(JSON.stringify(g.assets))}' data-title="${esc(g.shortTitle)}">
+  <a class="btn btn-primary btn-block${rel ? '' : ' is-disabled'}" data-dl-primary${rel ? ` href="${dlUrl(g, 'windows')}"` : ' aria-disabled="true"'}>${rel ? `${I.download}<span>Download free</span>` : '<span>Coming soon</span>'}</a>
+  <p class="dl-note" data-dl-note>${rel ? `Free download for ${oses.map((o) => OS_NAMES[o]).join(', ')}.` : `Downloads open on release day for ${oses.map((o) => OS_NAMES[o]).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`}</p>
+  <div class="dl-list" data-dl-list${rel ? '' : ' hidden'}>
+    ${oses.map((os) => `<a class="dl-os" data-os="${os}" href="${dlUrl(g, os)}">${I[os]}<span><b>${OS_NAMES[os]}</b><small data-size>.zip</small></span>${I.download}</a>`).join('\n    ')}
+  </div>
+</div>`;
+}
+
+/* ---------- pages ---------- */
+function pageHome() {
+  const g = games[0];
+  const slides = [
+    {
+      img: g.images.hero, thumb: g.images.capsule, label: g.shortTitle, kicker: released(g) ? 'Out now · Free' : 'Coming soon · Free',
+      logo: g.images.logo, logoAlt: g.title, title: g.tagline,
+      text: g.summary, href: `/games/${g.slug}/`, cta: released(g) ? 'Download free' : 'Discover the game', alt: g.screens[0].alt,
+    },
+    {
+      img: g.images.heroCoop, thumb: `/assets/games/run-for-life/screens/father-and-son-thumb.webp`, label: 'Play together',
+      kicker: `${g.shortTitle} · Local co-op`, title: 'Two players. One screen. No one left behind.',
+      text: 'Choose 2 Players and the screen splits: one plays the father, the other plays Luka with his slingshot.',
+      href: `/games/${g.slug}/#features`, cta: 'See the features', alt: g.screens[2].alt,
+    },
+    {
+      img: '/assets/brand/hero-studio.webp', thumb: '/assets/brand/icon-192.png', label: 'Welcome to PB Studios',
+      kicker: 'Independent game studio', title: 'Games made to be played together.',
+      text: 'PB Studios makes games for Windows, macOS and Linux. Every one of them is free to download right here.',
+      href: '/about/', cta: 'About the studio', alt: 'The PB Studios logo glowing in the dark',
+    },
+  ];
+  const body = `
+<section class="wrap hero" data-carousel aria-roledescription="carousel" aria-label="Featured">
+  <div class="hero-stage">
+    ${slides.map((s, i) => `<article class="slide${i === 0 ? ' is-active' : ''}" data-slide aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}"${i ? ' aria-hidden="true"' : ''}>
+      <img class="slide-img" src="${s.img}" width="1920" height="820" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ' fetchpriority="high"'}>
+      <div class="slide-copy">
+        ${s.logo ? `<img class="slide-logo" src="${s.logo}" width="1500" height="420" alt="${esc(s.logoAlt)}">` : ''}
+        <span class="kicker">${esc(s.kicker)}</span>
+        ${i === 0 ? `<h1 class="slide-title">${esc(s.title)}</h1>` : `<h2 class="slide-title">${esc(s.title)}</h2>`}
+        <p>${esc(s.text)}</p>
+        <a class="btn btn-light" href="${s.href}"${i ? ' tabindex="-1"' : ''}>${esc(s.cta)}</a>
+      </div>
+    </article>`).join('\n    ')}
+    <div class="hero-dots">${slides.map((s, i) => `<button type="button" data-goto="${i}" aria-label="Show slide ${i + 1}"${i === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>
+  </div>
+  <div class="hero-list" role="tablist" aria-label="Featured items">
+    ${slides.map((s, i) => `<button type="button" class="hero-item${i === 0 ? ' is-active' : ''}" data-goto="${i}" role="tab" aria-selected="${i === 0}">
+      <span class="hero-thumb"><img src="${s.thumb}" alt="" loading="lazy"></span><span>${esc(s.label)}</span><i class="hero-progress"></i>
+    </button>`).join('\n    ')}
+  </div>
+</section>
+
+<section class="wrap section">
+  <div class="section-head"><h2>Our games</h2><a class="link-more" href="/games/">Browse all ${I.arrow}</a></div>
+  <div class="caps">${games.map((x) => capsule(x, false)).join('\n')}${site.teasers.map(teaserCard).join('\n')}</div>
+</section>
+
+<section class="wrap section">
+  <div class="freebox">
+    <div class="freebox-head">
+      <h2><span class="gift">★</span> Free on PB Studios</h2>
+      <a class="btn btn-ghost" href="/games/">View all games</a>
+    </div>
+    <div class="free-grid">
+      ${games.map((x) => `<a class="free-card" href="/games/${x.slug}/">
+        <span class="free-img"><img src="${x.images.wide}" width="1280" height="720" alt="${esc(x.title)}" loading="lazy"></span>
+        <span class="free-bar${released(x) ? ' now' : ''}">${released(x) ? 'Free now' : 'Coming soon · Free'}</span>
+        <span class="free-title">${esc(x.title)}</span>
+        <span class="free-sub">${released(x) ? `Download for ${Object.keys(x.assets).map((o) => OS_NAMES[o]).join(', ')}` : 'Download free when it launches'}</span>
+      </a>`).join('\n')}
+      <div class="free-card free-more"><span class="free-title">More games are on the way</span><span class="free-sub">Every PB Studios game is a free download for Windows, macOS and Linux.</span>${platformIcons(['windows', 'macos', 'linux'])}</div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section">
+  <div class="section-head"><h2>${esc(g.shortTitle)} spotlight</h2><a class="link-more" href="/games/${g.slug}/">Game page ${I.arrow}</a></div>
+  <div class="spots">
+    ${[
+      ['/assets/games/run-for-life/screens/father-and-son.webp', g.screens[2].alt, 'Choose your father', g.highlights[0].text, '#features'],
+      ['/assets/games/run-for-life/screens/black-mine.webp', g.screens[1].alt, 'Four worlds, three bosses', 'The Black Mine, the Weeping Caves, the Bone Hollow and the Veil Gate. Each one hides a monster the Veil would not let go.', '#worlds'],
+      ['/assets/games/run-for-life/screens/shrine.webp', g.screens[3].alt, 'Rest at the shrines', g.highlights[4].text, '#features'],
+    ].map(([img, alt, t, txt, hash]) => `<a class="spot" href="/games/${g.slug}/${hash}">
+      <span class="spot-img"><img src="${img}" width="1920" height="1205" alt="${esc(alt)}" loading="lazy"></span>
+      <span class="spot-title">${esc(t)}</span><span class="spot-text">${esc(txt)}</span>
+    </a>`).join('\n    ')}
+  </div>
+</section>
+
+<section class="wrap section">
+  <div class="platband">
+    <div>
+      <h2>One game. Every computer.</h2>
+      <p>Our games run natively on Windows, macOS and Linux, with keyboard and mouse or an Xbox or PlayStation controller.</p>
+    </div>
+    <div class="platband-icons">
+      ${['windows', 'macos', 'linux'].map((os) => `<span>${I[os]}<b>${OS_NAMES[os]}</b></span>`).join('')}
+    </div>
+  </div>
+</section>
+
+<section class="wrap section">
+  <div class="section-head"><h2>News</h2><a class="link-more" href="/news/">All news ${I.arrow}</a></div>
+  <div class="news-grid">${news.slice(0, 3).map(newsCard).join('\n')}</div>
+</section>
+
+<section class="wrap section">
+  <div class="about-band">
+    <img src="/assets/brand/pb-mark.svg" width="96" height="96" alt="" loading="lazy">
+    <div>
+      <h2>About PB Studios</h2>
+      <p>${esc(site.description)} We make games you can play side by side with someone you care about, set in worlds that are a little bit scary.</p>
+    </div>
+    <a class="btn btn-ghost" href="/about/">Meet the studio</a>
+  </div>
+</section>`;
+  return layout({
+    path: '/',
+    title: 'PB Studios: Free games for Windows, macOS and Linux',
+    description: site.description + ` Home of ${g.title}.`,
+    imageAlt: 'PB Studios: Games made to be played together',
+    active: '/',
+    preload: `<link rel="preload" as="image" href="${g.images.hero}" fetchpriority="high">\n`,
+    jsonld: [
+      { '@type': 'WebSite', '@id': abs('/#website'), name: site.name, url: abs('/'), publisher: { '@id': abs('/#organization') }, inLanguage: 'en',
+        potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: abs('/games/?q={search_term_string}') }, 'query-input': 'required name=search_term_string' } },
+      { '@type': 'ItemList', name: 'PB Studios games', itemListElement: games.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/games/${x.slug}/`), name: x.title })) },
+    ],
+    body,
+  });
+}
+
+function pageGames() {
+  const chips = ['All', ...new Set(games.flatMap((g) => [...g.genres, ...g.features]))];
+  const body = `
+<section class="wrap page-head">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">Games</span></nav>
+  <h1>All games</h1>
+  <p class="lead">Every PB Studios game, free to download for Windows, macOS and Linux.</p>
+</section>
+<section class="wrap section browse" data-browse>
+  <div class="browse-bar">
+    <label class="search search-lg">${I.search}<input type="search" data-browse-q placeholder="Search by name, genre or feature" aria-label="Search games"></label>
+    <div class="chips" role="group" aria-label="Filter by genre or feature">
+      ${chips.map((c, i) => `<button type="button" class="chip" data-chip="${esc(c === 'All' ? '' : c.toLowerCase())}" aria-pressed="${i === 0}">${esc(c)}</button>`).join('')}
+    </div>
+  </div>
+  <div class="caps caps-grid" data-browse-list>${games.map((g) => capsule(g, false)).join('\n')}${site.teasers.map(teaserCard).join('\n')}</div>
+  <p class="empty" data-browse-empty hidden>No games match your search yet.</p>
+</section>`;
+  return layout({
+    path: '/games/', title: 'All games | PB Studios',
+    description: `Browse every PB Studios game: ${games.map((g) => g.title).join(', ')}. Free downloads for Windows, macOS and Linux.`,
+    active: '/games/', body,
+    jsonld: [
+      ldBreadcrumbs([['Store', '/'], ['Games', '/games/']]),
+      { '@type': 'CollectionPage', name: 'All games', url: abs('/games/'), isPartOf: { '@id': abs('/#website') } },
+    ],
+  });
+}
+
+function pageGame(g) {
+  const base = `/assets/games/${g.slug}/screens/`;
+  const media = g.screens.map((s) => ({ full: `${base}${s.name}.webp`, thumb: `${base}${s.name}-thumb.webp`, alt: s.alt, w: 1920, h: 1205 }));
+  const oses = Object.keys(g.assets);
+  const ldGame = {
+    '@type': 'VideoGame',
+    '@id': abs(`/games/${g.slug}/#game`),
+    name: g.title,
+    alternateName: g.shortTitle,
+    url: abs(`/games/${g.slug}/`),
+    description: g.metaDescription,
+    image: [abs(g.images.og), abs(g.images.wide), abs(g.images.capsule)],
+    screenshot: g.screens.map((s) => abs(`${base}${s.name}.webp`)),
+    genre: g.genres,
+    gamePlatform: ['PC', 'Mac', 'Linux'],
+    operatingSystem: oses.map((o) => OS_NAMES[o]).join(', '),
+    applicationCategory: 'GameApplication',
+    playMode: ['SinglePlayer', 'CoOp'],
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 },
+    inLanguage: 'en',
+    author: { '@id': abs('/#organization') },
+    publisher: { '@id': abs('/#organization') },
+    character: g.characters.map((c) => ({ '@type': 'Person', name: c.name })),
+    ...(released(g) ? {
+      datePublished: g.releaseDate || undefined,
+      softwareVersion: g.version || undefined,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: abs(`/games/${g.slug}/`) },
+    } : {}),
+  };
+  const body = `
+<div class="wrap game" data-game>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><a href="/games/">Games</a><span>/</span><span aria-current="page">${esc(g.shortTitle)}</span></nav>
+  <header class="game-head">
+    <h1>${esc(g.title)}</h1>
+    <div class="tags">${g.genres.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${released(g) ? '' : '<span class="tag tag-soon">Coming soon</span>'}</div>
+  </header>
+  <nav class="game-tabs" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#features">Features</a><a href="#story">Story</a><a href="#worlds">Worlds</a><a href="#controls">Controls</a><a href="#requirements">Requirements</a><a href="#faq">FAQ</a>
+  </nav>
+  <div class="game-grid">
+    <div class="game-main">
+      <section class="gallery" data-gallery aria-label="Screenshots">
+        <div class="gallery-main">
+          <img data-gallery-img src="${media[0].full}" width="${media[0].w}" height="${media[0].h}" alt="${esc(media[0].alt)}" fetchpriority="high">
+          <button type="button" class="gal-btn prev" data-gallery-prev aria-label="Previous image">${I.prev}</button>
+          <button type="button" class="gal-btn next" data-gallery-next aria-label="Next image">${I.next}</button>
+        </div>
+        <div class="gallery-thumbs">
+          ${media.map((m, i) => `<button type="button" data-gallery-thumb data-full="${m.full}" data-alt="${esc(m.alt)}" data-w="${m.w}" data-h="${m.h}"${i === 0 ? ' aria-current="true"' : ''} aria-label="Show image ${i + 1}: ${esc(m.alt)}"><img src="${m.thumb}" alt="" loading="lazy"></button>`).join('\n          ')}
+        </div>
+      </section>
+
+      <section id="overview" class="block">
+        <p class="lead">${esc(g.summary)}</p>
+        <div class="meta-cols">
+          <div><h3>Genres</h3><div class="tags">${g.genres.map((x) => `<a class="tag" href="/games/?q=${encodeURIComponent(x)}">${esc(x)}</a>`).join('')}</div></div>
+          <div><h3>Features</h3><div class="tags">${g.features.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div></div>
+        </div>
+        <h2>About the game</h2>
+        ${g.about.map((p) => `<p>${esc(p)}</p>`).join('\n        ')}
+      </section>
+
+      <section id="features" class="block">
+        <h2>Features</h2>
+        <div class="feats">
+          ${g.highlights.map((h) => `<div class="feat"><span class="feat-ic">${I[h.icon] || ''}</span><h3>${esc(h.title)}</h3><p>${esc(h.text)}</p></div>`).join('\n          ')}
+        </div>
+      </section>
+
+      <section id="story" class="block">
+        <h2>Father and son</h2>
+        <div class="chars">
+          ${g.characters.map((c) => `<div class="char"><span class="char-initial" aria-hidden="true">${esc(c.name[0])}</span><h3>${esc(c.name)}</h3><span class="char-role">${esc(c.role)}</span><p>${esc(c.text)}</p></div>`).join('\n          ')}
+        </div>
+        <figure class="banner-fig"><img src="${g.images.heroCoop}" width="1920" height="820" alt="${esc(g.screens[2].alt)}" loading="lazy"><figcaption><b>Two players. One screen.</b><span>${esc(g.highlights[1].text)}</span></figcaption></figure>
+      </section>
+
+      <section id="worlds" class="block">
+        <h2>Four worlds</h2>
+        <ol class="worlds">
+          ${g.worlds.map((w, i) => `<li class="world"><span class="world-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(w.name)}</h3><p>${esc(w.text)}</p>${w.boss ? `<span class="world-boss">Boss: ${esc(w.boss)}</span>` : ''}</div></li>`).join('\n          ')}
+        </ol>
+        <h2>The ones the Veil kept</h2>
+        <div class="bosses">
+          ${g.bosses.map((b) => `<blockquote class="boss"><h3>${esc(b.name)}</h3><p>${esc(b.text)}</p></blockquote>`).join('\n          ')}
+        </div>
+      </section>
+
+      <section id="controls" class="block">
+        <h2>Controls</h2>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th scope="col">Action</th><th scope="col">Controller (Xbox / PlayStation)</th><th scope="col">Keyboard + mouse</th></tr></thead>
+          <tbody>${g.controls.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <p class="small">Everything can be rebound in Settings → Controls. Menus work with the controller too.</p>
+      </section>
+
+      <section id="requirements" class="block">
+        <h2>System requirements</h2>
+        <div class="tabs" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="Operating system">
+            ${oses.map((os, i) => `<button type="button" role="tab" id="req-tab-${os}" aria-controls="req-${os}" aria-selected="${i === 0}" data-os-tab="${os}">${I[os]}${OS_NAMES[os]}</button>`).join('')}
+          </div>
+          ${oses.map((os, i) => `<div class="tab-panel" role="tabpanel" id="req-${os}" aria-labelledby="req-tab-${os}"${i ? ' hidden' : ''}>
+            <dl class="reqs">${g.requirements[os].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+            <h3>How to install on ${OS_NAMES[os]}</h3>
+            <ol class="steps">${g.install[os].map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+          </div>`).join('\n          ')}
+        </div>
+        <p class="small">${esc(g.requirements.note)}</p>
+      </section>
+
+      <section id="faq" class="block">
+        <h2>Questions and answers</h2>
+        <div class="faq">
+          ${g.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n          ')}
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Credits</h2>
+        <ul class="credits">${g.credits.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      </section>
+    </div>
+
+    <aside class="game-side" aria-label="Download">
+      <div class="side-card">
+        <img class="side-logo" src="${g.images.logo}" width="1500" height="420" alt="${esc(g.title)} logo">
+        <span class="badge kind">${esc(g.kind)}</span>
+        <div class="side-price">${esc(g.price)}</div>
+        ${downloadBox(g)}
+        <button type="button" class="btn btn-ghost btn-block" data-share data-share-title="${esc(g.title)}">${I.share}<span>Share</span></button>
+        <dl class="facts">
+          <div><dt>Developer</dt><dd>PB Studios</dd></div>
+          <div><dt>Publisher</dt><dd>PB Studios</dd></div>
+          <div><dt>Release date</dt><dd data-release-date>${g.releaseDate ? fmtDate(g.releaseDate) : 'To be announced'}</dd></div>
+          <div><dt>Version</dt><dd data-version>${g.version ? esc(g.version) : '—'}</dd></div>
+          <div><dt>Players</dt><dd>${esc(g.players)}</dd></div>
+          <div><dt>Platform</dt><dd>${platformIcons(oses)}</dd></div>
+          <div><dt>Languages</dt><dd>${esc(g.languages)}</dd></div>
+          <div><dt>Engine</dt><dd>${esc(g.engine)}</dd></div>
+        </dl>
+      </div>
+    </aside>
+  </div>
+
+  ${site.teasers.length || games.length > 1 ? `<section class="section">
+    <div class="section-head"><h2>More from PB Studios</h2><a class="link-more" href="/games/">All games ${I.arrow}</a></div>
+    <div class="caps">${games.filter((x) => x !== g).map((x) => capsule(x)).join('')}${site.teasers.map(teaserCard).join('')}</div>
+  </section>` : ''}
+</div>`;
+  return layout({
+    path: `/games/${g.slug}/`,
+    title: `${g.title}: Free download for Windows, macOS & Linux | PB Studios`,
+    description: g.metaDescription,
+    image: g.images.og,
+    imageAlt: `${g.title} key art`,
+    ogType: 'website',
+    active: '/games/',
+    preload: `<link rel="preload" as="image" href="${g.images.hero}" fetchpriority="high">\n`,
+    jsonld: [
+      ldGame,
+      ldBreadcrumbs([['Store', '/'], ['Games', '/games/'], [g.shortTitle, `/games/${g.slug}/`]]),
+      { '@type': 'FAQPage', mainEntity: g.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    ],
+    body,
+  });
+}
+
+function pageNews() {
+  const body = `
+<section class="wrap page-head">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">News</span></nav>
+  <h1>News</h1>
+  <p class="lead">Announcements and updates from PB Studios.</p>
+</section>
+<div class="wrap section posts">
+  ${news.map((n) => `<article class="post" id="${n.slug}">
+    <img class="post-img" src="${n.image}" alt="${esc(n.imageAlt)}" loading="lazy">
+    <div class="post-body">
+      <time datetime="${n.date}">${fmtDate(n.date)}</time>
+      <h2><a href="#${n.slug}">${esc(n.title)}</a></h2>
+      ${n.body.map((p) => `<p>${esc(p)}</p>`).join('\n      ')}
+      ${n.link ? `<a class="link-more" href="${n.link}">${esc(n.linkText)} ${I.arrow}</a>` : ''}
+    </div>
+  </article>`).join('\n  ')}
+</div>`;
+  return layout({
+    path: '/news/', title: 'News | PB Studios', description: 'News and announcements from PB Studios: new games, releases and updates.',
+    active: '/news/', body,
+    jsonld: [
+      ldBreadcrumbs([['Store', '/'], ['News', '/news/']]),
+      { '@type': 'Blog', name: 'PB Studios News', url: abs('/news/'), publisher: { '@id': abs('/#organization') },
+        blogPost: news.map((n) => ({ '@type': 'BlogPosting', headline: n.title, datePublished: n.date, url: abs(`/news/#${n.slug}`), image: abs(n.image), description: n.excerpt, author: { '@id': abs('/#organization') } })) },
+    ],
+  });
+}
+
+function pageAbout() {
+  const g = games[0];
+  const body = `
+<section class="wrap page-head">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">About</span></nav>
+  <h1>About PB Studios</h1>
+  <p class="lead">An independent game studio making games you can play together, free for Windows, macOS and Linux.</p>
+</section>
+<section class="wrap section">
+  <figure class="banner-fig"><img src="/assets/brand/hero-studio.webp" width="1920" height="820" alt="The PB Studios logo glowing in the dark"><figcaption><b>${esc(site.tagline)}</b><span>Independent games for Windows, macOS and Linux.</span></figcaption></figure>
+  <div class="prose">
+    <p>PB Studios makes games for people who like to play side by side: a parent and a child, two friends, two siblings on one couch. Our worlds are dark and a little bit scary, and our heroes get through them because they stay together.</p>
+    <p>Our first game is <a href="/games/${g.slug}/">${esc(g.title)}</a>, a third-person horror action game about a father and his son trapped in the Veil. Its characters, monsters, caves, music and sound were made for the game.</p>
+  </div>
+  <div class="values">
+    <div class="value"><span class="feat-ic">${I.coop}</span><h2>Play together</h2><p>Co-op on one screen is at the heart of what we make.</p></div>
+    <div class="value"><span class="feat-ic">${I.windows}</span><h2>Every computer</h2><p>Windows, macOS and Linux from day one, keyboard or controller.</p></div>
+    <div class="value"><span class="feat-ic">${I.heart}</span><h2>Free to play</h2><p>Our games are free to download right here on our website.</p></div>
+  </div>
+  ${site.email ? `<p class="contact">Contact: <a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>` : ''}
+</section>`;
+  return layout({
+    path: '/about/', title: 'About PB Studios | Independent game studio', description: 'PB Studios is an independent game studio making co-op games for Windows, macOS and Linux. Our first game is ' + g.title + '.',
+    active: '/about/', body,
+    jsonld: [ldBreadcrumbs([['Store', '/'], ['About', '/about/']]), { '@type': 'AboutPage', name: 'About PB Studios', url: abs('/about/'), about: { '@id': abs('/#organization') } }],
+  });
+}
+
+function pagePress() {
+  const asset = (href, label, preview, dims, light) => `<a class="asset${light ? ' light' : ''}" href="${href}" download>
+    <span class="asset-img"><img src="${preview}" alt="" loading="lazy"></span><span class="asset-name">${esc(label)}</span><span class="asset-dims">${esc(dims)}</span></a>`;
+  const body = `
+<section class="wrap page-head">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">Press</span></nav>
+  <h1>Press kit</h1>
+  <p class="lead">Logos, art and facts for writing about PB Studios and our games. Free to use in coverage.</p>
+</section>
+<section class="wrap section">
+  <h2 class="h-sm">PB Studios</h2>
+  <div class="assets">
+    ${asset('/assets/brand/pb-mark.svg', 'Logo mark (SVG)', '/assets/brand/pb-mark.svg', 'Vector')}
+    ${asset('/assets/brand/icon-512-raw.png', 'Logo mark (PNG)', '/assets/brand/icon-512-raw.png', '512 × 512')}
+    ${asset('/assets/brand/logo-pb.png', 'Logo for dark backgrounds', '/assets/brand/logo-pb.png', '1600 × 400')}
+    ${asset('/assets/brand/logo-pb-dark.png', 'Logo for light backgrounds', '/assets/brand/logo-pb-dark.png', '1600 × 400', true)}
+    ${asset('/assets/brand/hero-studio.webp', 'Studio banner', '/assets/brand/hero-studio.webp', '1920 × 820')}
+  </div>
+  <dl class="facts facts-wide">
+    <div><dt>Studio</dt><dd>PB Studios</dd></div>
+    <div><dt>Founded</dt><dd>${esc(site.founded)}</dd></div>
+    <div><dt>Website</dt><dd><a href="${site.url}/">${site.url.replace('https://', '')}</a></dd></div>
+    <div><dt>Games</dt><dd>${games.map((g) => esc(g.title)).join(', ')}</dd></div>
+    <div><dt>Brand colors</dt><dd><span class="swatch" style="--c:#FFC24D"></span>#FFC24D <span class="swatch" style="--c:#FF8A2A"></span>#FF8A2A <span class="swatch" style="--c:#F2501C"></span>#F2501C <span class="swatch" style="--c:#101012"></span>#101012</dd></div>
+  </dl>
+</section>
+${games.map((g) => `<section class="wrap section">
+  <h2 class="h-sm">${esc(g.title)}</h2>
+  <div class="assets">
+    ${asset(g.images.logo.replace('.webp', '.png'), 'Game logo (PNG)', g.images.logo, '1500 × 420')}
+    ${asset(g.images.capsule.replace('.webp', '.png'), 'Cover art', g.images.capsule, '600 × 800')}
+    ${asset(g.images.wide.replace('.webp', '.png'), 'Wide banner', g.images.wide, '1280 × 720')}
+    ${asset(g.images.hero, 'Key art', g.images.hero, '1920 × 820')}
+    ${g.screens.map((s) => asset(`/assets/games/${g.slug}/screens/${s.name}.webp`, `Screenshot: ${s.name.replace(/-/g, ' ')}`, `/assets/games/${g.slug}/screens/${s.name}-thumb.webp`, '1920 × 1205')).join('\n    ')}
+  </div>
+  <dl class="facts facts-wide">
+    <div><dt>Developer / publisher</dt><dd>PB Studios</dd></div>
+    <div><dt>Release date</dt><dd>${g.releaseDate ? fmtDate(g.releaseDate) : 'To be announced'}</dd></div>
+    <div><dt>Platforms</dt><dd>${Object.keys(g.assets).map((o) => OS_NAMES[o]).join(', ')}</dd></div>
+    <div><dt>Price</dt><dd>${esc(g.price)}</dd></div>
+    <div><dt>Players</dt><dd>${esc(g.players)}</dd></div>
+    <div><dt>Page</dt><dd><a href="/games/${g.slug}/">${site.url.replace('https://', '')}/games/${g.slug}/</a></dd></div>
+  </dl>
+  <p>${esc(g.about[1])}</p>
+</section>`).join('\n')}`;
+  return layout({
+    path: '/press/', title: 'Press kit | PB Studios', description: 'PB Studios press kit: logos, key art, screenshots and fact sheets for our games.',
+    active: '/press/', body, jsonld: [ldBreadcrumbs([['Store', '/'], ['Press', '/press/']])],
+  });
+}
+
+function page404() {
+  const body = `
+<section class="wrap notfound">
+  <img src="/assets/brand/capsule-next.webp" width="600" height="800" alt="">
+  <div>
+    <span class="kicker">Error 404</span>
+    <h1>Lost in the Veil</h1>
+    <p class="lead">This page does not exist, or it was pulled through a portal. Let's get you back.</p>
+    <div class="row"><a class="btn btn-primary" href="/">Back to the store</a><a class="btn btn-ghost" href="/games/">Browse games</a></div>
+  </div>
+</section>`;
+  return layout({ path: '/404.html', title: 'Page not found | PB Studios', description: 'This page could not be found.', body }).replace('index, follow', 'noindex');
+}
+
+/* ---------- write ---------- */
+function write(rel, content) {
+  const file = path.join(DIST, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.cpSync(path.join(SRC, 'assets'), path.join(DIST, 'assets'), { recursive: true });
+fs.copyFileSync(path.join(SRC, 'favicon.ico'), path.join(DIST, 'favicon.ico'));
+
+const pages = [
+  ['/', pageHome(), '1.0', 'weekly'],
+  ['/games/', pageGames(), '0.9', 'weekly'],
+  ...games.map((g) => [`/games/${g.slug}/`, pageGame(g), '1.0', 'weekly']),
+  ['/news/', pageNews(), '0.7', 'weekly'],
+  ['/about/', pageAbout(), '0.6', 'monthly'],
+  ['/press/', pagePress(), '0.5', 'monthly'],
+];
+for (const [p, html] of pages) write(p + 'index.html', html);
+write('404.html', page404());
+
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${pages.map(([p, , prio, freq]) => {
+  const g = games.find((x) => p === `/games/${x.slug}/`);
+  const imgs = g ? [g.images.og, g.images.capsule, ...g.screens.map((s) => `/assets/games/${g.slug}/screens/${s.name}.webp`)] : [];
+  return `  <url><loc>${abs(p)}</loc><lastmod>${TODAY}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority>${imgs.map((i) => `<image:image><image:loc>${abs(i)}</image:loc></image:image>`).join('')}</url>`;
+}).join('\n')}
+</urlset>
+`);
+write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
+write('site.webmanifest', JSON.stringify({
+  name: 'PB Studios', short_name: 'PB Studios', description: site.description, start_url: '/', display: 'standalone',
+  background_color: '#101012', theme_color: '#101012',
+  icons: [
+    { src: '/assets/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+  ],
+}, null, 2));
+
+console.log(`Built ${pages.length + 1} pages into dist/ (css ${CSSV}, js ${JSV}).`);

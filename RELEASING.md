@@ -1,0 +1,64 @@
+# Releasing Run For Life I
+
+The game is **not on GitHub yet**: it gets pushed only when it is finished.
+Everything is ready for that day:
+
+| What | Where |
+|---|---|
+| GitHub repository (empty until release) | https://github.com/bakipakilaki-cpu/RunForLife |
+| Website | https://pbstudios.web.app (Firebase project **forpater**, id `forpater-game`, site `pbstudios`) |
+| Game page | https://pbstudios.web.app/games/run-for-life/ |
+| Build presets | `export_presets.cfg` (Windows, Linux, macOS) |
+| Build + release robot | `.github/workflows/release.yml` |
+
+## When the game is finished
+
+1. Update the version in `export_presets.cfg` (`application/file_version`, `application/product_version`,
+   `application/short_version`) if you want it shown in the files.
+2. Commit and push the game for the first time:
+
+   ```bash
+   git add -A
+   git commit -m "Run For Life I v1.0.0"
+   git push -u origin main
+   ```
+
+3. Tag the version. This starts the build on GitHub:
+
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+   GitHub Actions installs Godot 4.7.2, exports the game for **Windows, Linux and macOS** and publishes a
+   release with three files: `RunForLife-Windows.zip`, `RunForLife-Linux.zip`, `RunForLife-macOS.zip`.
+   Watch it under the repository's **Actions** tab (about 15–30 minutes).
+
+4. The website's download buttons switch on by themselves as soon as the release exists
+   (they link to `releases/latest/download/...`). To also update the text search engines see, edit
+   `website/src/data/games.json`:
+
+   ```json
+   "status": "released",
+   "version": "1.0.0",
+   "releaseDate": "2027-01-15",
+   ```
+
+   and publish the site:
+
+   ```bash
+   cd website && npm run deploy
+   ```
+
+## Later versions
+
+Push your changes, then tag the next version (`v1.0.1`, `v1.1.0`, …). The same three file names are used
+every time, so the website always offers the newest one.
+
+## Notes
+
+* The macOS build is ad-hoc signed, not notarized: players right-click → **Open** the first time.
+  Windows SmartScreen may ask players to click **More info → Run anyway**. The game page explains both.
+* The workflow turns on *Import ETC2 ASTC* in `project.godot` only inside the build (needed for Apple
+  silicon Macs). You can also turn it on in **Project Settings → Rendering → Textures** to build Macs locally.
+* `assets/source/` (Blender base meshes, ~95 MB) is in `.gitignore`; it is only needed by `tools/build_characters.py`.
