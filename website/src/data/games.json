@@ -4,10 +4,10 @@
     "title": "Run For Life I: Escape the Veil",
     "shortTitle": "Run For Life I",
     "kind": "Base Game",
-    "status": "coming-soon",
+    "status": "released",
     "price": "Free",
-    "releaseDate": "",
-    "version": "",
+    "releaseDate": "2026-12-12",
+    "version": "1.0.0",
     "repo": "bakipakilaki-cpu/RunForLife",
     "assets": {
       "windows": "RunForLife-Windows.zip",
@@ -21,7 +21,7 @@
     "features": ["Single Player", "Local Co-op", "Split Screen", "Controller Support", "Puzzles", "Boss Fights"],
     "players": "1–2 (local co-op)",
     "engine": "Godot 4.7",
-    "languages": "English (voices and subtitles)",
+    "languages": "English voices; English and Serbian (Srpski) menus and subtitles",
     "images": {
       "capsule": "/assets/games/run-for-life/capsule.webp",
       "wide": "/assets/games/run-for-life/wide.webp",
