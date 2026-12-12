@@ -1,5 +1,21 @@
 [
   {
+    "slug": "run-for-life-1-1",
+    "date": "2026-12-12",
+    "title": "Run For Life I update 1.1: one father, your weapon",
+    "excerpt": "Version 1.1 gives Stefan a weapon choice, makes walking and running look natural, and gives Luka a new look.",
+    "image": "/assets/games/run-for-life/screens/father-and-son.webp",
+    "imageAlt": "New game: choose the iron mace or the Sword of Light for Stefan",
+    "body": [
+      "Version 1.1 of Run For Life I: Escape the Veil is out now.",
+      "Stefan is now the only father, and you choose his weapon when you start a new game: the heavy iron mace or the glowing Sword of Light. Your old saves still work.",
+      "Father and son now walk and run naturally, with planted feet and swinging arms, and the weapon is carried down at the side. Luka has a new, slimmer look.",
+      "The website is now in Serbian too: press SR at the top of any page."
+    ],
+    "link": "/games/run-for-life/",
+    "linkText": "Download version 1.1"
+  },
+  {
     "slug": "run-for-life-out-now",
     "date": "2026-12-12",
     "title": "Run For Life I: Escape the Veil is out now",
