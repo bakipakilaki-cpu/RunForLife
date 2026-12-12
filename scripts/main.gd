@@ -316,7 +316,7 @@ func _debug_shot() -> void:
 	print("FPS2s ", (Engine.get_process_frames() - f0) / ((Time.get_ticks_msec() - t0) / 1000.0), " size=", get_viewport().get_visible_rect().size, " q=", Game.quality())
 	print("DAD ", level.dad.global_position, " state=", level.dad.state, " floor=", level.dad.is_on_floor())
 	print("SON ", level.son.global_position, " state=", level.son.state)
-	print("CAM ", cam.cam.global_position, " hit=", cam.arm.get_hit_length(), " yaw=", cam.yaw, " dadyaw=", level.dad.rotation.y)
+	print("CAM ", cam.cam.global_position, " hit=", cam.hit_length, " yaw=", cam.yaw, " dadyaw=", level.dad.rotation.y)
 	var a0 := cam.arm.global_position
 	var a1 := a0 + cam.arm.global_transform.basis.z * 3.0
 	var q := PhysicsRayQueryParameters3D.create(a0, a1, 0xFFFFFFFF)

@@ -60,7 +60,7 @@ func setup(p_type: String, p_world: Node, p_cfg := {}) -> void:
 	if cfg.is_empty():
 		cfg = TYPES.ghoul
 	collision_layer = 4
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | Props.SOLID
 	radius = cfg.radius
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()

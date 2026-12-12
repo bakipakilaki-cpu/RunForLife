@@ -3,6 +3,9 @@ extends RefCounted
 ## Prop factory: scanned Poly Haven models plus procedural mine timbers, rails, crystals, gates and the portal.
 
 const PH := "res://assets/polyhaven/models/%s/%s_1k.gltf"
+## Collision layer of solid scenery (wall rocks, mine timbers). Heroes, monsters and the camera stop at it;
+## floor and path rays (layer 1 only) ignore it, so nothing is ever placed on top of a rock by accident.
+const SOLID := 8
 static var _scenes := {}
 
 static func scene(id: String) -> PackedScene:
@@ -28,7 +31,29 @@ static func _add_collision(n: Node3D) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).create_trimesh_collision()
 
-static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, collide := false) -> MeshInstance3D:
+static var _hulls := {}
+
+## Convex hull points of a model, in the model's own space (computed once per model).
+static func hull(id: String, n: Node3D) -> PackedVector3Array:
+	if _hulls.has(id):
+		return _hulls[id]
+	var pts := PackedVector3Array()
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var node: Node = mi
+		while node != n and node != null:
+			xf = (node as Node3D).transform * xf
+			node = node.get_parent()
+		var shp := m.create_convex_shape(true, true)
+		for p in shp.points:
+			pts.append(xf * p)
+	_hulls[id] = pts
+	return pts
+
+static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, collide := false, layer := 1) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -39,6 +64,7 @@ static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, rot :=
 	mi.rotation = rot
 	if collide:
 		var sb := StaticBody3D.new()
+		sb.collision_layer = layer
 		var cs := CollisionShape3D.new()
 		var sh := BoxShape3D.new()
 		sh.size = size
@@ -102,10 +128,10 @@ static func mine_frame(parent: Node, c: Vector3, side: Vector3, fwd: Vector3, w:
 	var wm := wood()
 	for sgn in [-1.0, 1.0]:
 		var p: Vector3 = c + side * sgn * (w * 0.78) + Vector3.UP * post_h * 0.5
-		box(parent, Vector3(0.24, post_h, 0.24), p, wm, Vector3(0, yaw, sgn * 0.05))
-	box(parent, Vector3(w * 1.75, 0.26, 0.28), c + Vector3.UP * (post_h + 0.1), wm, Vector3(0, yaw, 0))
+		box(parent, Vector3(0.24, post_h, 0.24), p, wm, Vector3(0, yaw, sgn * 0.05), true, SOLID)
+	box(parent, Vector3(w * 1.75, 0.26, 0.28), c + Vector3.UP * (post_h + 0.1), wm, Vector3(0, yaw, 0), true, SOLID)
 	for k in [-0.35, 0.35]:
-		box(parent, Vector3(0.12, 0.12, 2.2), c + Vector3.UP * (post_h + 0.28) + side * w * k, wm, Vector3(0, yaw, 0))
+		box(parent, Vector3(0.12, 0.12, 2.2), c + Vector3.UP * (post_h + 0.28) + side * w * k, wm, Vector3(0, yaw, 0), true, SOLID)
 
 static func hanging_lantern(parent: Node, pos: Vector3, color := Color(1.0, 0.66, 0.32), energy := 2.6) -> OmniLight3D:
 	var m := model(parent, "wooden_lantern_01", pos - Vector3(0, 0.25, 0), randf() * TAU, 1.0)

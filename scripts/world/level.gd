@@ -149,6 +149,7 @@ var outside_light: DirectionalLight3D
 var _arena := {}               # arena id -> {waves, i}
 var ping_from: Hero = null      # who called the other one (F)
 var ping_t := 0.0
+var _rocks := []               # solid wall rocks: {node, body, box}
 
 # ================================================================== build
 func build() -> void:
@@ -171,6 +172,7 @@ func build() -> void:
 	_build_herbs()
 	_build_outside()
 	_build_triggers()
+	_clear_rocks()
 
 func _nodes() -> Array:
 	var nodes := []
@@ -303,8 +305,10 @@ func _build_props() -> void:
 		# scattered rocks along the walls
 		if rng.randf() < 0.22:
 			var sgn := -1.0 if rng.randf() < 0.5 else 1.0
-			Props.model(self, rock_ids[rng.randi() % rock_ids.size()], c + side * sgn * (w - rng.randf_range(0.4, 1.0)) + Vector3.UP * -0.05,
-				rng.randf() * TAU, rng.randf_range(0.6, 1.6))
+			var rid: String = rock_ids[rng.randi() % rock_ids.size()]
+			var rpos: Vector3 = c + side * sgn * (w - rng.randf_range(0.4, 1.0)) + Vector3.UP * -0.05
+			var rrot := rng.randf() * TAU
+			_wall_rock(rid, rpos, rrot, rng.randf_range(0.6, 1.6), side * sgn)
 		match a:
 			0:
 				if w < 4.0 and d - last_frame > 4.0:
@@ -344,7 +348,8 @@ func _build_props() -> void:
 				if rng.randf() < 0.18:
 					Props.bones_pile(self, c + side * rng.randf_range(-w * 0.7, w * 0.7), rng.randi_range(2, 6))
 				if rng.randf() < 0.06:
-					Props.model(self, "rock_face_02", c + side * (w - 0.3) * (1 if rng.randf() < 0.5 else -1) + Vector3.UP * 0.2, rng.randf() * TAU, 1.2)
+					var rsgn := 1.0 if rng.randf() < 0.5 else -1.0
+					_wall_rock("rock_face_02", c + side * (w - 0.3) * rsgn + Vector3.UP * 0.2, rng.randf() * TAU, 1.2, side * rsgn)
 				if d - last_lantern > 14.0:
 					last_lantern = d
 					Props.fire(self, c + side * (w * 0.6) + Vector3.UP * 0.1, 0.9)
@@ -401,6 +406,89 @@ func _build_props() -> void:
 	portal_node.add_child(disc)
 	disc.rotation.x = PI * 0.5
 	disc.position.y = 2.6
+
+## A rock against the tunnel wall. Big ones are solid for heroes, monsters and the camera, so they are first
+## pushed back into the wall until the middle of the tunnel is free; pebbles stay as they are (you step over them).
+func _wall_rock(id: String, pos: Vector3, rot: float, sc: float, out: Vector3) -> void:
+	var n := Props.model(self, id, pos, rot, sc)
+	if n == null:
+		return
+	var pts := Props.hull(id, n)
+	if pts.size() < 4:
+		return
+	var ab := AABB(pts[0], Vector3.ZERO)
+	for p in pts:
+		ab = ab.expand(p)
+	if maxf(ab.size.x, maxf(ab.size.y, ab.size.z)) * sc < 0.6:
+		return
+	out.y = 0.0
+	out = out.normalized()
+	var rb := n.global_transform.basis
+	var moved := 0.0
+	var need := 1.0
+	for _pass in 6:
+		need = 0.0
+		for p in pts:
+			var wp: Vector3 = n.global_position + rb * p
+			var smp := S(cave.nearest(wp))
+			var up: float = wp.y - (smp.c as Vector3).y
+			if up < 0.1 or up > 2.4:
+				continue                       # under the floor, or above the heroes' heads
+			var w: float = smp.w
+			var keep := maxf(w * 0.55, w - 2.2)  # no closer to the middle than this
+			var sv: Vector3 = smp.s
+			var lat: float = (wp - (smp.c as Vector3)).dot(sv) * signf(out.dot(sv))
+			need = maxf(need, keep - lat)
+		if need <= 0.01 or moved > 8.0:
+			break
+		n.global_position += out * (need + 0.05)
+		moved += need + 0.05
+	if need > 0.01:
+		n.queue_free()                         # would have to sink deep into the wall: leave it out
+		return
+	var sb := StaticBody3D.new()
+	sb.name = "RockBody"
+	sb.collision_layer = Props.SOLID
+	var cs := CollisionShape3D.new()
+	var shp := ConvexPolygonShape3D.new()
+	var world_pts := PackedVector3Array()
+	for p in pts:
+		world_pts.append(rb * p)
+	shp.points = world_pts
+	cs.shape = shp
+	sb.add_child(cs)
+	add_child(sb)
+	sb.global_position = n.global_position
+	sb.add_to_group("wall_rocks")
+	var box := AABB(n.global_position + world_pts[0], Vector3.ZERO)
+	for p in world_pts:
+		box = box.expand(n.global_position + p)
+	_rocks.append({"node": n, "body": sb, "box": box})
+
+## Takes away rocks that would hide or wall off something the heroes must reach (shrines, notes, herbs,
+## levers, climbing roots). Runs once everything is built.
+func _clear_rocks() -> void:
+	var spots := []
+	for it in interactables:
+		spots.append([(it as Node3D).global_position, float(it.radius) * 0.6 + 0.4])
+	for z in climb_zones:
+		spots.append([z.base, 2.0])
+		spots.append([z.top, 1.5])
+	var keep := []
+	for r in _rocks:
+		var box: AABB = r.box
+		var hit := false
+		for sp in spots:
+			var grown := box.grow(sp[1])
+			if grown.has_point(sp[0] + Vector3.UP * 0.5):
+				hit = true
+				break
+		if hit:
+			(r.node as Node).queue_free()
+			(r.body as Node).queue_free()
+		else:
+			keep.append(r)
+	_rocks = keep
 
 # ------------------------------------------------------------------ gates & shrines
 func _build_gates() -> void:

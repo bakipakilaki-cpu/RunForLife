@@ -65,7 +65,7 @@ func setup(p_char: String, p_is_son: bool, p_player: int, p_world: Node) -> void
 	world = p_world
 	weapon = "sling" if is_son else Game.weapon
 	collision_layer = 2
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | Props.SOLID
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.3 if is_son else 0.36
