@@ -1,5 +1,20 @@
 [
   {
+    "slug": "run-for-life-1-2",
+    "date": "2026-12-12",
+    "title": "Run For Life I update 1.2: the PB Studios intro",
+    "excerpt": "Version 1.2 opens the game with a short animated PB Studios logo and its own music.",
+    "image": "/assets/games/run-for-life/intro.webp",
+    "imageAlt": "The PB Studios logo glowing on a dark background with sparks",
+    "body": [
+      "Version 1.2 of Run For Life I: Escape the Veil is out now.",
+      "The game now starts with a short PB Studios intro: a line of light gathers, the logo bursts in with a flash and sparks, and the studio name writes itself, all to our own music.",
+      "It lasts about six seconds, then the main menu opens as before. Your saves still work."
+    ],
+    "link": "/games/run-for-life/",
+    "linkText": "Download version 1.2"
+  },
+  {
     "slug": "run-for-life-1-1",
     "date": "2026-12-12",
     "title": "Run For Life I update 1.1: one father, your weapon",
