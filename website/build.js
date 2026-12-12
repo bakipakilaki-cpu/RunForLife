@@ -694,11 +694,17 @@ function pageApp() {
   ];
   const steps = {
     windows: ['Download the Windows installer and open it.', 'If Windows SmartScreen says it protected your PC, click More info, then Run anyway.', 'PB Studios opens by itself and adds an icon to your desktop and Start menu.'],
-    macos: ['Download the .dmg and open it.', 'Drag PB Studios into your Applications folder.', 'The first time, open System Settings → Privacy & Security and click Open Anyway (or right-click the app and choose Open).'],
+    macos: ['Download the .dmg and open it.', 'Drag PB Studios into your Applications folder.', 'If macOS says it cannot check PB Studios for malicious software, open System Settings → Privacy & Security, scroll down and click Open Anyway.'],
     linux: ['Download the AppImage, or the .deb for Debian and Ubuntu.', 'AppImage: make it executable (chmod +x PB-Studios-Linux.AppImage) and run it. Ubuntu may need the libfuse2 package.', '.deb: open it with your software installer, or run sudo apt install ./PB-Studios-Linux.deb'],
+  };
+  const cmds = {
+    windows: ['Fastest, with no warnings: open PowerShell (Start menu → type PowerShell) and paste this:', 'irm https://pbstudios.web.app/install.ps1 | iex'],
+    macos: ['Fastest, with no warnings: open Terminal and paste this:', 'curl -fsSL https://pbstudios.web.app/install.sh | sh'],
+    linux: ['Fastest: open a terminal and paste this:', 'curl -fsSL https://pbstudios.web.app/install.sh | sh'],
   };
   const faq = [
     ['Is the app free?', 'Yes. The PB Studios App and every PB Studios game are free.'],
+    ['Why does my computer warn me about the app?', 'Windows and macOS show a warning for apps that are not signed with a paid certificate yet. The PB Studios App is built by GitHub from its public code, and the checksum of every file is listed on the release page. The one-command install checks that checksum for you and skips the warning.'],
     ['Do I need the app to play?', 'No. Every game can still be downloaded on its own page. The app just makes installing, updating and switching versions easier.'],
     ['Can I install an older version of a game?', 'Yes. Open the game in the app, choose a version from the list and press Install. The app will not update that game by itself until you choose the newest version again.'],
     ['Where are the games installed?', 'In your Applications folder on macOS (Applications → PB Studios), in your user folder on Windows and Linux. You can choose another folder in Settings.'],
@@ -713,6 +719,7 @@ function pageApp() {
     <h1>All our games in one app.</h1>
     <p class="lead">Install, update and play every PB Studios game with one click. Go back to any version, get new games the day they come out, and keep everything up to date by itself.</p>
     ${appDownloadBox()}
+    <p class="appdl-cmd"><a href="#install">No warnings: install with one command</a></p>
   </div>
   <figure class="apphero-shot">
     <img src="/assets/brand/app-shot.webp" width="1600" height="1000" alt="The PB Studios App on macOS showing Run For Life I" fetchpriority="high">
@@ -725,13 +732,16 @@ function pageApp() {
   </div>
 </section>
 
-<section class="wrap section">
+<section class="wrap section" id="install">
   <h2>How to install</h2>
   <div class="tabs" data-tabs>
     <div class="tab-list" role="tablist" aria-label="Operating system">
       ${['windows', 'macos', 'linux'].map((os, i) => `<button type="button" role="tab" id="app-tab-${os}" aria-controls="app-${os}" aria-selected="${i === 0}" data-os-tab="${os}">${I[os]}${OS_NAMES[os]}</button>`).join('')}
     </div>
     ${['windows', 'macos', 'linux'].map((os, i) => `<div class="tab-panel" role="tabpanel" id="app-${os}" aria-labelledby="app-tab-${os}"${i ? ' hidden' : ''}>
+      <p class="cmd-lead">${esc(cmds[os][0])}</p>
+      <div class="cmd"><code>${esc(cmds[os][1])}</code><button class="btn btn-ghost btn-sm" type="button" data-copy><span>Copy</span></button></div>
+      <p class="cmd-or">Or install it by hand:</p>
       <ol class="steps">${steps[os].map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
     </div>`).join('\n    ')}
   </div>
@@ -924,7 +934,8 @@ const MONTHS_SR = { January: 'januar', February: 'februar', March: 'mart', April
 const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
 const missing = new Set();
 const KEEP = new Set(['Ctrl', 'Esc', 'Shift', 'Tab', 'Godot 4.7', 'Linux', 'Windows', 'macOS', 'PB Studios', 'Run For Life I', 'website', 'summary_large_image', 'pbstudios.web.app',
-  'en_US', 'sr_RS', 'PB', 'STUDIOS', 'Srpski', 'SR', 'RB / R1', 'RT / R2', 'LB / L1']);
+  'en_US', 'sr_RS', 'PB', 'STUDIOS', 'Srpski', 'SR', 'RB / R1', 'RT / R2', 'LB / L1',
+  'curl -fsSL https://pbstudios.web.app/install.sh | sh', 'irm https://pbstudios.web.app/install.ps1 | iex']);
 function trSR(raw) {
   const t = raw.trim();
   if (!t || !/[A-Za-z]{2}/.test(t) || KEEP.has(t) || /^(https?:|#|pbstudios\.web\.app)/.test(t)) return raw;
@@ -1029,6 +1040,8 @@ ${[...pages, ...pages.map(([p, h, prio, freq]) => ['/sr' + p, h, prio, freq])].m
 }).join('\n')}
 </urlset>
 `);
+// One-command installers: pbstudios.web.app/install.sh and /install.ps1
+for (const f of ['install.sh', 'install.ps1']) write(f, fs.readFileSync(path.join(SRC, 'install', f)));
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 write('site.webmanifest', JSON.stringify({
   name: 'PB Studios', short_name: 'PB Studios', description: site.description, start_url: '/', display: 'standalone',

@@ -276,6 +276,20 @@
 
   /* ---- "Install with PB Studios App" links ----
      pbstudios:// opens the app. If nothing happens (the app is not installed yet), point to /app/. */
+  // Copy buttons next to install commands.
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    const code = b.parentElement.querySelector('code');
+    const span = b.querySelector('span');
+    try {
+      await navigator.clipboard.writeText(code.textContent.trim());
+      const old = span.textContent;
+      span.textContent = SRB ? 'Kopirano' : 'Copied';
+      setTimeout(() => (span.textContent = old), 1600);
+    } catch { getSelection().selectAllChildren(code); }
+  });
+
   function bindAppLinks(root) {
     $$('[data-app-link]', root).forEach((a) => {
       if (a.dataset.bound) return;

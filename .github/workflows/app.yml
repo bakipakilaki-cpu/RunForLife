@@ -75,11 +75,18 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Signing switches on by itself once these repository secrets exist
+      # (Settings → Secrets and variables → Actions). See RELEASING.md.
       - name: Build
         shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.os == 'macos-latest' && 'true' || 'false' }}
+          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.MAC_CERT_P12_BASE64 || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.MAC_CERT_PASSWORD || '' }}
+          APPLE_API_KEY_BASE64: ${{ matrix.os == 'macos-latest' && secrets.APPLE_API_KEY_BASE64 || '' }}
+          APPLE_API_KEY_ID: ${{ matrix.os == 'macos-latest' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.os == 'macos-latest' && secrets.APPLE_API_ISSUER || '' }}
         run: ${{ matrix.cmd }}
 
       - name: Keep the files
@@ -111,8 +118,15 @@ jobs:
           ls -la out
           NOTES="PB Studios app ${VER} for Windows, macOS and Linux. Install, update and play PB Studios games.
 
+          The easiest way, with no warnings, is one command:
+
+          * **macOS and Linux** (Terminal): \`curl -fsSL https://pbstudios.web.app/install.sh | sh\`
+          * **Windows** (PowerShell): \`irm https://pbstudios.web.app/install.ps1 | iex\`
+
+          Or download a file below:
+
           * **Windows:** PB-Studios-Windows-Setup.exe (if SmartScreen warns, click *More info* → *Run anyway*)
-          * **macOS:** PB-Studios-macOS.dmg, drag the app to Applications (the first time: right-click → *Open*)
+          * **macOS:** PB-Studios-macOS.dmg, drag the app to Applications (if macOS says it cannot check the app: System Settings → Privacy & Security → *Open Anyway*)
           * **Linux:** PB-Studios-Linux.AppImage (make it executable) or PB-Studios-Linux.deb
 
           More: https://pbstudios.web.app/app/"

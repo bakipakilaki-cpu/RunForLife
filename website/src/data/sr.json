@@ -381,7 +381,6 @@
  "PB Studios opens by itself and adds an icon to your desktop and Start menu.": "PB Studios se otvara sam i dodaje ikonicu na desktop i u Start meni.",
  "Download the .dmg and open it.": "Preuzmi .dmg i otvori ga.",
  "Drag PB Studios into your Applications folder.": "Prevuci PB Studios u folder Applications.",
- "The first time, open System Settings → Privacy & Security and click Open Anyway (or right-click the app and choose Open).": "Prvi put otvori System Settings → Privacy & Security i klikni Open Anyway (ili desni klik na aplikaciju pa Open).",
  "Download the AppImage, or the .deb for Debian and Ubuntu.": "Preuzmi AppImage, ili .deb za Debian i Ubuntu.",
  "AppImage: make it executable (chmod +x PB-Studios-Linux.AppImage) and run it. Ubuntu may need the libfuse2 package.": "AppImage: dozvoli pokretanje (chmod +x PB-Studios-Linux.AppImage) i pokreni ga. Ubuntu možda traži paket libfuse2.",
  ".deb: open it with your software installer, or run sudo apt install ./PB-Studios-Linux.deb": ".deb: otvori ga programom za instalaciju softvera ili pokreni sudo apt install ./PB-Studios-Linux.deb",
@@ -396,5 +395,14 @@
  "How does the app update?": "Kako se aplikacija ažurira?",
  "It checks for a new version every time it starts. When one is ready, press Update and restart in the app.": "Pri svakom pokretanju proverava da li postoji nova verzija. Kad je spremna, pritisni Ažuriraj i restartuj u aplikaciji.",
  "How do I remove a game?": "Kako da uklonim igru?",
- "Open the game in the app, press the … button and choose Uninstall. Its desktop icon and menu entry are removed too.": "Otvori igru u aplikaciji, pritisni dugme … i izaberi Deinstaliraj. Uklanjaju se i ikonica sa desktopa i stavka u meniju."
+ "Open the game in the app, press the … button and choose Uninstall. Its desktop icon and menu entry are removed too.": "Otvori igru u aplikaciji, pritisni dugme … i izaberi Deinstaliraj. Uklanjaju se i ikonica sa desktopa i stavka u meniju.",
+ "If macOS says it cannot check PB Studios for malicious software, open System Settings → Privacy & Security, scroll down and click Open Anyway.": "Ako macOS kaže da ne može da proveri PB Studios na zlonamerni softver, otvori System Settings → Privacy & Security, skroluj dole i klikni Open Anyway.",
+ "Fastest, with no warnings: open PowerShell (Start menu → type PowerShell) and paste this:": "Najbrže, bez upozorenja: otvori PowerShell (Start meni → ukucaj PowerShell) i nalepi ovo:",
+ "Fastest, with no warnings: open Terminal and paste this:": "Najbrže, bez upozorenja: otvori Terminal i nalepi ovo:",
+ "Fastest: open a terminal and paste this:": "Najbrže: otvori terminal i nalepi ovo:",
+ "Or install it by hand:": "Ili je instaliraj ručno:",
+ "Copy": "Kopiraj",
+ "No warnings: install with one command": "Bez upozorenja: instaliraj jednom komandom",
+ "Why does my computer warn me about the app?": "Zašto me računar upozorava na aplikaciju?",
+ "Windows and macOS show a warning for apps that are not signed with a paid certificate yet. The PB Studios App is built by GitHub from its public code, and the checksum of every file is listed on the release page. The one-command install checks that checksum for you and skips the warning.": "Windows i macOS upozoravaju na aplikacije koje još nisu potpisane plaćenim sertifikatom. PB Studios aplikaciju pravi GitHub iz njenog javnog koda, a kontrolna suma svakog fajla je navedena na stranici izdanja. Instalacija jednom komandom proverava tu sumu umesto tebe i preskače upozorenje."
 }

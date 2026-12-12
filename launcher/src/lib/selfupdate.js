@@ -1,5 +1,5 @@
 /* "Update and restart" for the PB Studios App itself. New app versions are GitHub releases
-   tagged app-vX.Y.Z. macOS swaps the .app bundle, Windows runs the new installer silently,
+   tagged app-vX.Y.Z. macOS swaps the .app bundle, Windows hands over to the new installer,
    Linux replaces the AppImage (or opens the new .deb in the software installer). */
 const fs = require('fs');
 const path = require('path');
@@ -57,9 +57,8 @@ rm -rf "${bundle}.old"; mv "${bundle}" "${bundle}.old" && mv "${stage}/${next}" 
 open "${bundle}"`;
     spawn('/bin/sh', ['-c', script], { detached: true, stdio: 'ignore' }).unref();
   } else if (PLATFORM === 'windows') {
-    const exe = process.execPath;
-    const ps = `Wait-Process -Id ${pid} -ErrorAction SilentlyContinue; Start-Process -FilePath '${file.replace(/'/g, "''")}' -ArgumentList '/S','--updated' -Wait; Start-Process -FilePath '${exe.replace(/'/g, "''")}'`;
-    spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    // The same hand-off electron-updater uses: the installer closes this app, updates it and starts it again.
+    spawn(file, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
   } else if (process.env.APPIMAGE) {
     const target = process.env.APPIMAGE;
     const next = target + '.new';

@@ -46,8 +46,10 @@
     "mac": {
       "category": "public.app-category.games",
       "icon": "build/icon.png",
-      "identity": null,
-      "hardenedRuntime": false,
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": false,
       "gatekeeperAssess": false,
       "target": [
         {
@@ -70,7 +72,9 @@
           ]
         }
       ],
-      "artifactName": "PB-Studios-Windows-Setup.${ext}"
+      "artifactName": "PB-Studios-Windows-Setup.${ext}",
+      "legalTrademarks": "PB Studios",
+      "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
       "oneClick": true,

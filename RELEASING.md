@@ -88,3 +88,27 @@ New games, versions and trophies need no app release: the app reads `https://pbs
 game's save files, listed under `"trophies"` in `games.json`.
 
 Try the app locally with `cd launcher && npm install && npm start`.
+
+### Signing the app (no more warnings)
+
+Without certificates the app is signed ad hoc: macOS says it cannot check the app for malicious software and
+Windows SmartScreen asks people to click *More info → Run anyway*. Until it is signed, the website offers
+one-command installs that skip those warnings (`website/src/install/install.sh` and `install.ps1`, served at
+`pbstudios.web.app/install.sh` and `/install.ps1`). They download the newest app from GitHub and check its SHA-256.
+
+**macOS** (Apple Developer Program, 99 USD a year). Add these repository secrets under
+*Settings → Secrets and variables → Actions*. The next `app-v*` build then signs with Developer ID, notarizes the
+app and the .dmg with Apple and staples the tickets (`launcher/scripts/build-mac.sh`):
+
+| Secret | What |
+|---|---|
+| `MAC_CERT_P12_BASE64` | *Developer ID Application* certificate exported from Keychain Access as .p12, then `base64 -i cert.p12` |
+| `MAC_CERT_PASSWORD` | the password you gave the .p12 |
+| `APPLE_API_KEY_BASE64` | App Store Connect → Users and Access → Integrations → API key (.p8), then `base64 -i AuthKey_XXXX.p8` |
+| `APPLE_API_KEY_ID` | that key's Key ID |
+| `APPLE_API_ISSUER` | the Issuer ID shown above the keys |
+
+**Windows** needs a code signing certificate from a cloud signing service (new certificates can no longer be
+exported as files), for example Azure Artifact Signing, SSL.com eSigner or Certum SimplySign. Even when signed,
+SmartScreen keeps warning until enough people have downloaded the app. Each service has its own GitHub Actions
+step, so the workflow gets wired to the one you pick.

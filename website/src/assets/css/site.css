@@ -403,6 +403,13 @@ a.free-card:hover .free-img img { transform: scale(1.03); }
 .app-tip.is-on { transform: translate(-50%, 0); }
 .app-tip a { color: var(--accent-hi); text-decoration: underline; text-underline-offset: 3px; }
 
+.appdl-cmd { margin: 14px 0 0; font-size: 14px; }
+.appdl-cmd a { color: var(--accent); font-weight: 600; }
+.cmd-lead { margin: 0 0 10px; color: var(--text); font-weight: 600; }
+.cmd { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border-radius: 12px; background: #0b0b0d; border: 1px solid var(--line); margin-bottom: 18px; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 500 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #f2e6d6; user-select: all; }
+.cmd .btn { flex: none; min-height: 38px; padding: 0 16px; font-size: 14px; }
+.cmd-or { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
 @media (max-width: 1180px) {
   .hero { grid-template-columns: 1fr; }
   .hero-list { display: none; }
