@@ -179,15 +179,18 @@
     if (!rel) {
       try {
         const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-        rel = r.ok ? await r.json() : { none: true };
-        try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), rel: rel.none ? rel : { tag_name: rel.tag_name, published_at: rel.published_at, assets: (rel.assets || []).map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) } })); } catch (e) { /* ignore */ }
+        const raw = r.ok ? await r.json() : null;
+        // Keep only what we need. `url` is the real file link (browser_download_url);
+        // GitHub's own `url` field is an API address that shows JSON instead of downloading.
+        rel = raw ? { tag_name: raw.tag_name, published_at: raw.published_at, assets: (raw.assets || []).map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) } : { none: true };
+        try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), rel })); } catch (e) { /* ignore */ }
       } catch (e) { return; }
     }
     if (!rel || rel.none || !rel.assets) return;
     const urls = {}, sizes = {};
     Object.entries(assets).forEach(([k, f]) => {
       const a = rel.assets.find((x) => x.name === f);
-      if (a) { urls[k] = a.url || a.browser_download_url; sizes[k] = a.size; }
+      if (a && a.url) { urls[k] = a.url; sizes[k] = a.size; }
     });
     if (Object.keys(urls).length) {
       enable(urls, sizes, (rel.tag_name || '').replace(/^v/, ''));
