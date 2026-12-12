@@ -511,7 +511,9 @@ func _prompt_for(h: Hero) -> String:
 			return tr("%s  Climb") % Game.T(Inputs.label(p, "jump"))
 	var it = level.interactable_near(h)
 	if it:
-		return "%s  %s" % [Game.T(Inputs.label(p, "interact")), tr(it.prompt)]
+		var pr: String = it.prompt
+		var txt := tr("Read: ") + tr(pr.trim_prefix("Read: ")) if pr.begins_with("Read: ") else tr(pr)
+		return "%s  %s" % [Game.T(Inputs.label(p, "interact")), txt]
 	if h.state == "down":
 		return tr("Down! Wait for help...")
 	return ""

@@ -180,7 +180,14 @@ func show_main() -> void:
 	_title(v)
 	var first: Button = null
 	var latest := Game.latest_slot()
-	if latest > 0:
+	if latest > 0 and Game.slot_finished(latest):
+		# the last game was played to the end: go in again, stronger, against stronger monsters
+		first = UIKit.button("New Game+", func(): _new_game_plus(latest), 24)
+		first.add_theme_color_override("font_color", UIKit.AMBER_L)
+		v.add_child(first)
+		v.add_child(UIKit.label("     " + Game.slot_summary(latest), 14, UIKit.MUTED))
+		v.add_child(UIKit.label("     " + tr("Keep your upgrades and abilities. The monsters get stronger."), 14, UIKit.MUTED))
+	elif latest > 0:
 		first = UIKit.button("Continue", func(): _load_and_start(latest), 24)
 		v.add_child(first)
 		var info := UIKit.label("     " + Game.slot_summary(latest), 14, UIKit.MUTED)
@@ -190,7 +197,7 @@ func show_main() -> void:
 	if first == null:
 		first = ng
 	v.add_child(UIKit.button("Load Game", func(): show_settings(4), 24))
-	v.add_child(UIKit.button("Stories", func(): show_settings(5), 24))
+	v.add_child(UIKit.button("Stories & Notes", func(): show_settings(5), 24))
 	v.add_child(UIKit.button("Settings", func(): show_settings(0), 24))
 	v.add_child(UIKit.button("Quit", func(): get_tree().quit(), 24))
 	v.add_child(UIKit.spacer(30))
@@ -290,6 +297,14 @@ func _begin() -> void:
 	Game.save_game()
 	start_requested.emit()
 
+func _new_game_plus(s: int) -> void:
+	if not Game.load_game(s):
+		return
+	Game.start_new_game_plus()
+	if Game.coop and Inputs.pads().size() < 1:
+		Game.coop = false
+	start_requested.emit()
+
 func _load_and_start(s: int) -> void:
 	if Game.load_game(s):
 		if Game.coop and Inputs.pads().size() < 1:
@@ -316,14 +331,50 @@ func show_credits() -> void:
 	var v := _left_column(620)
 	v.add_child(UIKit.label("THE END", 52, UIKit.TEXT, true))
 	v.add_child(UIKit.label("A father and his son walked out of the Veil.", 18, UIKit.AMBER_L))
-	v.add_child(UIKit.spacer(20))
-	for line in ["RUN FOR LIFE I", "Made with the Godot Engine", "Scanned rocks, wood and props: Poly Haven (CC0)",
-			"Human base meshes: Blender Foundation (CC0)", "Characters, monsters, caves, music and sound: made for this game",
-			"", "Thank you for playing."]:
-		v.add_child(UIKit.label(line, 16, UIKit.MUTED))
-	v.add_child(UIKit.spacer(20))
-	var b := UIKit.button("Back to the lobby", show_main, 22)
+	v.add_child(UIKit.spacer(14))
+	v.add_child(UIKit.label("YOUR JOURNEY", 18, UIKit.AMBER, true))
+	v.add_child(UIKit.rule())
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 40)
+	grid.add_theme_constant_override("v_separation", 4)
+	v.add_child(grid)
+	for row in journey_rows():
+		grid.add_child(UIKit.label(row[0], 16, UIKit.MUTED))
+		grid.add_child(UIKit.label(row[1], 16, UIKit.TEXT, true))
+	v.add_child(UIKit.spacer(14))
+	v.add_child(UIKit.para(tr("RUN FOR LIFE I · Made with the Godot Engine · Scanned rocks, wood and props: Poly Haven (CC0) · Human base meshes: Blender Foundation (CC0) · Characters, monsters, caves, music and sound: made for this game"), 13, UIKit.MUTED, 600))
+	v.add_child(UIKit.label("Thank you for playing.", 16, UIKit.MUTED))
+	v.add_child(UIKit.spacer(14))
+	var slot := Game.slot
+	var ngb := UIKit.button(tr("New Game+") + "   ·   NG+%d" % (Game.ng + 1), func(): _new_game_plus(slot), 22)
+	ngb.add_theme_color_override("font_color", UIKit.AMBER_L)
+	v.add_child(ngb)
+	v.add_child(UIKit.label("     " + tr("Keep your upgrades and abilities. The monsters get stronger."), 13, UIKit.MUTED))
+	var b := UIKit.button("Back to the lobby", show_main, 20)
 	v.add_child(b)
 	_screen = "credits"
-	_first = b
-	b.call_deferred("grab_focus")
+	_first = ngb
+	ngb.call_deferred("grab_focus")
+
+static func journey_rows() -> Array:
+	## the end screen's numbers for the run that just finished
+	var secs := int(Game.playtime)
+	var time := "%d:%02d:%02d" % [secs / 3600, (secs / 60) % 60, secs % 60]
+	var bosses := 0
+	for k in ["foreman", "weeper", "warden"]:
+		if Game.solved.get("boss_" + k, false):
+			bosses += 1
+	var st := Game.stats
+	var rows := [
+		[TranslationServer.translate("Time"), time],
+		[TranslationServer.translate("Difficulty"), TranslationServer.translate(Game.DIFFICULTY_NAMES[Game.difficulty]) + ("   ·   NG+%d" % Game.ng if Game.ng > 0 else "")],
+		[TranslationServer.translate("Weapon"), TranslationServer.translate(Game.hero_info().label)],
+		[TranslationServer.translate("Monsters defeated"), str(int(st.get("kills", 0)))],
+		[TranslationServer.translate("Bosses defeated"), "%d / 3" % bosses],
+		[TranslationServer.translate("Times you fell"), str(int(st.get("falls", 0)))],
+		[TranslationServer.translate("Perfect parries"), str(int(st.get("parries", 0)))],
+		[TranslationServer.translate("Coins found"), str(int(st.get("coins", 0)))],
+		[TranslationServer.translate("Notes found"), "%d / %d" % [Game.notes_found.size(), Game.NOTES.size()]],
+	]
+	return rows

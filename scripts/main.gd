@@ -211,6 +211,10 @@ func start_game() -> void:
 		t.set("main", self)
 		t.set("shotdir", _dbg.get("shotdir", ""))
 		add_child(t)
+	elif _dbg.has("newtest"):
+		var nt: Node = load("res://scripts/debug/newtest.gd").new()
+		nt.set("main", self)
+		add_child(nt)
 	elif _dbg.has("shot"):
 		_debug_shot()
 

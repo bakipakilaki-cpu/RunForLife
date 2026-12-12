@@ -5,12 +5,16 @@ Stefan with the Sword of Light) and his son Luka (slingshot) are pulled through 
 into the Veil and must fight their way out through the Black Mine, the Weeping Caves, the
 Bone Hollow and the Veil Gate.
 
-## Play now
+## Download
+Free for Windows, macOS and Linux: **https://pbstudios.web.app/games/run-for-life/**
+(or the latest release on GitHub). Unzip and play, no Godot needed.
+
+## Play from the source
 * **macOS:** double-click `Play RunForLife.command`
 * **Windows:** `play_windows.bat`
 * **Linux:** `./play_linux.sh`
 
-(Each one runs the project with Godot 4.7. Stand-alone builds without Godot come later.)
+(Each one runs the project with Godot 4.7.)
 
 ## Controls
 | Action | Controller (Xbox / PlayStation) | Keyboard + mouse |
@@ -41,13 +45,21 @@ Everything can be rebound in **Settings → Controls**. Menus work with the cont
 * **Shrines** save the game, heal you, and sell upgrades for the coins dropped by monsters.
 * **Puzzles** open the iron gates: lamps, levers that only Luka can reach, runes and statues.
 * **Bosses:** the Foreman, the Weeper and the Hollow Warden, each with a pack of smaller monsters.
+* **Monsters:** ghouls, diggers that burrow under you, crawlers, drips that drop from the ceiling,
+  shades that only light can hurt, and spitters that keep their distance and spit acid.
+* **Abilities** (bought once at a shrine): Luka's burning stones, the father's ground slam
+  (hold the heavy attack to charge it) and a herb pouch for one more healing herb.
+* **Notes:** ten pages left behind by the people the Veil took. Found notes stay in *Stories & Notes*.
+* **The end:** a screen with your journey (time, monsters, falls, parries, coins, notes), then
+  **New Game+**: keep your upgrades and abilities, two more upgrade levels open, the monsters get stronger.
 * **Settings:** game (difficulty, subtitles, spoken voices, hints, camera shake and sensitivity, vibration),
   controls (rebind keyboard and controller), video (fullscreen, V-Sync, quality, render scale, brightness,
-  field of view), audio (master, music, effects, voices), saves (3 slots) and stories (every cutscene you've seen).
+  field of view), audio (master, music, effects, voices), saves (3 slots), stories (every cutscene you've seen) and notes.
 
 ## Tools
 * `tools/make_audio.py` creates all music and sound effects from scratch.
-* `tools/make_voices.py` records the father's, Luka's and the narrator's lines (macOS voices).
+* `tools/make_voices_chatterbox.py` records the father's, Luka's and the narrator's lines (Chatterbox, expressive);
+  `tools/make_voices.py` makes the reference voices (Kokoro) and is the fallback.
 * `tools/fetch_polyhaven.py` downloads the scanned rock, wood and prop assets (CC0).
 * `tools/build_characters.py` builds the characters in Blender.
 

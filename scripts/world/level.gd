@@ -454,7 +454,7 @@ func _use_shrine(id: String) -> void:
 	son.heal_full()
 	if son.is_down():
 		son.revive(1.0)
-	Game.herbs = Game.HERBS_MAX[Game.difficulty]
+	Game.herbs = Game.herbs_max()
 	Game.save_game()
 	Audio.sfx("shrine", 0)
 	toast.emit("The shrine remembers you. Game saved.", 3.0)
@@ -498,6 +498,15 @@ func _build_puzzles() -> void:
 	_build_boost()
 	_build_runes()
 	_build_statues()
+	_build_notes()
+
+func _build_notes() -> void:
+	## the pages left behind (Game.NOTES): close to the cave wall, each with a faint glint
+	for n in Game.NOTES:
+		var a: Array = n.at
+		var i := M(a[0], int(a[1]))
+		var side: float = float(a[2]) * (float(S(i).w) - 1.1)
+		_note(floor_at(at(a[0], int(a[1]), side)), n.title, n.text)
 
 func _note(pos: Vector3, title: String, text: String) -> void:
 	var paper := Props.box(self, Vector3(0.22, 0.01, 0.3), pos + Vector3.UP * 0.02, Mats.plain(Color(0.62, 0.56, 0.44), 0.95), Vector3(0, randf() * TAU, 0))
@@ -531,8 +540,6 @@ func _build_lamps() -> void:
 	pw.material_override = Mats.water()
 	add_child(pw)
 	pw.global_position = (spots[0].pos as Vector3) + Vector3(0.6, 0.06, 0.8)
-	_note(at("hall2", 0, 2.5), "A miner's last page",
-		"\"We lit the three lamps the way the old foreman taught us. First the one by the cart, then the one by the bones, last the one by the water. The gate rose. Then the singing started.\"")
 	for sp in spots:
 		var p: Vector3 = sp.pos
 		Props.cyl(self, 0.05, 1.5, p + Vector3.UP * 0.75, Props.iron())
@@ -628,14 +635,14 @@ func _build_boost() -> void:
 			h.scripted_move([ledge_c + Vector3.UP * 0.3 - side * 0.9, {"p": stand - side * 0.8, "leap": true}], 2.5)
 	boost.on_use = func(h: Hero):
 		if son.is_down() or son.global_position.distance_to(stand) > 9.0:
-			Game.say(h.hero_name(), "Luka, come here. I need you.")
+			Game.say("Dad", "Luka, come here. I need you.")
 			return
 		boost.enabled = false
 		h.state = "interact"
 		h.state_t = 0.0
 		h.rotation.y = atan2(-side.x, -side.z)
 		h.rig.play("boost", 0.7)
-		Game.say(h.hero_name(), "Up you go. Grab the chain.")
+		Game.say("Dad", "Up you go. Grab the chain.")
 		var edge := ledge_c - side * 1.0                                 # front edge of the ledge
 		var top_y := ledge_c.y + 0.25
 		var under := Vector3(edge.x, son.global_position.y, edge.z) - side * 0.45
@@ -850,7 +857,7 @@ func _build_triggers() -> void:
 	_trigger("gate2", 2, "area1", func(): _enter_area(1))
 	_trigger("weep1", -6, "enc_weep1", func():
 		start_encounter("enc_weep1", [["drip", at("weep1", -2, -2.0), "ceiling"], ["drip", at("weep1", 0, 2.0), "ceiling"],
-			["drip", at("weep1", 3, 0.0), "ceiling"], ["ghoul", at("weep1", 6, 0.0), "ground"]]), true)
+			["drip", at("weep1", 3, 0.0), "ceiling"], ["ghoul", at("weep1", 6, 0.0), "ground"], ["spitter", at("weep1", 9, 2.5), "ground"]]), true)
 	_trigger("boost", -10, "o_boost", func():
 		Game.set_objective("Get past the gate.", "There is a chain on the high ledge. Boost Luka up to it.", at("boost", -3))
 		Game.say("Luka", "Dad, there's a chain up there! Lift me up!"))
@@ -860,12 +867,12 @@ func _build_triggers() -> void:
 	_trigger("gate5", 2, "area2", func(): _enter_area(2))
 	_trigger("bone1", -6, "enc_bone1", func():
 		start_encounter("enc_bone1", [["crawler", at("bone1", -2, -3.0), "ground"], ["crawler", at("bone1", 2, 3.0), "ground"],
-			["crawler", at("bone1", 5, 0.0), "ceiling"]]), true)
+			["crawler", at("bone1", 5, 0.0), "ceiling"], ["spitter", at("bone1", 8, -2.5), "ground"]]), true)
 	_trigger("cliff2", -2, "o_cliff2", func():
 		Game.set_objective("Climb up.", "Climb the roots at the rock wall.", climb_zones[1].base))
 	_trigger("drop2", -4, "enc_statues", func():
 		start_encounter("enc_statues", [["crawler", at("statues", -4, -3.0), "idle"], ["ghoul", at("statues", 0, 2.0), "idle"],
-			["crawler", at("statues", 4, 3.0), "idle"], ["ghoul", at("statues", 6, -2.0), "idle"]]), true)
+			["crawler", at("statues", 4, 3.0), "idle"], ["ghoul", at("statues", 6, -2.0), "idle"], ["spitter", at("statues", 9, 2.0), "idle"]]), true)
 	_trigger("statues", -4, "o_statues", func():
 		Game.set_objective("Open the bone gate.", "Turn every statue until all of them look at the gate.", at("statues"))
 		Game.unlock_story("hollow")
@@ -879,13 +886,13 @@ func _build_triggers() -> void:
 			[["ghoul", -6, 2.0], ["ghoul", 0, -4.0], ["digger", 5, 3.0], ["digger", 6, -3.0]],
 			[["ghoul", -5, -3.0], ["ghoul", -2, 4.0], ["ghoul", 3, -2.0], ["digger", 6, 0.0], ["digger", 7, 3.0]]],
 		"flood": [[["drip", -4, -3.0], ["drip", 0, 3.0], ["drip", 4, -2.0], ["drip", 6, 2.0]],
-			[["ghoul", -5, 0.0], ["ghoul", 4, 3.0], ["drip", 0, -4.0], ["drip", 2, 4.0], ["drip", 6, 0.0]],
+			[["ghoul", -5, 0.0], ["ghoul", 4, 3.0], ["drip", 0, -4.0], ["drip", 2, 4.0], ["drip", 6, 0.0], ["spitter", 8, -4.0]],
 			[["crawler", -4, 3.0], ["crawler", 5, -3.0], ["ghoul", 0, 0.0], ["ghoul", 6, 3.0]]],
 		"ossuary": [[["crawler", -4, -3.0], ["crawler", 2, 4.0], ["crawler", 6, -2.0]],
-			[["ghoul", -5, 3.0], ["ghoul", 0, -4.0], ["ghoul", 5, 2.0], ["crawler", 3, 0.0], ["crawler", 7, -3.0]],
+			[["ghoul", -5, 3.0], ["ghoul", 0, -4.0], ["ghoul", 5, 2.0], ["crawler", 3, 0.0], ["crawler", 7, -3.0], ["spitter", 8, 4.0]],
 			[["crawler", -6, 0.0], ["crawler", -2, 4.0], ["crawler", 2, -4.0], ["crawler", 6, 3.0], ["ghoul", 0, 0.0]]],
 		"veil_trial": [[["shade", -4, -3.0], ["shade", 2, 3.0], ["shade", 6, -2.0]],
-			[["ghoul", -5, 0.0], ["ghoul", 0, 4.0], ["ghoul", 5, -3.0], ["shade", 2, -1.0], ["shade", 7, 2.0]],
+			[["ghoul", -5, 0.0], ["ghoul", 0, 4.0], ["ghoul", 5, -3.0], ["shade", 2, -1.0], ["shade", 7, 2.0], ["spitter", 8, -4.0], ["spitter", -7, 4.0]],
 			[["shade", -6, 3.0], ["shade", -2, -4.0], ["shade", 3, 4.0], ["crawler", 5, -2.0], ["crawler", 7, 2.0], ["ghoul", 0, 0.0]]],
 	}
 	for ar in ARENAS:
@@ -929,6 +936,7 @@ func spawn_monster(type: String, pos: Vector3, mode: String) -> Monster:
 	return m
 
 func _on_monster_died(m: Monster) -> void:
+	Game.count("kills")
 	for id in encounters.keys():
 		var e: Dictionary = encounters[id]
 		if e.monsters.has(m):
@@ -1114,6 +1122,7 @@ func _physics_process(delta: float) -> void:
 			t.fired = true
 			(t.fn as Callable).call()
 	_update_stones(delta)
+	_update_globs(delta)
 	_update_coins(delta)
 	_check_defeat(delta)
 	_son_lines_t -= delta
@@ -1133,6 +1142,7 @@ func _check_defeat(delta: float) -> void:
 
 func respawn() -> void:
 	_respawning = true
+	Game.count("falls")
 	fade.emit(true)
 	Audio.sfx("death_sting", 0)
 	await get_tree().create_timer(1.6).timeout
@@ -1211,6 +1221,8 @@ func start_at_checkpoint() -> void:
 		start_collapse()
 	if cp == "start" and Game.watch_story:
 		play_story("intro")
+	if cp == "start" and Game.ng > 0:
+		toast.emit(tr("NEW GAME+ %d") % Game.ng + "   ·   " + tr("The Veil remembers you. The monsters are stronger."), 6.0)
 
 # ------------------------------------------------------------------ queries used by actors
 func heroes() -> Array:
@@ -1391,6 +1403,77 @@ func shockwave(pos: Vector3, r: float, dmg: float, from: Node3D) -> void:
 		if d < r and h.is_on_floor():
 			h.take_damage(dmg * (1.0 - d / r * 0.5), from, 7.0)
 
+func slam_ring(pos: Vector3) -> void:
+	## the father's charged ground slam: dust, a ring of light on the floor and a heavy thud
+	spawn_dust(pos, 2.0)
+	Audio.sfx3d("slam", pos, 4, 0.9, 50)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.9
+	tm.outer_radius = 1.0
+	ring.mesh = tm
+	ring.material_override = Mats.glow(Color(1.0, 0.7, 0.35), 3.0)
+	add_child(ring)
+	ring.global_position = pos + Vector3.UP * 0.1
+	var tw := create_tween()
+	tw.tween_property(ring, "scale", Vector3(4.2, 1, 4.2), 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ring.queue_free)
+
+# ------------------------------------------------------------------ the spitters' acid
+var _globs := []
+
+func spawn_glob(from: Vector3, target: Node3D, owner_: Node3D, dmg: float) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.13
+	sm.height = 0.26
+	mi.mesh = sm
+	mi.material_override = Mats.glow(Color(0.5, 1.0, 0.25), 3.0)
+	add_child(mi)
+	mi.global_position = from
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.5, 1.0, 0.3)
+	l.light_energy = 0.9
+	l.omni_range = 3.0
+	mi.add_child(l)
+	# a lobbed arc that leads the target a little: you can see it coming and dodge
+	var aim := target.global_position + Vector3.UP * 0.9
+	var flight := clampf(from.distance_to(aim) / 13.0, 0.35, 1.3)
+	if target is CharacterBody3D:
+		var v: Vector3 = (target as CharacterBody3D).velocity
+		aim += Vector3(v.x, 0, v.z) * flight * 0.5
+	var vel := (aim - from) / flight + Vector3.UP * 0.5 * 9.0 * flight
+	_globs.append({"node": mi, "vel": vel, "owner": owner_, "dmg": dmg, "t": 0.0})
+	Audio.sfx3d("drip_attack", from, 0, 0.7)
+
+func _update_globs(delta: float) -> void:
+	for g in _globs.duplicate():
+		var n: Node3D = g.node
+		g.t += delta
+		var v: Vector3 = g.vel
+		v.y -= 9.0 * delta
+		g.vel = v
+		var from := n.global_position
+		var to := from + v * delta
+		var hit := false
+		for h in heroes():
+			if h.is_down():
+				continue
+			var c: Vector3 = h.global_position + Vector3.UP * (0.7 if h.is_son else 0.9)
+			if Geometry3D.get_closest_point_to_segment(c, from, to).distance_to(c) < 0.6:
+				h.take_damage(g.dmg, g.owner if is_instance_valid(g.owner) else null, 1.5)
+				hit = true
+				break
+		if not hit:
+			var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+			hit = not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+		n.global_position = to
+		if hit or g.t > 3.0:
+			_burst(to, Color(0.45, 0.95, 0.25, 0.9), 16, 2.5, 0.07, 6.0, 0.6, true)
+			Audio.sfx3d("drip_hurt", to, -6, 0.6)
+			n.queue_free()
+			_globs.erase(g)
+
 func rockfall(center: Vector3, radius: float, n: int) -> void:
 	for k in n:
 		var target := center + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(0.0, radius * 0.85)
@@ -1453,16 +1536,18 @@ func spawn_stone(from: Vector3, aim: Vector3, owner_: Hero, dmg: float) -> void:
 	sm.radius = 0.045
 	sm.height = 0.09
 	mi.mesh = sm
-	mi.material_override = Mats.glow(Color(0.55, 0.9, 1.0), 4.0)
+	var fire := owner_ != null and owner_.is_son and Game.has_skill("fire_stones")
+	var col := Color(1.0, 0.55, 0.2) if fire else Color(0.55, 0.9, 1.0)
+	mi.material_override = Mats.glow(col, 4.0)
 	add_child(mi)
 	mi.global_position = from
 	var l := OmniLight3D.new()
-	l.light_color = Color(0.5, 0.9, 1.0)
+	l.light_color = col
 	l.light_energy = 0.8
 	l.omni_range = 3.0
 	mi.add_child(l)
 	var dir := (aim - from).normalized()
-	_stones.append({"node": mi, "vel": dir * 30.0, "owner": owner_, "dmg": dmg, "t": 0.0})
+	_stones.append({"node": mi, "vel": dir * 30.0, "owner": owner_, "dmg": dmg, "t": 0.0, "fire": fire})
 
 func _update_stones(delta: float) -> void:
 	for s in _stones.duplicate():
@@ -1480,6 +1565,8 @@ func _update_stones(delta: float) -> void:
 			var c: Vector3 = e.global_position + Vector3.UP * e.aim_height()
 			if Geometry3D.get_closest_point_to_segment(c, from, to).distance_to(c) < e.radius + 0.3:
 				e.take_hit(s.dmg, s.owner, to, false, true)
+				if s.fire and e.alive() and e.has_method("ignite"):
+					e.ignite(s.owner, 5.0 * Game.son_damage_mult())
 				done = true
 				break
 		if not done:
@@ -2083,7 +2170,7 @@ func _spawn_herb(pos: Vector3, id: String) -> void:
 	add_child(it)
 	it.global_position = pos
 	it.on_use = func(h: Hero):
-		Game.herbs = mini(Game.herbs + 1, Game.HERBS_MAX[Game.difficulty] + 2)
+		Game.herbs = mini(Game.herbs + 1, Game.herbs_max() + 2)
 		Game.solved[id] = true
 		it.enabled = false
 		root.queue_free()

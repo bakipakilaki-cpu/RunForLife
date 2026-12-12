@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends PanelContainer
-## Settings: game, controls (rebinding for keyboard and controller), video, audio, saves and stories.
+## Settings: game, controls (rebinding for keyboard and controller), video, audio, saves, stories and found notes.
 
 signal back
 signal load_requested(slot: int)
@@ -32,6 +32,7 @@ func _ready() -> void:
 	_tab("AUDIO", _audio_tab())
 	_tab("SAVES", _saves_tab())
 	_tab("STORIES", _stories_tab())
+	_tab("NOTES", _notes_tab())
 	Inputs.rebound.connect(_on_rebound)
 	await get_tree().process_frame
 	bb.grab_focus()
@@ -240,6 +241,35 @@ func _stories_tab() -> Control:
 			v.add_child(UIKit.para("Play further to unlock this story.", 14))
 		v.add_child(UIKit.rule())
 	return v
+
+func _notes_tab() -> Control:
+	## every page found in the caves, in any save; the rest stay hidden until you find them
+	var v := UIKit.vbox(14)
+	var found := Game.notes_found_anywhere()
+	var n := 0
+	for note in Game.NOTES:
+		if found.has(note.title):
+			n += 1
+	v.add_child(UIKit.label(tr("NOTES FOUND: %d / %d") % [n, Game.NOTES.size()], 20, UIKit.AMBER, true))
+	v.add_child(UIKit.para("Pages left behind by the people the Veil took. Look for a faint glint near the cave walls.", 14))
+	v.add_child(UIKit.rule())
+	for note in Game.NOTES:
+		if found.has(note.title):
+			v.add_child(UIKit.label(Game.T(note.title).to_upper(), 18, UIKit.AMBER_L, true))
+			v.add_child(UIKit.para(Game.T(note.text), 15, UIKit.TEXT, 780))
+		else:
+			v.add_child(UIKit.label("? ? ?", 18, UIKit.MUTED, true))
+			v.add_child(UIKit.para(tr("Not found yet. Somewhere in %s.") % tr(_note_area(note)), 14))
+		v.add_child(UIKit.rule())
+	return v
+
+func _note_area(note: Dictionary) -> String:
+	var mark: String = note.at[0]
+	for a in [["The Black Mine", ["hall1", "hall2", "shrine1"]], ["The Weeping Caves", ["weep1", "gate4", "shrine2"]],
+			["The Bone Hollow", ["bone1", "statues"]], ["The Veil Gate", ["veil1", "shrine4"]]]:
+		if (a[1] as Array).has(mark):
+			return a[0]
+	return "the caves"
 
 func _seen_anywhere(id: String) -> bool:
 	for s in range(1, 4):

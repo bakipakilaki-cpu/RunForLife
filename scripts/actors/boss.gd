@@ -67,6 +67,14 @@ func take_hit(dmg: float, from: Node3D, hit_pos: Vector3, heavy: bool, light: bo
 	boss_hp.emit(hp, max_hp)
 	_check_phase()
 
+func _burn_damage(dmg: float) -> void:
+	if state == "custom" and boss_type == "weeper" and _vanish_t > 0.0:
+		return
+	super._burn_damage(dmg)
+	if state != "dead":
+		boss_hp.emit(hp, max_hp)
+		_check_phase()
+
 func _check_phase() -> void:
 	var f := hp / max_hp
 	if f < 0.75 and not summoned.has(1):
@@ -179,7 +187,7 @@ func _hold_grab(delta: float) -> void:
 	var hand := rig.bone_global("hand_R")
 	grabbed.global_position = grabbed.global_position.lerp(hand - Vector3(0, 1.0, 0), 1.0 - exp(-10.0 * delta))
 	if fmod(grab_t, 1.0) < delta:
-		grabbed.hp = maxf(1.0, grabbed.hp - 4.0 * Game.ENEMY_DAMAGE[Game.difficulty])
+		grabbed.hp = maxf(1.0, grabbed.hp - 4.0 * Game.enemy_damage())
 		grabbed.health_changed.emit(grabbed.hp, grabbed.max_hp)
 	if state == "custom":
 		velocity.x = 0

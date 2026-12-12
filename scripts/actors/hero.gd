@@ -53,6 +53,10 @@ var climb_phase := 0.0
 var climb_moving := 0.0
 var _prev_pos := Vector3.ZERO
 var _real_speed := 0.0
+var slam := false               # this heavy attack is a charged ground slam
+var _slam_fx := false
+var _charge_light: OmniLight3D
+const SLAM_CHARGE := 0.85       # seconds of holding the heavy attack for a full slam
 
 func setup(p_char: String, p_is_son: bool, p_player: int, p_world: Node) -> void:
 	char_id = p_char
@@ -153,10 +157,14 @@ func _physics_process(delta: float) -> void:
 		"move": _st_move(delta)
 		"attack": _st_attack(delta)
 		"dodge": _st_dodge(delta)
+		"charge": _st_charge(delta)
 		"climb": _st_climb(delta)
 		"down": _st_down(delta)
 		"dead", "cutscene", "carried", "boost", "interact", "hurt", "scripted":
 			_st_passive(delta)
+	if _charge_light and state != "charge":
+		_charge_light.queue_free()
+		_charge_light = null
 	_update_rig(delta)
 	_track_safe(delta)
 	if lantern:
@@ -267,7 +275,7 @@ func _st_move(delta: float) -> void:
 		else:
 			_start_attack(false)
 	elif in_just("heavy"):
-		_start_attack(true)
+		_start_attack(true, _can_charge())
 	elif in_just("dodge") and is_on_floor():
 		_start_dodge()
 	elif in_just("interact"):
@@ -340,10 +348,15 @@ func _attack_names(heavy: bool) -> Array:
 		return ["mace_heavy"] if heavy else ["mace_1", "mace_2", "mace_3"]
 	return ["sword_heavy"] if heavy else ["sword_1", "sword_2", "sword_3"]
 
-func _start_attack(heavy: bool) -> void:
+func _can_charge() -> bool:
+	return not is_son and not bot and Game.has_skill("slam")
+
+func _start_attack(heavy: bool, charge := false) -> void:
 	if is_son:
 		shoot()
 		return
+	slam = false
+	_slam_fx = false
 	var cost := (36.0 if heavy else 22.0) if weapon == "mace" else (30.0 if heavy else 16.0)
 	if not use_stamina(cost):
 		return
@@ -360,6 +373,41 @@ func _start_attack(heavy: bool) -> void:
 	Audio.sfx3d("swing_heavy" if (heavy or weapon == "mace") else "swing", global_position + Vector3.UP, -4)
 	velocity.x *= 0.3
 	velocity.z *= 0.3
+	if charge:
+		# hold the weapon up and gather strength; let go to strike
+		state = "charge"
+		_charge_light = OmniLight3D.new()
+		_charge_light.light_color = Color(1.0, 0.7, 0.35) if weapon == "mace" else Color(0.6, 0.9, 1.0)
+		_charge_light.light_energy = 0.0
+		_charge_light.omni_range = 4.0
+		_charge_light.position = Vector3(0, 1.9, 0)
+		add_child(_charge_light)
+
+func _st_charge(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0, 20 * delta)
+	velocity.z = move_toward(velocity.z, 0, 20 * delta)
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	move_and_slide()
+	# turn slowly with the stick while charging
+	var dir := _world_dir()
+	if dir.length() > 0.2:
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-4.0 * delta))
+	var windup: float = rig.act.dur * (0.42 if weapon == "mace" else 0.32)
+	rig.act_t = minf(rig.act_t, windup)
+	var c := clampf(state_t / SLAM_CHARGE, 0.0, 1.0)
+	if _charge_light:
+		_charge_light.light_energy = c * 2.6 + (sin(state_t * 30.0) * 0.4 if c >= 1.0 else 0.0)
+	if c >= 1.0 and not _slam_fx:
+		_slam_fx = true
+		Audio.sfx3d("upgrade", global_position + Vector3.UP, -10, 0.7)
+		Inputs.vibrate(player, 0.3, 0.3, 0.15)
+	if not in_pressed("heavy") or state_t > 3.0:
+		slam = state_t >= SLAM_CHARGE
+		_slam_fx = false
+		state = "attack"
+		state_t = 0.0
+		rig.act_speed = 1.4 if slam else 1.0
 
 func _soft_aim() -> void:
 	var best: Node3D = lock if is_instance_valid(lock) else null
@@ -400,7 +448,7 @@ func _st_attack(delta: float) -> void:
 		if q == "dodge":
 			_start_dodge()
 		else:
-			_start_attack(q == "heavy")
+			_start_attack(q == "heavy", q == "heavy" and _can_charge())
 		return
 	if rig.act_done:
 		state = "move"
@@ -437,6 +485,15 @@ func _deal_hits(heavy: bool, plunge: bool, fall: float) -> void:
 	var reach := 2.5 if weapon == "mace" else 2.1
 	if plunge:
 		reach = 2.6 + minf(fall * 0.15, 1.5)
+	var ground_slam := slam and heavy and not plunge
+	if ground_slam:
+		reach = 4.0
+		if not _slam_fx:
+			_slam_fx = true
+			world.slam_ring(global_position)
+			if cam:
+				cam.add_shake(0.8)
+			Inputs.vibrate(player, 0.8, 1.0, 0.4)
 	var fwd := -global_transform.basis.z
 	var hit_any := false
 	for e in world.enemies():
@@ -447,13 +504,15 @@ func _deal_hits(heavy: bool, plunge: bool, fall: float) -> void:
 		var d: float = flat.length() - e.radius
 		if d > reach or absf(to.y) > 2.2 + (fall if plunge else 0.0):
 			continue
-		if not plunge and flat.length() > 0.3 and fwd.angle_to(flat.normalized()) > deg_to_rad(90 if weapon == "mace" else 70):
+		if not plunge and not ground_slam and flat.length() > 0.3 and fwd.angle_to(flat.normalized()) > deg_to_rad(90 if weapon == "mace" else 70):
 			continue
 		hit_ids[e.get_instance_id()] = true
 		var dmg := base_damage(heavy)
 		if plunge:
 			var info: Dictionary = Game.hero_info()
 			dmg = base_damage(true) * info.plunge_mult * (1.0 + minf(fall, 10.0) * 0.18) / info.ground_mult
+		elif ground_slam:
+			dmg *= 1.8 * (1.0 - clampf(d / reach, 0.0, 1.0) * 0.4)
 		var light := weapon == "sword"
 		e.take_hit(dmg, self, global_position, heavy or plunge, light)
 		hit_any = true
@@ -533,7 +592,7 @@ func blocking() -> bool:
 func take_damage(amount: float, from: Node3D, knock := 0.0) -> void:
 	if invuln > 0.0 or is_down() or state == "cutscene" or state == "carried":
 		return
-	amount *= Game.ENEMY_DAMAGE[Game.difficulty]
+	amount *= Game.enemy_damage()
 	if not is_son:
 		amount /= Game.hero_info().defense
 	if blocking() and from:
@@ -541,6 +600,7 @@ func take_damage(amount: float, from: Node3D, knock := 0.0) -> void:
 		if (-global_transform.basis.z).angle_to(Vector3(to.x, 0, to.z).normalized()) < deg_to_rad(80):
 			if block_t < 0.22 and from.has_method("parried"):
 				from.parried(self)
+				Game.count("parries")
 				Audio.sfx3d("parry", global_position + Vector3.UP, 0)
 				world.hitstop(0.1)
 				return
@@ -572,7 +632,7 @@ func take_damage(amount: float, from: Node3D, knock := 0.0) -> void:
 		go_down()
 	if _heal_t >= 0.0:
 		_heal_t = -1.0          # eating the herbs is interrupted by the hit
-	elif amount > 8.0 and state in ["move", "attack"]:
+	elif amount > 8.0 and state in ["move", "attack", "charge"]:
 		state = "hurt"
 		state_t = 0.0
 		rig.play("hit")
@@ -728,7 +788,10 @@ func _try_interact() -> void:
 		rig.play("interact", 0.5)
 		partner.revive_progress = 1.0
 		partner.revive(0.5)
-		Game.say(hero_name(), "Get up, Luka! I've got you." if not is_son else "Dad! Get up, please!")
+		if is_son:
+			Game.say("Luka", "Dad! Get up, please!")
+		else:
+			Game.say("Dad", "Get up, Luka! I've got you.")
 		return
 	var it = world.interactable_near(self)
 	if it:
@@ -744,7 +807,7 @@ func _command() -> void:
 		var target: Node3D = lock if is_instance_valid(lock) else null
 		partner.bot_brain.order_shoot(target)
 	elif partner and not partner.bot:
-		Game.say(hero_name(), "Luka, shoot!", 1.5)
+		Game.say("Dad", "Luka, shoot!", 1.5)
 
 func _use_herbs() -> void:
 	## C: chew the bitter herbs: slow, you stand still, a hit wastes them. Heals Luka too if he is close.
@@ -780,9 +843,9 @@ func _call_partner() -> void:
 		Game.say("Luka", ["Dad, over here!", "Dad! This way!", "Dad, wait for me!"].pick_random(), 2.0)
 		return
 	if partner.is_down():
-		Game.say(hero_name(), ["Luka! Hold on, I'm coming!", "Luka! Where are you?"].pick_random(), 2.0)
+		Game.say("Dad", ["Luka! Hold on, I'm coming!", "Luka! Where are you?"].pick_random(), 2.0)
 	else:
-		Game.say(hero_name(), ["Luka, to me!", "Luka, come here!", "Luka! Stay close to me."].pick_random(), 1.8)
+		Game.say("Dad", ["Luka, to me!", "Luka, come here!", "Luka! Stay close to me."].pick_random(), 1.8)
 		if partner.bot and partner.bot_brain:
 			partner.bot_brain.called()
 

@@ -25,7 +25,7 @@ func _ready() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cc)
 	var p := UIKit.panel()
-	p.custom_minimum_size = Vector2(720, 0)
+	p.custom_minimum_size = Vector2(760, 0)
 	cc.add_child(p)
 	var v := UIKit.vbox(12)
 	p.add_child(v)
@@ -47,6 +47,7 @@ func _ready() -> void:
 func _fill() -> void:
 	coins_label.text = tr("◉  %d coins") % Game.coins
 	for c in list.get_children():
+		list.remove_child(c)
 		c.queue_free()
 	for it in ITEMS:
 		var key: String = it[0]
@@ -55,7 +56,7 @@ func _fill() -> void:
 		var h := UIKit.hbox(16)
 		var info := UIKit.vbox(2)
 		info.custom_minimum_size = Vector2(430, 0)
-		info.add_child(UIKit.label("%s   %s" % [it[1], "■".repeat(lv) + "□".repeat(Game.MAX_UPGRADE - lv)], 17, UIKit.TEXT, true))
+		info.add_child(UIKit.label("%s   %s" % [tr(it[1]), "■".repeat(lv) + "□".repeat(Game.max_upgrade() - lv)], 17, UIKit.TEXT, true))
 		info.add_child(UIKit.label(it[2], 14, UIKit.MUTED))
 		h.add_child(info)
 		var txt := tr("Maxed") if cost < 0 else tr("Buy  ◉ %d") % cost
@@ -67,6 +68,33 @@ func _fill() -> void:
 				_fill()
 				await get_tree().process_frame
 				(list.get_child(idx) as HBoxContainer).get_child(1).grab_focus()
+			else:
+				Audio.sfx("ui_error", -4), 18)
+		b.disabled = cost < 0 or Game.coins < cost
+		b.focus_mode = Control.FOCUS_ALL
+		h.add_child(b)
+		list.add_child(h)
+	# abilities: bought once, they change how you fight
+	list.add_child(UIKit.spacer(4))
+	list.add_child(UIKit.label("ABILITIES", 15, UIKit.AMBER, true))
+	for sk in Game.SKILLS:
+		var id: String = sk[0]
+		var cost := Game.skill_cost(id)
+		var h := UIKit.hbox(16)
+		var info := UIKit.vbox(2)
+		info.custom_minimum_size = Vector2(470, 0)
+		info.add_child(UIKit.label(tr(sk[1]), 17, UIKit.TEXT if cost >= 0 else UIKit.AMBER_L, true))
+		info.add_child(UIKit.para(sk[2], 14, UIKit.MUTED, 470))
+		h.add_child(info)
+		var txt := tr("Owned") if cost < 0 else tr("Buy  ◉ %d") % cost
+		var b := UIKit.button(txt, func():
+			if Game.buy_skill(id):
+				Audio.sfx("upgrade", 0)
+				var idx := list.get_children().find(h)
+				_fill()
+				await get_tree().process_frame
+				if idx >= 0 and idx < list.get_child_count():
+					(list.get_child(idx) as HBoxContainer).get_child(1).grab_focus()
 			else:
 				Audio.sfx("ui_error", -4), 18)
 		b.disabled = cost < 0 or Game.coins < cost

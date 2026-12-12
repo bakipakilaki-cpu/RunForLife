@@ -1,6 +1,6 @@
 class_name Monster
 extends CharacterBody3D
-## Common monster: ghoul, digger, crawler, drip and shade.
+## Common monster: ghoul, digger, crawler, drip, shade and spitter.
 
 signal died(m: Monster)
 
@@ -15,6 +15,10 @@ const TYPES := {
 		"attacks": [["claw", 7.0, 1.5, 0.9]], "coins": [1, 3], "voice": "drip", "crawl": true},
 	"shade": {"model": "shade", "kind": "floater", "h": 1.75, "hp": 46.0, "walk": 1.6, "run": 3.2, "radius": 0.45,
 		"attacks": [["claw", 11.0, 2.1, 1.6]], "coins": [3, 6], "voice": "shade", "light_only": true, "float": 0.35},
+	# keeps its distance and spits acid: [damage, range, cooldown]
+	"spitter": {"model": "drip", "kind": "crawler", "h": 1.4, "scale": 1.22, "hp": 34.0, "walk": 1.8, "run": 4.2, "radius": 0.42,
+		"attacks": [["claw", 8.0, 1.6, 1.2]], "spit": [11.0, 16.0, 3.0], "coins": [3, 6], "voice": "drip", "crawl": true,
+		"tint": Color(0.45, 0.85, 0.25), "twitch": 0.6},
 }
 
 var type := "ghoul"
@@ -43,6 +47,11 @@ var display_name := ""
 var guard_t := 0.0             # raised guard: light blows bounce off
 var _hits_in_row := 0
 var _hits_t := 0.0
+var burn_t := 0.0              # on fire (Luka's burning stones)
+var burn_dps := 0.0
+var burn_from: Node3D = null
+var _burn_acc := 0.0
+var _fire_light: OmniLight3D
 
 func setup(p_type: String, p_world: Node, p_cfg := {}) -> void:
 	type = p_type
@@ -75,10 +84,30 @@ func setup(p_type: String, p_world: Node, p_cfg := {}) -> void:
 		eye_light.omni_range = 4.0
 		eye_light.position = Vector3(0, h * 0.92, -0.2)
 		add_child(eye_light)
-	max_hp = cfg.hp * Game.ENEMY_HEALTH[Game.difficulty]
+	if cfg.has("tint"):
+		_tint(cfg.tint)
+	max_hp = cfg.hp * Game.enemy_health()
 	hp = max_hp
 	floor_snap_length = 0.6
 	add_to_group("enemies")
+
+func _tint(c: Color) -> void:
+	## a sickly glow over the body, and a light from the acid in its throat
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(c, 0.38)
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 0.25
+	m.roughness = 0.35
+	for mi in rig.model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_overlay = m
+	eye_light = OmniLight3D.new()
+	eye_light.light_color = c
+	eye_light.light_energy = 0.7
+	eye_light.omni_range = 3.0
+	eye_light.position = Vector3(0, cfg.h * 0.45, -0.3)
+	add_child(eye_light)
 
 func alive() -> bool:
 	return state != "dead"
@@ -115,6 +144,8 @@ func _physics_process(delta: float) -> void:
 		rig.tick(delta, {"speed": 0.0, "crawl": false})
 		return
 	think(delta)
+	if burn_t > 0.0:
+		_burn_tick(delta)
 	var hs := Vector2(velocity.x, velocity.z).length()
 	rig.tick(delta, {"speed": hs, "run": clampf((hs - 2.5) / 3.0, 0.0, 1.0), "crawl": cfg.get("crawl", false),
 		"stride": 1.1 if cfg.get("crawl", false) else 1.4, "air": false})
@@ -211,6 +242,9 @@ func _chase(delta: float) -> void:
 		return
 	var to := target.global_position - global_position
 	var dist := Vector2(to.x, to.z).length()
+	if cfg.has("spit"):
+		_keep_distance(delta, to, dist)
+		return
 	# burrowing ghouls dive under and pop up behind you
 	if cfg.get("burrow", false) and dist > 6.0 and state_t > 1.0 and randf() < 0.02:
 		_burrow()
@@ -238,17 +272,60 @@ func _chase(delta: float) -> void:
 				_start_attack(a)
 				break
 
+func _keep_distance(delta: float, to: Vector3, dist: float) -> void:
+	## the spitter: stays 6 to 11 m away, circles a little, and spits when it can see you
+	world.hint_once("spitter", "Spitters keep their distance and spit acid. Dodge or block it, or tell Luka to shoot them.")
+	var flat := Vector3(to.x, 0, to.z).normalized()
+	var want := Vector3.ZERO
+	var spd: float = cfg.walk * 1.6
+	if dist > 11.0:
+		want = world.path_waypoint(global_position, target.global_position) - global_position
+		want.y = 0
+		want = want.normalized()
+		spd = cfg.run
+	elif dist < 6.0:
+		want = -flat
+	want += flat.cross(Vector3.UP) * sin(state_t * 0.6 + get_instance_id() % 7) * 0.6
+	var v := want.normalized() * spd if want.length() > 0.05 else Vector3.ZERO
+	velocity.x = lerpf(velocity.x, v.x, 1.0 - exp(-5.0 * delta))
+	velocity.z = lerpf(velocity.z, v.z, 1.0 - exp(-5.0 * delta))
+	_face(to, delta, 8.0)
+	if attack_cd > 0.0:
+		return
+	if dist <= cfg.attacks[0][2] + radius:
+		_start_attack(cfg.attacks[0])
+	elif dist < cfg.spit[1] and _can_see(target):
+		_start_attack(["spit", cfg.spit[0], cfg.spit[1], cfg.spit[2]])
+
+func _can_see(h: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * cfg.h * 0.6, h.global_position + Vector3.UP * 1.0, 1)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
 func _start_attack(a: Array) -> void:
 	cur_attack = a
 	state = "attack"
 	state_t = 0.0
 	hit_done = false
-	rig.play(a[0])
+	rig.play("scream" if a[0] == "spit" else a[0], 1.5 if a[0] == "spit" else 1.0)
 	attack_cd = (a[3] + randf_range(0.2, 1.0)) * Game.ENEMY_AGGRO[Game.difficulty]
 	Audio.sfx3d(cfg.voice + "_attack", global_position + Vector3.UP, -2)
 
 func _attack_tick(delta: float) -> void:
 	var fwd := -global_transform.basis.z
+	if cur_attack[0] == "spit":
+		velocity.x = move_toward(velocity.x, 0, 12 * delta)
+		velocity.z = move_toward(velocity.z, 0, 12 * delta)
+		if is_instance_valid(target):
+			_face(target.global_position - global_position, delta, 8.0)
+		if rig.progress() >= 0.42 and not hit_done:
+			hit_done = true
+			if is_instance_valid(target) and not target.is_down():
+				var mouth: Vector3 = global_position + Vector3.UP * float(cfg.h) * 0.55 + fwd * 0.5
+				world.spawn_glob(mouth, target, self, cur_attack[1])
+		if rig.act_done:
+			state = "chase"
+			state_t = 0.0
+		return
 	if cur_attack[0] == "leap":
 		var pr := rig.progress()
 		if pr > 0.25 and pr < 0.7:
@@ -358,7 +435,51 @@ func take_hit(dmg: float, from: Node3D, hit_pos: Vector3, heavy: bool, light: bo
 		state = "chase"
 		target = from if from is Hero else target
 
+# ------------------------------------------------------------------ fire (Luka's burning stones)
+func ignite(from: Node3D, dps: float) -> void:
+	if state == "dead":
+		return
+	if burn_t <= 0.0:
+		Audio.sfx3d("ignite", global_position + Vector3.UP, -8, 1.3)
+	burn_t = 3.0
+	burn_dps = maxf(burn_dps, dps)
+	burn_from = from
+	if _fire_light == null:
+		_fire_light = OmniLight3D.new()
+		_fire_light.light_color = Color(1.0, 0.55, 0.2)
+		_fire_light.light_energy = 1.4
+		_fire_light.omni_range = 3.5
+		_fire_light.position = Vector3(0, cfg.h * 0.5, 0)
+		add_child(_fire_light)
+
+func _burn_tick(delta: float) -> void:
+	burn_t -= delta
+	_burn_acc += delta
+	if _fire_light:
+		_fire_light.light_energy = 1.2 + randf() * 0.5
+	if _burn_acc >= 0.5:
+		_burn_acc = 0.0
+		world._burst(global_position + Vector3.UP * cfg.h * 0.5, Color(1.0, 0.5, 0.15), 6, 1.6, 0.05, -1.5, 0.6, true)
+		_burn_damage(burn_dps * 0.5)
+	if burn_t <= 0.0:
+		_put_out()
+
+func _burn_damage(dmg: float) -> void:
+	if state in ["dead", "burrowed"]:
+		return
+	hp -= dmg
+	if hp <= 0.0:
+		_die(burn_from if is_instance_valid(burn_from) else null)
+
+func _put_out() -> void:
+	burn_t = 0.0
+	burn_dps = 0.0
+	if _fire_light:
+		_fire_light.queue_free()
+		_fire_light = null
+
 func _die(_from: Node3D) -> void:
+	_put_out()
 	state = "dead"
 	state_t = 0.0
 	collision_layer = 0

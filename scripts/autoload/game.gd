@@ -27,8 +27,39 @@ const ENEMY_AGGRO := [1.25, 0.85, 0.6]     # attack cooldown factor
 const GUARD_AFTER := [4, 3, 2]             # light hits in a row before a monster raises its guard
 const HERBS_MAX := [4, 3, 2]
 const COIN_GAIN := [1.25, 1.0, 0.85]
-const UPGRADE_COST := [60, 120, 200, 320, 480]
-const MAX_UPGRADE := 5
+const UPGRADE_COST := [60, 120, 200, 320, 480, 650, 850]
+const MAX_UPGRADE := 5                     # New Game+ opens two more levels
+const NG_HEALTH := 0.35                    # New Game+: monsters get this much more health per round
+const NG_DAMAGE := 0.25                    # ... and hit this much harder
+## Abilities bought once at a shrine: [id, title, description, cost]
+const SKILLS := [
+	["fire_stones", "LUKA'S BURNING STONES", "Luka's stones set monsters on fire. Fire is light: it burns the shades too.", 250],
+	["slam", "FATHER'S GROUND SLAM", "Hold the heavy attack to charge it, let go to shake the ground and throw back every monster around you.", 300],
+	["pouch", "HERB POUCH", "Carry one more bunch of healing herbs.", 150],
+]
+## Pages left behind in the caves: they tell what happened here. "at" = [mark, offset, side (-1 left wall .. 1 right wall)]
+const NOTES := [
+	{"title": "Shift log, the Black Mine", "at": ["hall1", -2, 0.85],
+		"text": "\"Day 41. We broke into a hollow that is on no map. The air in it is warm and the rock hums like a beehive. The foreman says we keep digging. Double pay.\""},
+	{"title": "A miner's last page", "at": ["hall2", 0, 0.42],
+		"text": "\"We lit the three lamps the way the old foreman taught us. First the one by the cart, then the one by the bones, last the one by the water. The gate rose. Then the singing started.\""},
+	{"title": "The foreman's order", "at": ["shrine1", 4, -0.9],
+		"text": "\"No man leaves the shaft before the quota is met. Whoever hears singing in the deep tunnel reports to me and to no one else. Whoever runs, I will find.\""},
+	{"title": "A letter, never sent", "at": ["weep1", -3, 0.85],
+		"text": "\"My love, they say the shaft fell in on you. But every night I hear you calling from under the floor of our house. I am coming down to bring you home. Wait for me.\""},
+	{"title": "Three stones", "at": ["gate4", -4, -0.85],
+		"text": "\"The three stones wake only together. Two a man can reach. The third sits too high on the wall. The water boy could hit it with a pebble from his sling, so we sent the water boy.\""},
+	{"title": "Rescue party, last entry", "at": ["shrine2", 4, -0.9],
+		"text": "\"Twelve of us came down for the lost crew. Four are left. A woman walks ahead of us, crying, and each time we follow her one more of us is gone. Do not follow the crying.\""},
+	{"title": "A child's drawing", "at": ["bone1", -2, 0.85],
+		"text": "A drawing in charcoal: a man, a boy and a big sun over a mountain. Under it, in a child's hand: \"Dad says we will see the sun again.\""},
+	{"title": "The carver's confession", "at": ["statues", -7, 0.85],
+		"text": "\"He made us carve them. Every face turned to the gate, so he would always know when someone tries to leave. I carved my own face last. It is the one that does not look away.\""},
+	{"title": "The first man's journal", "at": ["veil1", -2, 0.85],
+		"text": "\"Year three? Four? I have forgotten my wife's face. I only remember that I had a son. If the portal opens again and brings a boy, I will keep him. I will not be alone in here anymore.\""},
+	{"title": "The last page", "at": ["shrine4", 3, -0.9],
+		"text": "\"The Veil is held together by the one who keeps the gate. If he falls, everything falls. Then run toward the cold air, and do not stop for anything.\""},
+]
 const HINT_INTERVAL := 3600.0
 const AREAS := ["The Black Mine", "The Weeping Caves", "The Bone Hollow", "The Veil Gate", "The Way Out"]
 
@@ -75,6 +106,9 @@ var watch_story := true
 var coins := 0
 var herbs := 3
 var upgrades := {"dad_str": 0, "dad_hp": 0, "son_str": 0, "son_hp": 0}
+var skills := []               # abilities bought at the shrines (see SKILLS)
+var ng := 0                   # New Game+ round: 0 = first time through
+var stats := {}               # this run: kills, falls, parries, coins
 var checkpoint := "start"
 var area := 0
 var playtime := 0.0
@@ -154,7 +188,33 @@ func new_run(p_weapon: String, p_difficulty: int, p_coop: bool, p_tutorial: bool
 	solved = {}
 	stories_seen = ["intro"]
 	notes_found = []
+	skills = []
+	ng = 0
+	stats = new_stats()
 	slot = p_slot
+
+static func new_stats() -> Dictionary:
+	return {"kills": 0, "falls": 0, "parries": 0, "coins": 0}
+
+func count(stat: String, n := 1) -> void:
+	stats[stat] = int(stats.get(stat, 0)) + n
+
+func finished() -> bool:
+	return solved.get("finished", false)
+
+func start_new_game_plus() -> void:
+	## After the ending: walk in again. Upgrades, abilities, coins, notes and stories stay; the monsters get stronger.
+	ng += 1
+	herbs = herbs_max()
+	checkpoint = "start"
+	area = 0
+	playtime = 0.0
+	hint_time = 0.0
+	solved = {}
+	stats = new_stats()
+	tutorial = false
+	watch_story = false
+	save_game()
 
 func hero_info() -> Dictionary:
 	return WEAPONS[weapon]
@@ -165,12 +225,46 @@ static func weapon_of(d: Dictionary) -> String:
 	return w if WEAPONS.has(w) else "mace"
 
 func add_coins(n: int) -> void:
-	coins += int(round(n * COIN_GAIN[difficulty]))
+	var got := int(round(n * COIN_GAIN[difficulty]))
+	coins += got
+	count("coins", got)
 	coins_changed.emit(coins)
+
+func max_upgrade() -> int:
+	return MAX_UPGRADE + (2 if ng > 0 else 0)
 
 func upgrade_cost(key: String) -> int:
 	var lv: int = upgrades.get(key, 0)
-	return UPGRADE_COST[lv] if lv < MAX_UPGRADE else -1
+	return UPGRADE_COST[lv] if lv < max_upgrade() else -1
+
+func has_skill(id: String) -> bool:
+	return skills.has(id)
+
+func skill_cost(id: String) -> int:
+	for sk in SKILLS:
+		if sk[0] == id:
+			return -1 if has_skill(id) else int(sk[3])
+	return -1
+
+func buy_skill(id: String) -> bool:
+	var cost := skill_cost(id)
+	if cost < 0 or coins < cost:
+		return false
+	coins -= cost
+	skills.append(id)
+	if id == "pouch":
+		herbs = herbs_max()
+	coins_changed.emit(coins)
+	return true
+
+func herbs_max() -> int:
+	return HERBS_MAX[difficulty] + (1 if has_skill("pouch") else 0)
+
+func enemy_health() -> float:
+	return ENEMY_HEALTH[difficulty] * (1.0 + NG_HEALTH * ng)
+
+func enemy_damage() -> float:
+	return ENEMY_DAMAGE[difficulty] * (1.0 + NG_DAMAGE * ng)
 
 func buy_upgrade(key: String) -> bool:
 	var cost := upgrade_cost(key)
@@ -240,6 +334,7 @@ func save_game(s: int = -1) -> void:
 		"version": 2, "weapon": weapon, "difficulty": difficulty, "coop": coop, "tutorial": false,
 		"coins": coins, "herbs": herbs, "upgrades": upgrades, "checkpoint": checkpoint, "area": area, "playtime": playtime,
 		"hint_time": hint_time, "solved": solved, "stories_seen": stories_seen, "notes_found": notes_found,
+		"skills": skills, "ng": ng, "stats": stats,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
 	}
 	var f := FileAccess.open(save_path(s), FileAccess.WRITE)
@@ -277,6 +372,12 @@ func load_game(s: int) -> bool:
 	solved = d.get("solved", {})
 	stories_seen = d.get("stories_seen", ["intro"])
 	notes_found = d.get("notes_found", [])
+	skills = d.get("skills", [])
+	ng = int(d.get("ng", 0))
+	stats = new_stats()
+	var st: Dictionary = d.get("stats", {})
+	for k in st:
+		stats[k] = int(st[k])
 	return true
 
 func delete_slot(s: int) -> void:
@@ -298,8 +399,22 @@ func slot_summary(s: int) -> String:
 	if d.is_empty():
 		return "Empty"
 	var mins := int(float(d.get("playtime", 0.0)) / 60.0)
-	return "%s · %s · %s · %d min" % ["Stefan (" + tr(WEAPONS[weapon_of(d)].label) + ")", tr(AREAS[clampi(int(d.get("area", 0)), 0, AREAS.size() - 1)]),
+	var where := tr("Finished") if (d.get("solved", {}) as Dictionary).get("finished", false) else tr(AREAS[clampi(int(d.get("area", 0)), 0, AREAS.size() - 1)])
+	var ngp := ("NG+%d · " % int(d.get("ng", 0))) if int(d.get("ng", 0)) > 0 else ""
+	return "%s%s · %s · %s · %d min" % [ngp, "Stefan (" + tr(WEAPONS[weapon_of(d)].label) + ")", where,
 		tr(DIFFICULTY_NAMES[clampi(int(d.get("difficulty", 1)), 0, 2)]), mins]
+
+func slot_finished(s: int) -> bool:
+	return (read_slot(s).get("solved", {}) as Dictionary).get("finished", false)
+
+func notes_found_anywhere() -> Array:
+	## notes found in this run or in any save slot
+	var all := notes_found.duplicate()
+	for s in range(1, 4):
+		for t in read_slot(s).get("notes_found", []):
+			if not all.has(t):
+				all.append(t)
+	return all
 
 # ------------------------------------------------------------------ settings
 func load_settings() -> void:
