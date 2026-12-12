@@ -17,7 +17,7 @@ var _cam_pos := Vector3(-0.85, 1.55, 5.7)
 var _screen := "main"
 var _first: Control = null
 
-var choice := {"hero": "vuk", "difficulty": 1, "coop": false, "tutorial": true, "story": true, "slot": 1}
+var choice := {"weapon": "mace", "difficulty": 1, "coop": false, "tutorial": true, "story": true, "slot": 1}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -101,9 +101,9 @@ func _build_stage() -> void:
 	Props.model(stage, "wooden_crate_01", Vector3(2.8, 0, -1.5), 0.4, 1.0)
 	Props.model(stage, "barrel_03", Vector3(3.4, 0, -0.6), 0.0, 1.0)
 	Props.bones_pile(stage, Vector3(-3.5, 0, 1.5), 4)
-	var spots := {"vuk": [Vector3(-1.3, 0, 0.2), 0.45], "luka": [Vector3(0.0, 0, -0.75), 0.0], "stefan": [Vector3(1.6, 0, 0.4), -0.5]}
-	var weapons := {"vuk": "mace", "stefan": "sword", "luka": "sling"}
-	var heights := {"vuk": 1.88, "stefan": 1.86, "luka": 1.42}
+	var spots := {"stefan": [Vector3(-1.3, 0, 0.2), 0.45], "luka": [Vector3(0.0, 0, -0.75), 0.0]}
+	var weapons := {"stefan": choice.weapon, "luka": "sling"}
+	var heights := {"stefan": 1.86, "luka": 1.42}
 	for id in spots:
 		var r := Rig.new()
 		stage.add_child(r)
@@ -230,17 +230,18 @@ func _cycle(label: String, values: Array, names: Array, key: String, on_change: 
 
 func show_new_game() -> void:
 	_clear()
-	_focus_hero = choice.hero
+	_focus_hero = "stefan"
 	var v := _left_column(560)
 	v.add_child(UIKit.label("NEW GAME", 40, UIKit.TEXT, true))
 	v.add_child(UIKit.rule())
 	v.add_child(UIKit.spacer(6))
 	var desc := UIKit.para("", 16, UIKit.MUTED, 540)
 	var upd_hero := func():
-		_focus_hero = choice.hero
-		var h: Dictionary = Game.HEROES[choice.hero]
-		desc.text = h.desc
-	var hb := _cycle("FATHER", ["vuk", "stefan"], ["Vuk — Mace", "Stefan — Sword of Light"], "hero", upd_hero)
+		_focus_hero = "stefan"
+		desc.text = tr(Game.WEAPONS[choice.weapon].desc)
+		if rigs.has("stefan"):
+			rigs.stefan.change_weapon(choice.weapon)
+	var hb := _cycle("WEAPON", ["mace", "sword"], ["Mace", "Sword of Light"], "weapon", upd_hero)
 	v.add_child(hb)
 	v.add_child(desc)
 	upd_hero.call()
@@ -285,7 +286,7 @@ func _begin() -> void:
 	if choice.coop and Inputs.pads().size() < 1:
 		Audio.sfx("ui_error", -4)
 		return
-	Game.new_run(choice.hero, choice.difficulty, choice.coop, choice.tutorial, choice.story, choice.slot)
+	Game.new_run(choice.weapon, choice.difficulty, choice.coop, choice.tutorial, choice.story, choice.slot)
 	Game.save_game()
 	start_requested.emit()
 

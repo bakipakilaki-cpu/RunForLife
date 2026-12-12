@@ -1540,7 +1540,7 @@ def ship(name, arm, objs, height, E=None):
 
 
 # ----------------------------------------------------------------- heroes
-def dress_common(body, arm, J, H, M, shirt_mat, pants_mat, boots_mat, sleeve_t, shirt_thick=0.007, pants_thick=0.009, seed=0):
+def dress_common(body, arm, J, H, M, shirt_mat, pants_mat, boots_mat, sleeve_t, shirt_thick=0.007, pants_thick=0.009, seed=0, shirt_smooth=8):
     R = Regions(body, arm)
     z = R.co[:, 2]
     belt_z = 0.585 * H
@@ -1549,7 +1549,7 @@ def dress_common(body, arm, J, H, M, shirt_mat, pants_mat, boots_mat, sleeve_t, 
     pants = (R.on("hips") & (z < belt_z + 0.03)) | R.both("thigh") | R.both("shin", t1=0.82)
     boots = R.both("shin", t0=0.50) | (R.both("foot", t1=0.25) & (z > J["ankle_L"].z - 0.01))
     pieces = []
-    pieces.append(region_copy(body, body.name + "_shirt", shirt, shirt_thick, shirt_mat, noise_amp=0.004, noise_freq=9, seed=seed + 1, smooth_iters=8))
+    pieces.append(region_copy(body, body.name + "_shirt", shirt, shirt_thick, shirt_mat, noise_amp=0.004, noise_freq=9, seed=seed + 1, smooth_iters=shirt_smooth))
     pieces.append(region_copy(body, body.name + "_pants", pants, pants_thick, pants_mat, noise_amp=0.004, noise_freq=8, seed=seed + 2, smooth_iters=10))
 
     bt = region_copy(body, body.name + "_boots", boots, 0.011, boots_mat, noise_amp=0.002, noise_freq=25, seed=seed + 3, smooth_iters=12)
@@ -1565,8 +1565,8 @@ def dress_common(body, arm, J, H, M, shirt_mat, pants_mat, boots_mat, sleeve_t, 
     return pieces, hidden, belt_z, R
 
 
-def belt_for(name, body, z, mat, buckle_mat=None, extra=0.012, height=0.045):
-    yc, rx, ry, _ = torso_ellipse(verts_np(body), z)
+def belt_for(name, body, z, mat, buckle_mat=None, extra=0.012, height=0.045, co=None):
+    yc, rx, ry, _ = torso_ellipse(verts_np(body) if co is None else co, z)
     objs = [ring(name, Vector((0, yc, z)), rx + extra, ry + extra, 0.008, mat, height=height)]
     if buckle_mat:
         objs.append(box(name + "_buckle", Vector((0, yc - ry - extra - 0.008, z)), (0.055, 0.012, 0.045), buckle_mat))
@@ -1688,25 +1688,39 @@ def build_luka():
     pose_scale(arm, "head", 1.22, 1.22, 1.22)
     pose_scale(arm, "neck", 0.92, 0.85, 0.92)
     bake_rest(arm, [body] + eyes)
-    reshape(body, arm, lambda nm, t, co: np.where(np.isin(nm, ["head"]), 1.0, np.where(starts(nm, ("fing",)) | starts(nm, ("hand",)), 0.92, 0.84)))
+    reshape(body, arm, lambda nm, t, co: np.where(np.isin(nm, ["head"]), 1.0, np.where(starts(nm, ("fing",)) | starts(nm, ("hand",)), 0.92,
+        np.where(np.isin(nm, ["spine", "chest", "hips"]), 0.8, 0.84))))
     H = 1.42
     co = verts_np(body)
     s = H / (co[:, 2].max() - co[:, 2].min())
     scale_rig(arm, [body] + eyes, s)
     J = {k: v * s for k, v in J.items()}
     E = eye_center(eyes)
+    # a boy has no adult muscle definition: smooth the chest, belly, back and shoulders
+    R0 = Regions(body, arm)
+    w = R0.on("spine", "chest", "hips", "clavicle_L", "clavicle_R").astype(float)
+    for b_ in ("upperarm_L", "upperarm_R"):
+        m = R0.bone == b_
+        w[m] = np.clip(1.0 - R0.t[m] / 0.45, 0.0, 1.0)
+    m = R0.bone == "neck"
+    w[m] = np.clip(1.0 - R0.t[m] / 0.6, 0.0, 1.0) * 0.6
+    co = verts_np(body)
+    sm = laplace(co, mesh_edges(body), 30)
+    set_verts(body, co + (sm - co) * (w * 0.9)[:, None])
     tunic = material("tunic", "#5a4632", 0.9)
     scarf_m = material("scarf", "#6e2f25", 0.9)
     pants_m = material("pants_brown", "#3a332c", 0.85)
     boots = material("leather_dark", "#2a1f18", 0.55)
     leather = material("leather", "#4a3626", 0.6)
-    pieces, hidden, belt_z, R = dress_common(body, arm, J, H, M, tunic, pants_m, boots, sleeve_t=0.6, shirt_thick=0.006, pants_thick=0.007, seed=30)
-    yc, rx, ry, yback = torso_ellipse(R.co, belt_z)
-    sk = skirt("luka_tunictail", Vector((0, yc, belt_z + 0.01)), rx + 0.010, ry + 0.010, J["hip_L"].z - 0.09, rx + 0.025, ry + 0.022, tunic, seed=4, rings=5)
+    pieces, hidden, belt_z, R = dress_common(body, arm, J, H, M, tunic, pants_m, boots, sleeve_t=0.6, shirt_thick=0.009, pants_thick=0.006, seed=30, shirt_smooth=60)
+    # a child's hands hang at belt height: measure the waist on the torso only, not around the arms
+    tor = R.co[R.on("spine", "chest", "hips", "neck", "clavicle_L", "clavicle_R")]
+    yc, rx, ry, yback = torso_ellipse(tor, belt_z)
+    sk = skirt("luka_tunictail", Vector((0, yc, belt_z + 0.01)), rx + 0.008, ry + 0.008, J["hip_L"].z - 0.07, rx + 0.016, ry + 0.014, tunic, seed=4, rings=5)
     transfer_weights(sk, body, arm, blend=("hips", lambda c: np.full(len(c), 0.55)))
     pieces.append(sk)
     nz = J["neck"].z + 0.01
-    yc2, rx2, ry2, _ = torso_ellipse(R.co, nz, band=0.008)
+    yc2, rx2, ry2, _ = torso_ellipse(tor, nz, band=0.008)
     sc_ring = ring("luka_scarf", Vector((0, yc2, nz - 0.01)), rx2 + 0.006, ry2 + 0.008, 0.012, scarf_m, height=0.035)
     displace(sc_ring, 0.003, 30, seed=12)
     transfer_weights(sc_ring, body, arm, force="neck")
@@ -1714,7 +1728,7 @@ def build_luka():
     tail = cape("luka_scarftail", yc2 + ry2 + 0.02, nz - 0.02, nz - 0.26, 0.07, scarf_m, seed=5, back_y_bot=yc2 + ry2 + 0.09, cols=4, rows=6)
     transfer_weights(tail, body, arm, force="chest")
     pieces.append(tail)
-    for o in belt_for("luka_belt", body, belt_z, leather):
+    for o in belt_for("luka_belt", body, belt_z, leather, co=tor, extra=0.008):
         transfer_weights(o, body, arm, force="hips")
         pieces.append(o)
     pouch = box("luka_pouch", Vector((-0.09, yc - 0.06, belt_z - 0.06)), (0.05, 0.03, 0.06), leather)
@@ -1723,7 +1737,7 @@ def build_luka():
     hm = hair_mask(E, front=0.05, back=-0.07, fuzz=0.008, seed=7)
     pieces.append(add_hair(body, "luka_hair", lambda c: np.clip(hm(c) * 1.6 - 0.6, 0, 1), 0.006, 0.006, M["hair"], freq=40, seed=7))
     crown = Vector((0, E.y + 0.04, verts_np(body)[:, 2].max() - 0.012))
-    pieces.append(surface_strands(body, arm, "luka_hairstrands", hm, 10000, 0.05, 0.008, M["hair"], flow_scalp(crown), lift=0.25, seed=17, droop=0.45, curl=0.35))
+    pieces.append(surface_strands(body, arm, "luka_hairstrands", hm, 10000, 0.038, 0.007, M["hair"], flow_scalp(crown), lift=0.1, seed=17, droop=0.65, curl=0.3))
     pieces.append(surface_strands(body, arm, "luka_brows", brow_mask(E), 300, 0.008, 0.0035, M["hair"], flow_brow, lift=0.1, seed=18, droop=0.0))
     shade_skin(body, [(hair_mask(E, front=0.046, back=-0.075, fuzz=0.012, seed=7), 0.7), (brow_mask(E), 0.5)])
     cull(body, hidden)
@@ -2345,7 +2359,7 @@ def build_bones():
 
 
 BUILDERS = {
-    "vuk": build_vuk, "stefan": build_stefan, "luka": build_luka, "ghoul": build_ghoul, "crawler": build_crawler,
+    "stefan": build_stefan, "luka": build_luka, "ghoul": build_ghoul, "crawler": build_crawler,
     "shade": build_shade, "warden": build_warden, "foreman": build_foreman, "weeper": build_weeper, "drip": build_drip,
     "mace": build_mace, "sword": build_sword, "sling": build_sling, "pickaxe": build_pickaxe, "bones": build_bones,
 }

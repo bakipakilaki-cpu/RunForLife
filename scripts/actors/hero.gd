@@ -1,6 +1,6 @@
 class_name Hero
 extends CharacterBody3D
-## The father (Vuk or Stefan) or the son Luka. Controlled by a player, or (Luka only) by the bot brain.
+## The father Stefan (with the mace or the sword) or the son Luka. Controlled by a player, or (Luka only) by the bot brain.
 
 signal health_changed(hp: float, max_hp: float)
 signal downed(who: Hero)
@@ -14,7 +14,7 @@ var cam: FollowCam
 var rig: Rig
 var world: Node                 # the level (has helpers: enemies(), partner etc.)
 var partner: Hero
-var char_id := "vuk"
+var char_id := "stefan"
 var weapon := "mace"
 
 var max_hp := 100.0
@@ -59,7 +59,7 @@ func setup(p_char: String, p_is_son: bool, p_player: int, p_world: Node) -> void
 	is_son = p_is_son
 	player = p_player
 	world = p_world
-	weapon = "sling" if is_son else Game.HEROES[char_id].weapon
+	weapon = "sling" if is_son else Game.weapon
 	collision_layer = 2
 	collision_mask = 1 | 4
 	var col := CollisionShape3D.new()
@@ -111,7 +111,7 @@ func set_bot(on: bool) -> void:
 		bot_brain = null
 
 func hero_name() -> String:
-	return "Luka" if is_son else Game.HEROES[char_id].name
+	return "Luka" if is_son else Game.hero_info().name
 
 func is_down() -> bool:
 	return state == "down" or state == "dead"
@@ -208,7 +208,7 @@ func _exhaust() -> void:
 func _speed_for(dir_len: float) -> float:
 	var base := 4.3 if not is_son else 4.5
 	if not is_son:
-		base *= Game.HEROES[char_id].speed
+		base *= Game.hero_info().speed
 		if winded > 0.0:
 			base *= 0.7
 	if (in_pressed("sprint") or _bot_in.get("sprint", false)) and (is_son or stamina > 1.0):
@@ -354,7 +354,7 @@ func _start_attack(heavy: bool) -> void:
 	state_t = 0.0
 	hit_ids.clear()
 	queued_attack = ""
-	var spd: float = Game.HEROES[char_id].combo_speed
+	var spd: float = Game.hero_info().combo_speed
 	rig.play(n, spd)
 	_soft_aim()
 	Audio.sfx3d("swing_heavy" if (heavy or weapon == "mace") else "swing", global_position + Vector3.UP, -4)
@@ -431,7 +431,7 @@ func base_damage(heavy: bool) -> float:
 		return 9.0 * Game.son_damage_mult()
 	# the mace: slow, heavy, crushing. The sword: steady, precise, best on the ground.
 	var d := (50.0 if heavy else 26.0) if weapon == "mace" else (27.0 if heavy else 14.0)
-	return d * Game.dad_damage_mult() * Game.HEROES[char_id].ground_mult
+	return d * Game.dad_damage_mult() * Game.hero_info().ground_mult
 
 func _deal_hits(heavy: bool, plunge: bool, fall: float) -> void:
 	var reach := 2.5 if weapon == "mace" else 2.1
@@ -452,7 +452,7 @@ func _deal_hits(heavy: bool, plunge: bool, fall: float) -> void:
 		hit_ids[e.get_instance_id()] = true
 		var dmg := base_damage(heavy)
 		if plunge:
-			var info: Dictionary = Game.HEROES[char_id]
+			var info: Dictionary = Game.hero_info()
 			dmg = base_damage(true) * info.plunge_mult * (1.0 + minf(fall, 10.0) * 0.18) / info.ground_mult
 		var light := weapon == "sword"
 		e.take_hit(dmg, self, global_position, heavy or plunge, light)
@@ -535,7 +535,7 @@ func take_damage(amount: float, from: Node3D, knock := 0.0) -> void:
 		return
 	amount *= Game.ENEMY_DAMAGE[Game.difficulty]
 	if not is_son:
-		amount /= Game.HEROES[char_id].defense
+		amount /= Game.hero_info().defense
 	if blocking() and from:
 		var to := (from.global_position - global_position)
 		if (-global_transform.basis.z).angle_to(Vector3(to.x, 0, to.z).normalized()) < deg_to_rad(80):

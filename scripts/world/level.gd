@@ -824,7 +824,7 @@ func _build_triggers() -> void:
 		_trigger("cliff1", -4, "t_climb", func():
 			toast.emit("Climb the roots: " + Inputs.label(0, "jump") + " at the wall, then push up", 6.0))
 		_trigger("drop1", -3, "t_plunge", func():
-			var extra := "  The mace hits hardest from high up!" if Game.hero == "vuk" else ""
+			var extra := "  The mace hits hardest from high up!" if Game.weapon == "mace" else ""
 			toast.emit("Jump down and press " + Inputs.label(0, "attack") + " in the air for a plunge attack." + extra, 7.0))
 		_trigger("hall2", 4, "t_command", func():
 			toast.emit("Tell Luka to shoot: " + Inputs.label(0, "command") + "     Lock on: " + Inputs.label(0, "lock_on"), 7.0))
@@ -838,7 +838,7 @@ func _build_triggers() -> void:
 	_trigger("cliff1", -2, "o_cliff", func():
 		Game.set_objective("Climb the rock wall.", "Look for the roots and the old ladder. Press jump next to the wall.", climb_zones[0].base))
 	_trigger("drop1", -5, "enc_hall2", func():
-		Game.say("Vuk" if Game.hero == "vuk" else "Stefan", "Down there. Stay behind me, Luka.")
+		Game.say(Game.hero_info().name, "Down there. Stay behind me, Luka.")
 		start_encounter("enc_hall2", [["ghoul", at("hall2", -6, -2.0), "idle"], ["ghoul", at("hall2", -2, 3.0), "idle"],
 			["digger", at("hall2", 2, 0.0), "idle"], ["ghoul", at("hall2", 6, -3.0), "idle"]]), true)
 	_trigger("lamps", -8, "o_lamps", func():
@@ -1072,8 +1072,6 @@ func _next_story_line() -> void:
 	var line: Array = _story.pop_front()
 	var who: String = line[0]
 	var text: String = line[1]
-	if who == "Vuk" and Game.hero == "stefan":
-		who = "Stefan"
 	_story_t = clampf(1.5 + text.length() * 0.06, 3.0, 8.0)
 	story_line.emit(who, text)
 	Audio.speak(who, text)

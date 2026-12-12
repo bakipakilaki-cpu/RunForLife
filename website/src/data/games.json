@@ -17,8 +17,19 @@
     "tagline": "A father and his son. One way out.",
     "metaDescription": "Run For Life I: Escape the Veil is a free third-person horror action game by PB Studios. Protect your son through cursed mines and caves, alone or in split-screen co-op. Windows, macOS & Linux.",
     "summary": "A father and his son are pulled through a portal into the Veil, a world of caves and monsters. Fight your way out together, alone or in local split-screen co-op.",
-    "genres": ["Action", "Horror", "Adventure"],
-    "features": ["Single Player", "Local Co-op", "Split Screen", "Controller Support", "Puzzles", "Boss Fights"],
+    "genres": [
+      "Action",
+      "Horror",
+      "Adventure"
+    ],
+    "features": [
+      "Single Player",
+      "Local Co-op",
+      "Split Screen",
+      "Controller Support",
+      "Puzzles",
+      "Boss Fights"
+    ],
     "players": "1–2 (local co-op)",
     "engine": "Godot 4.7",
     "languages": "English voices; English and Serbian (Srpski) menus and subtitles",
@@ -31,10 +42,22 @@
       "og": "/assets/games/run-for-life/og.jpg"
     },
     "screens": [
-      { "name": "camp", "alt": "Vuk, Luka and Stefan resting at a campfire deep in the mine" },
-      { "name": "black-mine", "alt": "The father fights two ghouls with glowing eyes in the Black Mine" },
-      { "name": "father-and-son", "alt": "Vuk with his iron mace and his son Luka in the dark" },
-      { "name": "shrine", "alt": "The shrine: rest, save and buy upgrades with the coins of the dead miners" }
+      {
+        "name": "camp",
+        "alt": "Stefan and his son Luka resting at a campfire deep in the mine"
+      },
+      {
+        "name": "black-mine",
+        "alt": "The father fights two ghouls with glowing eyes in the Black Mine"
+      },
+      {
+        "name": "father-and-son",
+        "alt": "New game: choose the iron mace or the Sword of Light for Stefan"
+      },
+      {
+        "name": "shrine",
+        "alt": "The shrine: rest, save and buy upgrades with the coins of the dead miners"
+      }
     ],
     "about": [
       "Long ago, the miners of the Black Mine dug too deep. A portal opened in the rock and pulled a man into a world of caves and monsters. They called that place the Veil. Last night it opened again, and it took a father and his son.",
@@ -42,84 +65,294 @@
       "Play alone with Luka following and fighting at your side, or hand a second controller to a friend and play father and son on a split screen."
     ],
     "highlights": [
-      { "icon": "weapon", "title": "Choose your father", "text": "Vuk swings a heavy iron mace that crushes monsters when you jump down on them from a height. Stefan carries the Sword of Light, a blade that glows in the dark and shines with fast combos on the ground." },
-      { "icon": "coop", "title": "Play together", "text": "Pick 2 Players and the screen splits: a second controller plays Luka and his slingshot. Alone, Luka follows you, helps on his own and shoots whatever you point at." },
-      { "icon": "sword", "title": "Fight with skill", "text": "Light and heavy attacks, dodge rolls, blocks and perfect parries, lock-on and jump attacks. No friendly fire, so you can never hurt each other." },
-      { "icon": "heart", "title": "Leave no one behind", "text": "If Luka or his father goes down, the other has a few seconds to help them up. If both fall, you wake at the last shrine." },
-      { "icon": "shrine", "title": "Shrines and upgrades", "text": "Shrines save the game, heal you and sell upgrades for the old coins the monsters drop: Father's Strength, Father's Endurance, Luka's Sling and Luka's Courage." },
-      { "icon": "puzzle", "title": "Puzzles in the dark", "text": "Light the lamps in the right order, lift Luka to levers no grown man can reach, wake the runes and turn the statues to open the iron gates." },
-      { "icon": "skull", "title": "Three bosses", "text": "The Foreman, the Weeper and the Hollow Warden, each with a pack of smaller monsters and a story of how the Veil took them." },
-      { "icon": "settings", "title": "Play your way", "text": "Three difficulties, full Xbox and PlayStation controller support, every key rebindable, subtitles, spoken voices, hints, video and audio settings and three save slots." }
+      {
+        "icon": "weapon",
+        "title": "Choose your weapon",
+        "text": "Stefan can take the heavy iron mace, which crushes monsters when you jump down on them from a height, or the Sword of Light, a blade that glows in the dark and cuts best on solid ground."
+      },
+      {
+        "icon": "coop",
+        "title": "Play together",
+        "text": "Pick 2 Players and the screen splits: a second controller plays Luka and his slingshot. Alone, Luka follows you, helps on his own and shoots whatever you point at."
+      },
+      {
+        "icon": "sword",
+        "title": "Fight with skill",
+        "text": "Light and heavy attacks, dodge rolls, blocks and perfect parries, lock-on and jump attacks. Every swing costs stamina and the monsters block a button-masher, so timing matters. No friendly fire."
+      },
+      {
+        "icon": "heart",
+        "title": "Leave no one behind",
+        "text": "If Luka or his father goes down, the other has a few seconds to help them up. If both fall, you wake at the last shrine."
+      },
+      {
+        "icon": "shrine",
+        "title": "Shrines and upgrades",
+        "text": "Shrines save the game, heal you and sell upgrades for the old coins the monsters drop: Father's Strength, Father's Endurance, Luka's Sling and Luka's Courage."
+      },
+      {
+        "icon": "puzzle",
+        "title": "Puzzles in the dark",
+        "text": "Light the lamps in the right order, lift Luka to levers no grown man can reach, wake the runes and turn the statues to open the iron gates."
+      },
+      {
+        "icon": "skull",
+        "title": "Three bosses",
+        "text": "The Foreman, the Weeper and the Hollow Warden, each with a pack of smaller monsters and a story of how the Veil took them."
+      },
+      {
+        "icon": "settings",
+        "title": "Play your way",
+        "text": "Three difficulties, full Xbox and PlayStation controller support, every key rebindable, subtitles, spoken voices, hints, video and audio settings and three save slots."
+      }
     ],
     "characters": [
-      { "name": "Vuk", "role": "The father · Iron mace", "text": "Slow, heavy and unstoppable when he drops onto a monster from above. Vuk has one job: get his son home." },
-      { "name": "Stefan", "role": "The father · Sword of Light", "text": "His blade glows in the dark. Fast combos and the most damage on solid ground." },
-      { "name": "Luka", "role": "The son · Slingshot", "text": "Small enough to reach the levers no grown man can, brave enough to keep his slingshot ready. Controlled by the game or by a second player." }
+      {
+        "name": "Stefan",
+        "role": "The father · Mace or Sword of Light",
+        "text": "A father with one job: get his son home. You choose his weapon when you start: the heavy iron mace or the glowing Sword of Light."
+      },
+      {
+        "name": "Luka",
+        "role": "The son · Slingshot",
+        "text": "Small enough to reach the levers no grown man can, brave enough to keep his slingshot ready. Call him to your side at any time. Controlled by the game or by a second player."
+      }
     ],
     "worlds": [
-      { "name": "The Black Mine", "text": "Where it all began. Follow the rails into the dark, climb the rock walls and light the three lamps in the right order.", "boss": "The Foreman" },
-      { "name": "The Weeping Caves", "text": "Water, chains and runes. Lift Luka to the high ledge and wake the runes. Something is crying up ahead.", "boss": "The Weeper" },
-      { "name": "The Bone Hollow", "text": "Everyone the Veil kept ends up here. The crawlers nest in their bones, and every statue watches the gate.", "boss": "" },
-      { "name": "The Veil Gate", "text": "The way home is guarded by the man the portal took first.", "boss": "The Hollow Warden" }
+      {
+        "name": "The Black Mine",
+        "text": "Where it all began. Follow the rails into the dark, climb the rock walls and light the three lamps in the right order.",
+        "boss": "The Foreman"
+      },
+      {
+        "name": "The Weeping Caves",
+        "text": "Water, chains and runes. Lift Luka to the high ledge and wake the runes. Something is crying up ahead.",
+        "boss": "The Weeper"
+      },
+      {
+        "name": "The Bone Hollow",
+        "text": "Everyone the Veil kept ends up here. The crawlers nest in their bones, and every statue watches the gate.",
+        "boss": ""
+      },
+      {
+        "name": "The Veil Gate",
+        "text": "The way home is guarded by the man the portal took first.",
+        "boss": "The Hollow Warden"
+      }
     ],
     "bosses": [
-      { "name": "The Foreman", "text": "He led the last crew of the Black Mine. The Veil kept him digging, long after he died." },
-      { "name": "The Weeper", "text": "She came looking for her husband the night the portal opened. She is still crying for him." },
-      { "name": "The Hollow Warden", "text": "The man who was trapped first. Years in the Veil hollowed him out until only the hunger was left." }
+      {
+        "name": "The Foreman",
+        "text": "He led the last crew of the Black Mine. The Veil kept him digging, long after he died."
+      },
+      {
+        "name": "The Weeper",
+        "text": "She came looking for her husband the night the portal opened. She is still crying for him."
+      },
+      {
+        "name": "The Hollow Warden",
+        "text": "The man who was trapped first. Years in the Veil hollowed him out until only the hunger was left."
+      }
     ],
     "controls": [
-      ["Move / camera", "Left stick / right stick", "WASD / mouse"],
-      ["Light attack", "RB / R1", "Left mouse"],
-      ["Heavy attack", "RT / R2", "Right mouse"],
-      ["Dodge roll", "B / Circle", "Shift"],
-      ["Block (tap just before a hit to parry)", "LB / L1", "Q"],
-      ["Jump / climb", "A / Cross", "Space"],
-      ["Interact, help Luka up", "Y / Triangle", "E"],
-      ["Luka: shoot this target", "X / Square", "F"],
-      ["Lock on", "R3", "Tab"],
-      ["Sprint", "L3", "Ctrl"],
-      ["Hint", "Back / Share", "H"],
-      ["Pause", "Start / Options", "Esc"]
+      [
+        "Move / camera",
+        "Left stick / right stick",
+        "WASD / mouse"
+      ],
+      [
+        "Light attack",
+        "RB / R1",
+        "Left mouse"
+      ],
+      [
+        "Heavy attack",
+        "RT / R2",
+        "Right mouse"
+      ],
+      [
+        "Dodge roll",
+        "B / Circle",
+        "Shift"
+      ],
+      [
+        "Block (tap just before a hit to parry)",
+        "LB / L1",
+        "Q"
+      ],
+      [
+        "Jump / climb",
+        "A / Cross",
+        "Space"
+      ],
+      [
+        "Interact, help Luka up",
+        "Y / Triangle",
+        "E"
+      ],
+      [
+        "Call Luka",
+        "D-pad up",
+        "F"
+      ],
+      [
+        "Luka: shoot this target",
+        "X / Square",
+        "R"
+      ],
+      [
+        "Use healing herbs",
+        "D-pad down",
+        "C"
+      ],
+      [
+        "Lock on",
+        "R3",
+        "Tab"
+      ],
+      [
+        "Sprint",
+        "L3",
+        "Ctrl"
+      ],
+      [
+        "Hint",
+        "Back / Share",
+        "H"
+      ],
+      [
+        "Pause",
+        "Start / Options",
+        "Esc"
+      ]
     ],
     "requirements": {
-      "note": "Preliminary requirements. They may change before release.",
+      "note": "Minimum requirements.",
       "windows": [
-        ["OS", "Windows 10 or 11 (64-bit)"],
-        ["Processor", "Quad-core 64-bit CPU"],
-        ["Memory", "8 GB RAM"],
-        ["Graphics", "Vulkan-capable GPU (GeForce GTX 1050 / Radeon RX 560 or better)"],
-        ["Storage", "2 GB available space"],
-        ["Controller", "Optional: Xbox or PlayStation controller"]
+        [
+          "OS",
+          "Windows 10 or 11 (64-bit)"
+        ],
+        [
+          "Processor",
+          "Quad-core 64-bit CPU"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Vulkan-capable GPU (GeForce GTX 1050 / Radeon RX 560 or better)"
+        ],
+        [
+          "Storage",
+          "2 GB available space"
+        ],
+        [
+          "Controller",
+          "Optional: Xbox or PlayStation controller"
+        ]
       ],
       "macos": [
-        ["OS", "macOS 12 Monterey or newer"],
-        ["Processor", "Apple silicon (M1 or newer) or Intel"],
-        ["Memory", "8 GB RAM"],
-        ["Graphics", "Metal-capable GPU"],
-        ["Storage", "2 GB available space"],
-        ["Controller", "Optional: Xbox or PlayStation controller"]
+        [
+          "OS",
+          "macOS 12 Monterey or newer"
+        ],
+        [
+          "Processor",
+          "Apple silicon (M1 or newer) or Intel"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Metal-capable GPU"
+        ],
+        [
+          "Storage",
+          "2 GB available space"
+        ],
+        [
+          "Controller",
+          "Optional: Xbox or PlayStation controller"
+        ]
       ],
       "linux": [
-        ["OS", "64-bit Linux (Ubuntu 22.04 or similar)"],
-        ["Processor", "Quad-core 64-bit CPU"],
-        ["Memory", "8 GB RAM"],
-        ["Graphics", "Vulkan drivers (recent Mesa or NVIDIA)"],
-        ["Storage", "2 GB available space"],
-        ["Controller", "Optional: Xbox or PlayStation controller"]
+        [
+          "OS",
+          "64-bit Linux (Ubuntu 22.04 or similar)"
+        ],
+        [
+          "Processor",
+          "Quad-core 64-bit CPU"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Vulkan drivers (recent Mesa or NVIDIA)"
+        ],
+        [
+          "Storage",
+          "2 GB available space"
+        ],
+        [
+          "Controller",
+          "Optional: Xbox or PlayStation controller"
+        ]
       ]
     },
     "install": {
-      "windows": ["Download the Windows .zip and extract it.", "Open the folder and run RunForLife.exe.", "If Windows SmartScreen says it protected your PC, click More info, then Run anyway."],
-      "macos": ["Download the macOS .zip and open it.", "Drag Run For Life I into your Applications folder.", "The first time, right-click the app and choose Open (or go to System Settings → Privacy & Security → Open Anyway)."],
-      "linux": ["Download the Linux .zip and extract it.", "If needed, make it executable: chmod +x RunForLife.x86_64", "Run ./RunForLife.x86_64"]
+      "windows": [
+        "Download the Windows .zip and extract it.",
+        "Open the folder and run RunForLife.exe.",
+        "If Windows SmartScreen says it protected your PC, click More info, then Run anyway."
+      ],
+      "macos": [
+        "Download the macOS .zip and open it.",
+        "Drag Run For Life I into your Applications folder.",
+        "The first time, right-click the app and choose Open (or go to System Settings → Privacy & Security → Open Anyway)."
+      ],
+      "linux": [
+        "Download the Linux .zip and extract it.",
+        "If needed, make it executable: chmod +x RunForLife.x86_64",
+        "Run ./RunForLife.x86_64"
+      ]
     },
     "faq": [
-      ["Is Run For Life I free?", "Yes. Run For Life I: Escape the Veil is a free download for Windows, macOS and Linux."],
-      ["When does it come out?", "We are finishing the game now. The download buttons on this page switch on the moment it is released."],
-      ["Can I play with a friend?", "Yes, on the same computer. Choose 2 Players in New Game and the screen splits; the second player controls Luka with a controller. Online play is not supported."],
-      ["Do I need a controller?", "No. Keyboard and mouse are fully supported, and so are Xbox and PlayStation controllers. Every key and button can be rebound."],
-      ["Is it scary?", "It is a horror action game with monsters, dark places and tense boss fights. Easy difficulty makes the monsters hit softly if you want a gentler trip through the Veil."],
-      ["How does saving work?", "Shrines save your game, heal you and sell upgrades. There are three save slots."]
+      [
+        "Is Run For Life I free?",
+        "Yes. Run For Life I: Escape the Veil is a free download for Windows, macOS and Linux."
+      ],
+      [
+        "Is it out?",
+        "Yes. Run For Life I is out now for Windows, macOS and Linux. Use the download buttons on this page."
+      ],
+      [
+        "Is the game in Serbian?",
+        "Yes. Menus and subtitles are in English and Serbian: choose Srpski in Settings → Game → Language. The voices are in English."
+      ],
+      [
+        "Can I play with a friend?",
+        "Yes, on the same computer. Choose 2 Players in New Game and the screen splits; the second player controls Luka with a controller. Online play is not supported."
+      ],
+      [
+        "Do I need a controller?",
+        "No. Keyboard and mouse are fully supported, and so are Xbox and PlayStation controllers. Every key and button can be rebound."
+      ],
+      [
+        "Is it scary?",
+        "It is a horror action game with monsters, dark places and tense boss fights. Easy difficulty makes the monsters hit softly if you want a gentler trip through the Veil."
+      ],
+      [
+        "How does saving work?",
+        "Shrines save your game, heal you and sell upgrades. There are three save slots."
+      ]
     ],
     "credits": [
       "Developed and published by PB Studios.",

@@ -99,8 +99,7 @@ def collect() -> set:
     for who, text in lines:
         if len(text.split()) < 2 and not text.endswith(("!", "?", ".")):
             continue
-        if who in ("Dad", "Vuk"):          # Vuk's lines are spoken by Stefan when he is chosen
-            out.add(("Vuk", text))
+        if who in ("Dad", "Vuk", "Stefan"):   # the father is always Stefan
             out.add(("Stefan", text))
         else:
             out.add((who, text))

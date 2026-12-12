@@ -7,14 +7,15 @@ signal subtitle(who: String, text: String, seconds: float)
 signal settings_changed
 signal hint_ready_changed(ready: bool)
 
-const HEROES := {
-	"vuk": {
-		"name": "Vuk", "weapon": "mace", "title": "MACE",
+## There is one father, Stefan. At the start you choose his weapon.
+const WEAPONS := {
+	"mace": {
+		"name": "Stefan", "weapon": "mace", "title": "MACE", "label": "Mace",
 		"desc": "A heavy iron mace. Huge damage when you jump down on monsters from a height.",
 		"plunge_mult": 2.6, "ground_mult": 1.0, "speed": 1.0, "defense": 1.15, "combo_speed": 0.85,
 	},
-	"stefan": {
-		"name": "Stefan", "weapon": "sword", "title": "SWORD OF LIGHT",
+	"sword": {
+		"name": "Stefan", "weapon": "sword", "title": "SWORD OF LIGHT", "label": "Sword of Light",
 		"desc": "A blade that glows in the dark. Steady, precise cuts and the most damage on the ground.",
 		"plunge_mult": 1.2, "ground_mult": 1.35, "speed": 1.06, "defense": 1.0, "combo_speed": 0.92,
 	},
@@ -36,7 +37,7 @@ const STORIES := [
 		["Narrator", "Long ago, the miners of the Black Mine dug too deep."],
 		["Narrator", "A portal opened in the rock, and a man was pulled through it. They called that place the Veil."],
 		["Narrator", "Last night it opened again. It took a father and his son."],
-		["Vuk", "Luka. Stay close to me. Whatever happens, we walk out of here together."],
+		["Stefan", "Luka. Stay close to me. Whatever happens, we walk out of here together."],
 		["Luka", "I can hear something breathing in the dark, Dad."],
 	]},
 	{"id": "foreman", "title": "The Foreman", "lines": [
@@ -45,7 +46,7 @@ const STORIES := [
 	]},
 	{"id": "weeper", "title": "The Weeper", "lines": [
 		["Narrator", "She came looking for her husband the night the portal opened. She is still crying for him."],
-		["Vuk", "She wanted to take you, Luka. I will never let that happen."],
+		["Stefan", "She wanted to take you, Luka. I will never let that happen."],
 	]},
 	{"id": "hollow", "title": "The Bone Hollow", "lines": [
 		["Narrator", "Everyone the Veil kept ends up here. The crawlers nest in their bones."],
@@ -60,12 +61,13 @@ const STORIES := [
 		["Narrator", "Behind them the mountain swallowed the Veil, and the portal with it."],
 		["Narrator", "Ahead was a cold grey dawn, wet grass and the smell of rain. The real world."],
 		["Luka", "We made it, Dad. We're really outside."],
-		["Vuk", "We did it together. Now let's go home."],
+		["Stefan", "We did it together. Now let's go home."],
 	]},
 ]
 
 # --- per-run state (saved) ---
-var hero := "vuk"
+const FATHER := "stefan"                  # the father's model
+var weapon := "mace"
 var difficulty := 1
 var coop := false
 var tutorial := true
@@ -136,8 +138,8 @@ func _process(delta: float) -> void:
 			hint_ready_changed.emit(hint_is_ready())
 
 # ------------------------------------------------------------------ run
-func new_run(p_hero: String, p_difficulty: int, p_coop: bool, p_tutorial: bool, p_story: bool, p_slot: int) -> void:
-	hero = p_hero
+func new_run(p_weapon: String, p_difficulty: int, p_coop: bool, p_tutorial: bool, p_story: bool, p_slot: int) -> void:
+	weapon = p_weapon if WEAPONS.has(p_weapon) else "mace"
 	difficulty = p_difficulty
 	coop = p_coop
 	tutorial = p_tutorial
@@ -155,7 +157,12 @@ func new_run(p_hero: String, p_difficulty: int, p_coop: bool, p_tutorial: bool, 
 	slot = p_slot
 
 func hero_info() -> Dictionary:
-	return HEROES[hero]
+	return WEAPONS[weapon]
+
+static func weapon_of(d: Dictionary) -> String:
+	## saves from before the weapon choice stored the father: Vuk had the mace, Stefan the sword
+	var w: String = d.get("weapon", {"vuk": "mace", "stefan": "sword"}.get(d.get("hero", "vuk"), "mace"))
+	return w if WEAPONS.has(w) else "mace"
 
 func add_coins(n: int) -> void:
 	coins += int(round(n * COIN_GAIN[difficulty]))
@@ -230,7 +237,7 @@ func save_game(s: int = -1) -> void:
 	if s < 0:
 		s = slot
 	var d := {
-		"version": 1, "hero": hero, "difficulty": difficulty, "coop": coop, "tutorial": false,
+		"version": 2, "weapon": weapon, "difficulty": difficulty, "coop": coop, "tutorial": false,
 		"coins": coins, "herbs": herbs, "upgrades": upgrades, "checkpoint": checkpoint, "area": area, "playtime": playtime,
 		"hint_time": hint_time, "solved": solved, "stories_seen": stories_seen, "notes_found": notes_found,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
@@ -253,7 +260,7 @@ func load_game(s: int) -> bool:
 	if d.is_empty():
 		return false
 	slot = s
-	hero = d.get("hero", "vuk")
+	weapon = weapon_of(d)
 	difficulty = int(d.get("difficulty", 1))
 	coop = d.get("coop", false)
 	tutorial = false
@@ -291,7 +298,7 @@ func slot_summary(s: int) -> String:
 	if d.is_empty():
 		return "Empty"
 	var mins := int(float(d.get("playtime", 0.0)) / 60.0)
-	return "%s · %s · %s · %d min" % [HEROES.get(d.get("hero", "vuk"), HEROES.vuk).name, tr(AREAS[clampi(int(d.get("area", 0)), 0, AREAS.size() - 1)]),
+	return "%s · %s · %s · %d min" % ["Stefan (" + tr(WEAPONS[weapon_of(d)].label) + ")", tr(AREAS[clampi(int(d.get("area", 0)), 0, AREAS.size() - 1)]),
 		tr(DIFFICULTY_NAMES[clampi(int(d.get("difficulty", 1)), 0, 2)]), mins]
 
 # ------------------------------------------------------------------ settings

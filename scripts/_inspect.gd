@@ -1,7 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
-	for n in ["vuk", "ghoul", "mace"]:
+	for n in ["stefan", "ghoul", "mace"]:
 		var ps: PackedScene = load("res://assets/characters/%s.glb" % n)
 		var root := ps.instantiate()
 		print("== ", n)

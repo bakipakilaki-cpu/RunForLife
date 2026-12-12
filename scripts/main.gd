@@ -21,6 +21,14 @@ func _ready() -> void:
 		Game.settings.quality = int(_dbg.q)
 	if _dbg.has("rs"):
 		Game.settings.render_scale = float(_dbg.rs)
+	if _dbg.has("gait"):
+		var g := preload("res://scripts/debug/gait.gd").new()
+		g.out = _dbg.gait
+		g.who = _dbg.get("who", "stefan")
+		if _dbg.has("weapon"):
+			Game.weapon = _dbg.weapon
+		add_child(g)
+		return
 	if _dbg.has("padtest"):
 		add_child(preload("res://scripts/debug/padtest.gd").new())
 	if _dbg.has("lang"):
@@ -33,7 +41,7 @@ func _ready() -> void:
 		_studio(String(_dbg.studio).split(","))
 		return
 	if _dbg.has("quick") or not ResourceLoader.exists("res://scripts/ui/menu.gd"):
-		Game.new_run(_dbg.get("hero", "vuk"), 1, _dbg.has("coop"), not _dbg.has("notut"), not _dbg.has("nostory"), 1)
+		Game.new_run(_dbg.get("weapon", "mace"), 1, _dbg.has("coop"), not _dbg.has("notut"), not _dbg.has("nostory"), 1)
 		if _dbg.has("cp"):
 			Game.checkpoint = _dbg.cp
 		start_game()
@@ -151,7 +159,7 @@ func start_game() -> void:
 	var dad := Hero.new()
 	dad.name = "Dad"
 	level.add_child(dad)
-	dad.setup(Game.hero, false, 0, level)
+	dad.setup(Game.FATHER, false, 0, level)
 	var son := Hero.new()
 	son.name = "Luka"
 	level.add_child(son)
@@ -315,8 +323,8 @@ func _studio(names: Array) -> void:
 	root.add_child(floor_mi)
 	var x := 0.0
 	var kinds := {"crawler": "crawler", "drip": "crawler", "shade": "floater", "foreman": "brute", "weeper": "tall", "warden": "tall"}
-	var heights := {"vuk": 1.88, "stefan": 1.86, "luka": 1.42, "ghoul": 1.86, "crawler": 1.8, "drip": 1.15, "shade": 1.75, "foreman": 2.15, "weeper": 2.45, "warden": 2.6}
-	var weapons := {"vuk": "mace", "stefan": "sword", "luka": "sling", "foreman": "pickaxe"}
+	var heights := {"stefan": 1.86, "luka": 1.42, "ghoul": 1.86, "crawler": 1.8, "drip": 1.15, "shade": 1.75, "foreman": 2.15, "weeper": 2.45, "warden": 2.6}
+	var weapons := {"stefan": "mace", "luka": "sling", "foreman": "pickaxe"}
 	var rigs := []
 	for n in names:
 		var r := Rig.new()

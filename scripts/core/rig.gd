@@ -51,6 +51,19 @@ func setup(char_name: String, p_kind := "human", p_weapon := "", p_height := 1.8
 		give_weapon(p_weapon)
 	stance = ProcAnim.stance_human(weapon_name) if kind in ["human", "tall", "brute"] else {}
 
+func change_weapon(w: String) -> void:
+	## swap the weapon in the hands (lobby weapon choice) and hold it the right way
+	if w == weapon_name:
+		return
+	if weapon:
+		var holder := weapon.get_parent()
+		holder.get_parent().remove_child(holder)
+		holder.queue_free()
+		weapon = null
+	give_weapon(w)
+	if kind in ["human", "tall", "brute"]:
+		stance = ProcAnim.stance_human(weapon_name)
+
 func give_weapon(w: String) -> void:
 	if weapon:
 		weapon.get_parent().queue_free()
@@ -128,9 +141,12 @@ func revive() -> void:
 func tick(delta: float, p: Dictionary) -> void:
 	t += delta
 	var speed: float = p.get("speed", 0.0)
-	var stride: float = p.get("stride", 1.4)
-	var run: float = p.get("run", 0.0)
-	var speed01 := clampf(speed / 2.0, 0.0, 1.0)
+	var hscale := height / 1.8
+	var v := speed / hscale                                  # speed as if he were a 1.8 m man
+	var step_len := 0.42 + 0.22 * v                         # 0.73 m walking, 1.4 m jogging, 1.8 m sprinting
+	var run := smoothstep(2.0, 6.0, v)
+	var speed01 := clampf(v / 1.0, 0.0, 1.0)
+	var stride: float = p.get("stride", 1.1) if p.get("crawl", false) else step_len * hscale
 	phase += delta * speed / maxf(stride, 0.3) * PI
 	var pose := stance.duplicate()
 	var hips := Vector3.ZERO
@@ -145,8 +161,8 @@ func tick(delta: float, p: Dictionary) -> void:
 	elif p.get("air", false):
 		pose = ProcAnim.add(pose, ProcAnim.airborne(p.get("vy", 0.0)))
 	else:
-		pose = ProcAnim.add(pose, ProcAnim.locomotion(phase, speed01, run))
-		hips = ProcAnim.locomotion_bob(phase, speed01, run)
+		pose = ProcAnim.add(pose, ProcAnim.locomotion(phase, speed01, run, step_len))
+		hips = ProcAnim.locomotion_bob(phase, speed01, run) * hscale
 		pose = ProcAnim.add(pose, ProcAnim.breathe(t, 1.0 - speed01 * 0.7))
 	if p.has("extra"):
 		pose = ProcAnim.add(pose, p.extra)

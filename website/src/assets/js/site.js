@@ -3,6 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SRB = document.documentElement.lang === 'sr';
 
   /* ---- mobile menu ---- */
   const toggle = $('.navtoggle');
@@ -149,7 +150,7 @@
       primary.removeAttribute('aria-disabled');
       primary.href = urls[os || 'windows'] || Object.values(urls)[0];
       primary.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg><span></span>';
-      primary.querySelector('span').textContent = os ? `Download for ${OS[os]}` : 'Download free';
+      primary.querySelector('span').textContent = os ? (SRB ? `Preuzmi za ${OS[os]}` : `Download for ${OS[os]}`) : (SRB ? 'Preuzmi besplatno' : 'Download free');
       list.hidden = false;
       $$('.dl-os', list).forEach((a) => {
         const k = a.dataset.os;
@@ -159,8 +160,8 @@
         const small = $('[data-size]', a);
         if (small && sizes[k]) small.textContent = `.zip · ${fmtSize(sizes[k])}`;
       });
-      if (isMobile) note.textContent = `${box.dataset.title} is a computer game. Open this page on Windows, macOS or Linux to play.`;
-      else note.textContent = version ? `Version ${version} · free download` : 'Free download';
+      if (isMobile) note.textContent = SRB ? `${box.dataset.title} je igra za računar. Otvori ovu stranicu na Windowsu, macOS-u ili Linuxu da bi igrao.` : `${box.dataset.title} is a computer game. Open this page on Windows, macOS or Linux to play.`;
+      else note.textContent = version ? (SRB ? `Verzija ${version} · besplatno preuzimanje` : `Version ${version} · free download`) : (SRB ? 'Besplatno preuzimanje' : 'Free download');
       if (version) { const v = $('[data-version]'); if (v) v.textContent = version; }
     };
 
@@ -191,7 +192,7 @@
     if (Object.keys(urls).length) {
       enable(urls, sizes, (rel.tag_name || '').replace(/^v/, ''));
       const d = $('[data-release-date]');
-      if (d && rel.published_at && /announced/i.test(d.textContent)) d.textContent = new Date(rel.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      if (d && rel.published_at && /announced/i.test(d.textContent)) d.textContent = new Date(rel.published_at).toLocaleDateString(SRB ? 'sr-Latn-RS' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     }
   });
 
@@ -200,7 +201,7 @@
     const data = { title: b.dataset.shareTitle, url: location.href.split('#')[0] };
     try {
       if (navigator.share) await navigator.share(data);
-      else { await navigator.clipboard.writeText(data.url); const s = $('span', b); const old = s.textContent; s.textContent = 'Link copied'; setTimeout(() => (s.textContent = old), 1800); }
+      else { await navigator.clipboard.writeText(data.url); const s = $('span', b); const old = s.textContent; s.textContent = SRB ? 'Link je kopiran' : 'Link copied'; setTimeout(() => (s.textContent = old), 1800); }
     } catch (e) { /* cancelled */ }
   }));
 

@@ -81,6 +81,9 @@ static func stance_human(weapon: String) -> Dictionary:
 			p["hand_R"] = Vector3(-10, 0, 0)
 			p["fingers_R"] = Vector3(-75, 0, 0)
 		"sling":
+			# a boy's arms hang close to his body
+			p["upperarm_L"] = Vector3(4, 0, -13)
+			p["upperarm_R"] = Vector3(4, 0, 13)
 			p["fingers_R"] = Vector3(-60, 0, 0)
 	return p
 
@@ -89,32 +92,75 @@ static func breathe(t: float, amount := 1.0) -> Dictionary:
 	return {"chest": Vector3(-1.6 * b * amount, 0, 0), "spine": Vector3(0.8 * b * amount, 0, 0),
 		"neck": Vector3(0.6 * b, 0, 0), "clavicle_L": Vector3(0, 0, 1.2 * b), "clavicle_R": Vector3(0, 0, -1.2 * b)}
 
-static func locomotion(phase: float, speed01: float, run01: float) -> Dictionary:
+static func locomotion(phase: float, speed01: float, run01: float, step_len := 1.0) -> Dictionary:
+	## A real gait. One step every PI of phase; the left leg is in front at sin = 1, swings while cos > 0.
+	## run01 blends a heavy walk (0) into a jog and a run (1). step_len (m, for a 1.8 m man) sets how far
+	## the legs open, so the feet stay planted instead of sliding.
 	var s := sin(phase)
 	var c := cos(phase)
-	var leg := (24.0 + 20.0 * run01) * speed01
-	var knee := (40.0 + 45.0 * run01) * speed01
-	var arm := (16.0 + 30.0 * run01) * speed01
+	var sp := speed01
+	var r := run01
 	var p := {}
-	p["thigh_L"] = Vector3(-leg * s - 4.0 * speed01, 0, 0)
-	p["thigh_R"] = Vector3(leg * s - 4.0 * speed01, 0, 0)
-	p["shin_L"] = Vector3(knee * maxf(0.0, c) + 6.0 * speed01, 0, 0)
-	p["shin_R"] = Vector3(knee * maxf(0.0, -c) + 6.0 * speed01, 0, 0)
-	p["foot_L"] = Vector3(-0.35 * knee * maxf(0.0, c) + 6.0 * s * speed01, 0, 0)
-	p["foot_R"] = Vector3(-0.35 * knee * maxf(0.0, -c) - 6.0 * s * speed01, 0, 0)
-	p["upperarm_L"] = Vector3(arm * s, 0, 0)
-	p["upperarm_R"] = Vector3(-arm * s, 0, 0)
-	p["forearm_L"] = Vector3(-(8.0 + 30.0 * run01) * speed01, 0, 0)
-	p["forearm_R"] = Vector3(-(8.0 + 30.0 * run01) * speed01, 0, 0)
-	p["spine"] = Vector3(3.0 * speed01 + 9.0 * run01, 5.0 * s * speed01, 0)
-	p["chest"] = Vector3(2.0 * run01, -7.0 * s * speed01, 0)
-	p["hips"] = Vector3(0, 4.0 * s * speed01, 3.0 * s * speed01)
-	p["neck"] = Vector3(-2.0 * run01, 0, 0)
-	p["head"] = Vector3(-3.0 * run01, -2.0 * s * speed01, 0)
+	# each leg: stance (foot planted, the body passes over it) then swing (foot travels forward)
+	var duty := lerpf(0.6, 0.38, r)                    # share of the cycle a foot is on the ground
+	var leg_len := lerpf(0.92, 1.45, r)                # running: the bent knee shortens the leg
+	var half := clampf(duty * step_len / leg_len, 0.0, 0.85)
+	var reach := rad_to_deg(asin(half))                # thigh angle at heel strike / toe-off
+	var lean := 2.0 + 8.0 * r                          # the pelvis tips forward; the legs are corrected for it
+	for side in [["L", 0.0], ["R", 0.5]]:
+		var n: String = side[0]
+		var q := fposmod((phase - PI * 0.5) / TAU + float(side[1]), 1.0)   # 0 = heel strike
+		var thigh: float
+		var knee: float
+		var sole: float
+		if q < duty:
+			var v := q / duty
+			# the planted foot stays put: the thigh angle follows the body moving over it
+			thigh = -rad_to_deg(asin(clampf((1.0 - 2.0 * v) * half, -0.95, 0.95)))
+			var walk_k := 4.0 + 14.0 * _bump(v, 0.18, 0.12) + 32.0 * smoothstep(0.7, 1.0, v)
+			var run_k := 22.0 + 22.0 * sin(PI * v)
+			knee = lerpf(walk_k, run_k, r)
+			sole = lerpf(-10.0 * (1.0 - smoothstep(0.0, 0.15, v)) + 26.0 * smoothstep(0.65, 1.0, v),
+				-2.0 + 34.0 * smoothstep(0.55, 1.0, v), r)
+		else:
+			var u := (q - duty) / (1.0 - duty)
+			var e := 1.0 - pow(1.0 - u, 3.0)               # the thigh moves forward early in the swing
+			thigh = lerpf(reach, -reach, e) - lerpf(8.0, 26.0, r) * sin(PI * u)
+			var b := _bump(u, lerpf(0.2, 0.36, r), 0.24)    # the knee folds right after toe-off
+			knee = lerpf(lerpf(36.0, 22.0, r), lerpf(4.0, 22.0, r), u) * (1.0 - b) + lerpf(60.0, 115.0, r) * b
+			sole = lerpf(lerpf(26.0, 32.0, r), lerpf(-8.0, -2.0, r), smoothstep(0.0, 0.6, u))
+		p["thigh_" + n] = Vector3((thigh - lean) * sp, 0, 0)
+		p["shin_" + n] = Vector3(knee * sp, 0, 0)
+		p["foot_" + n] = Vector3((sole - thigh - knee) * sp, 0, 0)
+	# arms swing against the legs; the weapon hand swings less
+	var arm := lerpf(13.0, 42.0, r) * sp
+	p["upperarm_L"] = Vector3(arm * s - 6.0 * r * sp, 0, -4.0 * r * sp)
+	p["upperarm_R"] = Vector3(-arm * s * 0.35 - 10.0 * r * sp, 0, 4.0 * r * sp)
+	p["forearm_L"] = Vector3(-(lerpf(10.0, 80.0, r) + 14.0 * maxf(0.0, -s)) * sp, 0, 0)
+	p["forearm_R"] = Vector3(-(lerpf(6.0, 42.0, r) + 6.0 * maxf(0.0, s)) * sp, 0, 0)
+	p["hand_R"] = Vector3(48.0 * r * sp, 0, 0)          # running: the weapon is carried, not dragged
+	# pelvis turns with the leading leg, drops on the swinging side; the chest turns the other way
+	var hip_yaw := -6.0 * s * (1.0 - 0.35 * r) * sp
+	p["hips"] = Vector3(0, hip_yaw, -4.0 * c * (1.0 - 0.5 * r) * sp)
+	p["hips"].x = lean * sp
+	p["spine"] = Vector3((3.0 + 9.0 * r) * sp, -hip_yaw * 0.7, 1.5 * c * sp)
+	p["chest"] = Vector3((1.0 + 5.0 * r) * sp, -hip_yaw * 0.9, 0)
+	# the head stays steady and looks ahead
+	p["neck"] = Vector3(-(2.0 + 9.0 * r) * sp, hip_yaw * 0.3, 0)
+	p["head"] = Vector3(-(2.0 + 8.0 * r) * sp, hip_yaw * 0.3, -1.0 * c * sp)
 	return p
 
+static func _bump(x: float, center: float, width: float) -> float:
+	return exp(-pow((x - center) / width, 2.0))
+
 static func locomotion_bob(phase: float, speed01: float, run01: float) -> Vector3:
-	return Vector3(0, -absf(cos(phase)) * (0.025 + 0.03 * run01) * speed01 - 0.02 * run01, 0)
+	## walking: highest over the planted leg, lowest when both feet are down.
+	## running: lowest when the foot is under the body, highest in the air. Sideways: over the planted foot.
+	var s := sin(phase)
+	var c := cos(phase)
+	var walk := -absf(s) * 0.05 + 0.012
+	var run := -absf(c) * 0.05 - 0.015
+	return Vector3(-c * 0.028 * (1.0 - run01), lerpf(walk, run, run01), 0) * speed01
 
 static func crawl(phase: float, speed01: float) -> Dictionary:
 	# on all fours: the whole body pitched forward, limbs brought back under it

@@ -21,6 +21,7 @@ const readJSON = (f) => JSON.parse(fs.readFileSync(path.join(SRC, 'data', f), 'u
 const site = readJSON('site.json');
 const games = readJSON('games.json');
 const news = readJSON('news.json');
+const SR = readJSON('sr.json');
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,13 +61,14 @@ const platformIcons = (list) => `<span class="plats">${list.map((os) => `<span c
 /* ---------- shared pieces ---------- */
 const NAV = [['/', 'Store'], ['/games/', 'Games'], ['/news/', 'News'], ['/about/', 'About'], ['/press/', 'Press']];
 
-function header(active) {
+function header(active, p) {
   return `<header class="topbar">
   <div class="topbar-in wrap">
     <a class="brand" href="/" aria-label="PB Studios home"><img src="/assets/brand/pb-mark.svg" width="34" height="34" alt=""><span class="brand-word"><b>PB</b>STUDIOS</span></a>
     <nav class="mainnav" id="mainnav" aria-label="Main">
       ${NAV.map(([href, label]) => `<a href="${href}"${active === href ? ' aria-current="page"' : ''}>${label}</a>`).join('\n      ')}
     </nav>
+    <a class="langsw" href="/sr${p === '/404.html' ? '/' : p}" hreflang="sr" lang="sr" title="Srpski">SR</a>
     <form class="search" action="/games/" role="search">
       ${I.search}<input type="search" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off">
     </form>
@@ -128,6 +130,9 @@ function layout({ path: p, title, description, image, imageAlt, ogType = 'websit
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="en" href="${url}">
+<link rel="alternate" hreflang="sr" href="${abs('/sr' + p)}">
+<link rel="alternate" hreflang="x-default" href="${url}">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="PB Studios">
 <meta name="theme-color" content="#101012">
@@ -135,6 +140,7 @@ function layout({ path: p, title, description, image, imageAlt, ogType = 'websit
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="PB Studios">
 <meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="sr_RS">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${url}">
@@ -159,7 +165,7 @@ ${preload}<script type="application/ld+json">${JSON.stringify(graph).replace(/</
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-${header(active)}
+${header(active, p)}
 <main id="main">
 ${body}
 </main>
@@ -289,7 +295,7 @@ function pageHome() {
   <div class="section-head"><h2>${esc(g.shortTitle)} spotlight</h2><a class="link-more" href="/games/${g.slug}/">Game page ${I.arrow}</a></div>
   <div class="spots">
     ${[
-      ['/assets/games/run-for-life/screens/father-and-son.webp', g.screens[2].alt, 'Choose your father', g.highlights[0].text, '#features'],
+      ['/assets/games/run-for-life/screens/father-and-son.webp', g.screens[2].alt, 'Choose your weapon', g.highlights[0].text, '#features'],
       ['/assets/games/run-for-life/screens/black-mine.webp', g.screens[1].alt, 'Four worlds, three bosses', 'The Black Mine, the Weeping Caves, the Bone Hollow and the Veil Gate. Each one hides a monster the Veil would not let go.', '#worlds'],
       ['/assets/games/run-for-life/screens/shrine.webp', g.screens[3].alt, 'Rest at the shrines', g.highlights[4].text, '#features'],
     ].map(([img, alt, t, txt, hash]) => `<a class="spot" href="/games/${g.slug}/${hash}">
@@ -662,6 +668,72 @@ function page404() {
   return layout({ path: '/404.html', title: 'Page not found | PB Studios', description: 'This page could not be found.', body }).replace('index, follow', 'noindex');
 }
 
+/* ---------- Serbian ---------- */
+const MONTHS_SR = { January: 'januar', February: 'februar', March: 'mart', April: 'april', May: 'maj', June: 'jun', July: 'jul', August: 'avgust', September: 'septembar', October: 'oktobar', November: 'novembar', December: 'decembar' };
+const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
+const missing = new Set();
+const KEEP = new Set(['Ctrl', 'Esc', 'Shift', 'Tab', 'Godot 4.7', 'Linux', 'Windows', 'macOS', 'PB Studios', 'Run For Life I', 'website', 'summary_large_image', 'pbstudios.web.app',
+  'en_US', 'sr_RS', 'PB', 'STUDIOS', 'Srpski', 'SR', 'RB / R1', 'RT / R2', 'LB / L1']);
+function trSR(raw) {
+  const t = raw.trim();
+  if (!t || !/[A-Za-z]{2}/.test(t) || KEEP.has(t) || /^(https?:|#|pbstudios\.web\.app)/.test(t)) return raw;
+  let out = SR[t];
+  if (out === undefined) {
+    const m = t.match(/^(\d{1,2}) ([A-Z][a-z]+) (\d{4})$/);
+    if (m && MONTHS_SR[m[2]]) out = `${m[1]}. ${MONTHS_SR[m[2]]} ${m[3]}.`;
+    const n = t.match(/^(\d+) of (\d+)$/);
+    if (n) out = `${n[1]} od ${n[2]}`;
+  }
+  if (out === undefined) { missing.add(t); return raw; }
+  return raw.replace(t, out);
+}
+
+function trJSON(v) {
+  if (typeof v === 'string') return SR[v] ?? v;
+  if (Array.isArray(v)) return v.map(trJSON);
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const [k, x] of Object.entries(v)) {
+      if ((k === 'url' || k === 'item' || k === '@id') && typeof x === 'string' && x.startsWith(site.url) && !x.includes('/assets/')) o[k] = site.url + '/sr' + x.slice(site.url.length);
+      else o[k] = trJSON(x);
+    }
+    return o;
+  }
+  return v;
+}
+function toSerbian(html, p) {
+  const parts = html.split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<[^>]+>)/);
+  const out = parts.map((seg) => {
+    if (!seg) return seg;
+    if (seg.startsWith('<script type="application/ld+json">')) {
+      const json = seg.slice('<script type="application/ld+json">'.length, -'</script>'.length);
+      return `<script type="application/ld+json">${JSON.stringify(trJSON(JSON.parse(json))).replace(/</g, '\\u003c')}</script>`;
+    }
+    if (seg.startsWith('<script') || seg.startsWith('<style')) return seg;
+    if (seg.startsWith('<')) {
+      if (/^<meta (name="(robots|viewport)"|property="og:(type|url|image)")/.test(seg) || /name="twitter:card"/.test(seg)) return seg;
+      return seg
+        .replace(/ (alt|title|aria-label|placeholder|content|data-share-title|data-title)="([^"]*)"/g, (m, k, v) => {
+          const t = unesc(v);
+          if (KEEP.has(t.trim())) return m;
+          const r = trSR(t);
+          return ` ${k}="${esc(r)}"`;
+        })
+        .replace(/ (href|action)="(\/[^"]*)"/g, (m, k, v) => (/^\/(assets\/|sr\/|site\.webmanifest|favicon)/.test(v) ? m : ` ${k}="/sr${v}"`));
+    }
+    const t = unesc(seg);
+    if (KEEP.has(t.trim())) return seg;
+    return esc(trSR(t)).replace(/&#39;/g, "'");
+  }).join('');
+  const url = abs(p);
+  return out
+    .replace('<html lang="en" id="top">', '<html lang="sr" id="top">')
+    .replace(`<link rel="canonical" href="${url}">`, `<link rel="canonical" href="${abs('/sr' + p)}">`)
+    .replace(`<meta property="og:url" content="${url}">`, `<meta property="og:url" content="${abs('/sr' + p)}">`)
+    .replace('<meta property="og:locale" content="en_US">\n<meta property="og:locale:alternate" content="sr_RS">', '<meta property="og:locale" content="sr_RS">\n<meta property="og:locale:alternate" content="en_US">')
+    .replace(/<a class="langsw" href="\/sr([^"]*)" hreflang="sr" lang="sr" title="Srpski">SR<\/a>/, (m, q) => `<a class="langsw" href="${q}" hreflang="en" lang="en" title="English">EN</a>`);
+}
+
 /* ---------- write ---------- */
 function write(rel, content) {
   const file = path.join(DIST, rel);
@@ -681,13 +753,17 @@ const pages = [
   ['/about/', pageAbout(), '0.6', 'monthly'],
   ['/press/', pagePress(), '0.5', 'monthly'],
 ];
-for (const [p, html] of pages) write(p + 'index.html', html);
+for (const [p, html] of pages) {
+  write(p + 'index.html', html);
+  write('sr' + p + 'index.html', toSerbian(html, p));
+}
 write('404.html', page404());
+if (missing.size) console.warn('Not translated to Serbian:\n  ' + [...missing].join('\n  '));
 
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${pages.map(([p, , prio, freq]) => {
-  const g = games.find((x) => p === `/games/${x.slug}/`);
+${[...pages, ...pages.map(([p, h, prio, freq]) => ['/sr' + p, h, prio, freq])].map(([p, , prio, freq]) => {
+  const g = games.find((x) => p.replace(/^\/sr/, '') === `/games/${x.slug}/`);
   const imgs = g ? [g.images.og, g.images.capsule, ...g.screens.map((s) => `/assets/games/${g.slug}/screens/${s.name}.webp`)] : [];
   return `  <url><loc>${abs(p)}</loc><lastmod>${TODAY}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority>${imgs.map((i) => `<image:image><image:loc>${abs(i)}</image:loc></image:image>`).join('')}</url>`;
 }).join('\n')}
@@ -703,4 +779,4 @@ write('site.webmanifest', JSON.stringify({
   ],
 }, null, 2));
 
-console.log(`Built ${pages.length + 1} pages into dist/ (css ${CSSV}, js ${JSV}).`);
+console.log(`Built ${pages.length * 2 + 1} pages into dist/ (css ${CSSV}, js ${JSV}).`);

@@ -112,7 +112,7 @@ func _game_tab() -> Control:
 	var v := UIKit.vbox(16)
 	v.add_child(_row("Language", _options("language", ["English", "Srpski"], ["en", "sr"])))
 	v.add_child(_row("Subtitles", _check("subtitles")))
-	v.add_child(_row("Spoken voices", _check("voices"), "Vuk, Stefan and Luka speak their lines."))
+	v.add_child(_row("Spoken voices", _check("voices"), "Stefan and Luka speak their lines."))
 	v.add_child(_row("Hints", _check("hints"), "One hint every hour of play (press Hint)."))
 	v.add_child(_row("Camera shake", _check("camera_shake")))
 	v.add_child(_row("Controller vibration", _check("vibration")))

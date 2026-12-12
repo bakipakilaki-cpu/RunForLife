@@ -151,7 +151,7 @@ void fragment() {
 	hb.position = Vector2(36, 28)
 	hb.add_theme_constant_override("separation", 4)
 	add_child(hb)
-	dad_name = _label("VUK", 15, TEXT, title_font)
+	dad_name = _label("STEFAN", 15, TEXT, title_font)
 	hb.add_child(dad_name)
 	dad_bar = _make_bar(RED.lightened(0.05), 300, 10)
 	hb.add_child(dad_bar)
@@ -334,7 +334,7 @@ func _on_subtitle(who: String, text: String, secs: float) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(1000, 0)
 	l.text = text
-	var col := CYAN if who == "Luka" else (AMBER_L if who in ["Vuk", "Stefan"] else TEXT)
+	var col := CYAN if who == "Luka" else (AMBER_L if who in ["Stefan", "Dad"] else TEXT)
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true

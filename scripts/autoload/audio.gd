@@ -156,7 +156,6 @@ func _setup_tts() -> void:
 	var young := _pick(all, ["Junior", "Rishi", "Aaron", "Arthur", "Oliver", "Tom", "child"], en[min(1, en.size() - 1)])
 	var narr := _pick(all, ["Moira", "Karen", "Serena", "Samantha", "Kate", "Zira", "female", "Female"], en[0])
 	_voices = {
-		"Vuk": {"id": male, "pitch": 0.78, "rate": 0.95},
 		"Stefan": {"id": male, "pitch": 0.9, "rate": 1.0},
 		"Luka": {"id": young, "pitch": 1.55, "rate": 1.08},
 		"Narrator": {"id": narr, "pitch": 0.85, "rate": 0.9},
