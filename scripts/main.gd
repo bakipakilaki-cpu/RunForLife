@@ -46,7 +46,28 @@ func _ready() -> void:
 			Game.checkpoint = _dbg.cp
 		start_game()
 	else:
+		if _intro_wanted():
+			await _play_intro()
 		show_menu()
+
+func _intro_wanted() -> bool:
+	if _dbg.has("intro"):
+		return true
+	for k in _dbg:
+		if not k in ["win", "lang", "q", "rs"]:
+			return false
+	return true
+
+func _play_intro() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	var s := Splash.new()
+	if _dbg.has("introshots"):
+		s.shot_dir = _dbg.introshots
+	add_child(s)
+	await s.finished
+	s.queue_free()
+	if _dbg.has("introshots"):
+		get_tree().quit()
 
 func show_menu() -> void:
 	_clear_game()

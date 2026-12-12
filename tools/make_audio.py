@@ -1250,6 +1250,91 @@ def save_music(name, tr, wet):
     return dst
 
 
+# ------------------------------------------------------------------ studio intro (a one-shot sting, not a loop)
+INTRO_HIT = 1.5     # seconds: the logo appears here (scripts/ui/splash.gd uses the same time)
+
+
+def mu_intro():
+    """PB Studios logo sting: a rising shimmer, a deep hit with a bright chord when the logo pops in,
+    a bell arpeggio while the name writes itself, then a soft glow that fades out."""
+    sr = SRM
+    secs = 8.0
+    n = n_of(secs, sr)
+    L, R = zeros(n), zeros(n)
+
+    def put(x, at, g=1.0, pan=0.0):
+        a = n_of(at, sr) if at > 0 else 0
+        mix_in(L, x, a, g * math.sqrt(0.5 * (1 - pan)))
+        mix_in(R, x, a, g * math.sqrt(0.5 * (1 + pan)))
+
+    H = INTRO_HIT
+    # 1. riser: airy noise sweeping up, a low swell under it and sparkles getting denser
+    nr = n_of(H, sr)
+    for side in (-0.6, 0.6):
+        rz = bp_sweep(noise(nr), lambda t: 250 * (22 ** (t / H)), 1.1, sr)
+        put(mul(rz, [(i / nr) ** 2.4 for i in range(nr)]), 0, 0.85, side)
+    sw = osc(nr, lambda t: 55 + 55 * (t / H) ** 2, "sin", sr)
+    put(mul(sw, [(i / nr) ** 2 for i in range(nr)]), 0, 0.5)
+    for _ in range(26):
+        t0 = H * (1 - rnd() ** 2) * 0.97
+        put(bell(1.2, random.choice([2349, 2637, 2960, 3520, 3951]), 0.25, sr=sr), t0, 0.05 + 0.08 * t0 / H,
+            random.uniform(-0.8, 0.8))
+    # 2. the hit
+    put(thump(3.5, 95, 31, 0.09, 1.2, sr), H, 1.5)
+    nt = n_of(0.25, sr)
+    put(mul(lp(noise(nt), 4200, sr), env_ad(nt, 0.0008, 0.045, sr)), H, 0.9)
+    chord = [38, 45, 50, 54, 57, 64, 69]            # D add9, wide and open
+    for k, m in enumerate(chord):
+        f = hz(m)
+        nd = n_of(5.5, sr)
+        for dt, pan in ((-0.004, -0.5), (0.0, 0.0), (0.0045, 0.5)):
+            x = osc(nd, f * (1 + dt), "saw", sr, rnd())
+            x = lpq_sweep(x, lambda t: 650 + 5200 * exp(-t / 0.55), 0.8, sr)
+            put(mul(x, env_ad(nd, 0.004, 1.9, sr, hold=0.08)), H, 0.12 * (1.3 if m < 50 else 1.0), pan * (0.4 + k * 0.08))
+    for m, pan in ((74, -0.3), (81, 0.3), (90, 0.0)):
+        put(bell(4.0, hz(m), 2.2, sr=sr, detune=0.002), H, 0.22, pan)
+    # 3. a warm pad that swells under everything
+    for m in (50, 57, 62, 66):
+        put(m_pad_note(5.6, hz(m), sr, a=0.9, r=2.6, bright=1300), H + 0.1, 0.16, random.uniform(-0.5, 0.5))
+    # 4. bells climbing while the name appears
+    for i, m in enumerate([74, 76, 78, 81, 83, 86]):
+        put(bell(2.5, hz(m), 1.3, sr=sr, detune=0.002), H + 0.55 + i * 0.16, 0.13, -0.5 + i * 0.2)
+    # 5. final glow and a soft breath out as the logo fades
+    for m, pan in ((86, -0.4), (93, 0.4)):
+        put(bell(4.0, hz(m), 2.5, sr=sr), H + 2.0, 0.08, pan)
+    no = n_of(1.6, sr)
+    put(mul(bp_sweep(noise(no), lambda t: 2500 - 1500 * t / 1.6, 1.0, sr), env_bell(no, 1.5)), H + 3.9, 0.12)
+    return L, R, sr
+
+
+def save_sting(name, L, R, sr, wet):
+    _, _, hall = ir_paths()
+    dry = os.path.join(TMP, name + "_dry.wav")
+    wetp = os.path.join(TMP, name + "_wet.wav")
+    pk = max(1e-9, max(max(abs(v) for v in L), max(abs(v) for v in R)))
+    write_wav(dry, [[v / pk * 0.7 for v in L], [v / pk * 0.7 for v in R]], sr)
+    fc = (f"[0:a]apad=pad_dur=3,asplit[d][w];[w][1:a]afir=irnorm=-1:gtype=-1,volume={ir_gain(hall):.4f}[r];"
+          f"[d][r]amix=inputs=2:weights=1 {wet}:normalize=0")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", dry, "-i", hall, "-filter_complex", fc,
+                    "-ar", str(sr), wetp], check=True)
+    (wl, wr), sr2 = read_wav(wetp)
+    thr = 0.002 * max(max(abs(v) for v in wl), max(abs(v) for v in wr))
+    end = len(wl)
+    while end > 1 and abs(wl[end - 1]) < thr and abs(wr[end - 1]) < thr:
+        end -= 1
+    wl, wr = fade(wl[:end], 0.0005, 0.6, sr2), fade(wr[:end], 0.0005, 0.6, sr2)
+    pk = max(1e-9, max(max(abs(v) for v in wl), max(abs(v) for v in wr)))
+    out = os.path.join(TMP, name + "_final.wav")
+    write_wav(out, [[v / pk * 0.89 for v in wl], [v / pk * 0.89 for v in wr]], sr2)
+    dst = os.path.join(OUT, name + ".ogg")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", out, "-c:a", "vorbis", "-strict", "-2",
+                    "-q:a", "7", dst], check=True)
+    return dst
+
+
+STINGS = {"intro": (mu_intro, 0.4)}
+
+
 # ------------------------------------------------------------------ driver
 def job(name):
     random.seed(sum(ord(c) * (i + 1) for i, c in enumerate(name)))
@@ -1257,6 +1342,10 @@ def job(name):
         if name in SFX:
             fn, wet, space = SFX[name]
             return save_sfx(name, fn(), wet, space)
+        if name in STINGS:
+            fn, wet = STINGS[name]
+            L, R, sr = fn()
+            return save_sting(name, L, R, sr, wet)
         tr, wet = MUSIC[name]()
         return save_music(name, tr, wet)
     except Exception as e:      # keep going, report at the end
@@ -1266,7 +1355,7 @@ def job(name):
 def main():
     os.makedirs(OUT, exist_ok=True)
     ir_paths()
-    names = sys.argv[1:] or (list(MUSIC) + list(SFX))
+    names = sys.argv[1:] or (list(MUSIC) + list(STINGS) + list(SFX))
     names.sort(key=lambda s: 0 if s in MUSIC else 1)      # long jobs first
     with Pool(max(2, (os.cpu_count() or 4) - 1)) as p:
         for r in p.imap_unordered(job, names):

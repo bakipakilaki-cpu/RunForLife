@@ -61,6 +61,7 @@ const SR := {
 	"Play further to unlock this story.": "Igraj dalje da otključaš ovu priču.",
 	"Watch": "Gledaj",
 	"Skip": "Preskoči",
+	"Games made to be played together.": "Igre koje se igraju zajedno.",
 	"The way it is meant to be played.": "Onako kako je zamišljeno.",
 	"LOCKED": "ZAKLJUČANO",
 	"THE END": "KRAJ",
