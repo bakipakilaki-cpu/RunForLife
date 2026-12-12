@@ -86,6 +86,10 @@ func _input(event: InputEvent) -> void:
 	if rebinding != "":
 		_try_rebind(event)
 		return
+	if _is_fullscreen_toggle(event):
+		get_viewport().set_input_as_handled()
+		Game.set_setting("fullscreen", not bool(Game.settings.fullscreen))
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse += event.relative
 	if event is InputEventKey or event is InputEventMouseButton:
@@ -97,6 +101,17 @@ func _input(event: InputEvent) -> void:
 		if who >= 0 and not last_pad[who]:
 			last_pad[who] = true
 			device_changed.emit(who, true)
+
+## F11, Alt+Enter, or Cmd+Ctrl+F on a Mac: switch between full screen and a window.
+func _is_fullscreen_toggle(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return false
+	if k.keycode == KEY_F11:
+		return true
+	if k.alt_pressed and (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER):
+		return true
+	return k.keycode == KEY_F and k.meta_pressed and k.ctrl_pressed
 
 func player_of_pad(dev: int) -> int:
 	if pad_of[0] == -2 or pad_of[0] == dev:

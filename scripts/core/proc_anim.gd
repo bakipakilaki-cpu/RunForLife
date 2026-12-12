@@ -69,6 +69,12 @@ static func stance_human(weapon: String) -> Dictionary:
 		"fingers_L": Vector3(-20, 0, 0), "fingers_R": Vector3(-20, 0, 0),
 		"clavicle_L": Vector3(0, 0, -3), "clavicle_R": Vector3(0, 0, 3),
 	}
+	if weapon in ["mace", "sword"]:
+		# the free left hand hangs a little forward and out, in front of the long coat, not lost inside it
+		p["upperarm_L"] = Vector3(-10, 0, -13)
+		p["forearm_L"] = Vector3(-24, 0, 0)
+		p["hand_L"] = Vector3(-6, 0, 0)
+		p["fingers_L"] = Vector3(-45, 0, 0)
 	match weapon:
 		"mace":
 			p["upperarm_R"] = Vector3(-6, 0, 24)

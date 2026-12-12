@@ -79,7 +79,9 @@ jobs:
           godot --headless --path . --export-release "Linux" build/linux/RunForLife.x86_64
           godot --headless --path . --export-release "macOS" build/macos/RunForLife.zip
           test -s build/windows/RunForLife.exe
+          test -s build/windows/RunForLife.pck
           test -s build/linux/RunForLife.x86_64
+          test -s build/linux/RunForLife.pck
           test -s build/macos/RunForLife.zip
           chmod +x build/linux/RunForLife.x86_64
           (cd build/windows && zip -qr ../../release/RunForLife-Windows.zip .)
@@ -98,7 +100,7 @@ jobs:
 
           Download the file for your computer below:
 
-          - **Windows:** RunForLife-Windows.zip — extract it and run RunForLife.exe
+          - **Windows:** RunForLife-Windows.zip — extract it (keep RunForLife.exe and RunForLife.pck together) and run RunForLife.exe
           - **macOS:** RunForLife-macOS.zip — open it, move the app to Applications, then right-click → Open the first time
           - **Linux:** RunForLife-Linux.zip — extract it and run ./RunForLife.x86_64
 

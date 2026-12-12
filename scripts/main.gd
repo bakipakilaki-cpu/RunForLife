@@ -9,6 +9,7 @@ var pause_menu: Control
 var vps := []
 var cams := []
 var _dbg := {}
+var _warmup: Warmup
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -160,13 +161,8 @@ func start_game() -> void:
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		views.add_child(c)
 		var vp := SubViewport.new()
-		vp.msaa_3d = Viewport.MSAA_2X if Game.quality() >= 1 else Viewport.MSAA_DISABLED
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if Game.quality() == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-		vp.use_taa = Game.quality() >= 2
-		vp.positional_shadow_atlas_size = 8192 if Game.quality() >= 2 else 4096
+		RenderBudget.configure_viewport(vp)
 		vp.audio_listener_enable_3d = true
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if float(Game.settings.render_scale) < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
-		vp.scaling_3d_scale = float(Game.settings.render_scale)
 		vp.physics_object_picking = false
 		c.add_child(vp)
 		vps.append(vp)
@@ -198,10 +194,24 @@ func start_game() -> void:
 		(dad if k == 0 else son).cam = cam
 		cams.append(cam)
 	level.cams = cams
+	var budget := RenderBudget.new()
+	budget.name = "RenderBudget"
+	budget.level = level
+	level.add_child(budget)
+	if not Game.settings_changed.is_connected(_configure_views):
+		Game.settings_changed.connect(_configure_views)
 	hud = HUD.new()
 	add_child(hud)
 	hud.bind(level)
 	level.finished.connect(_on_finished)
+	if not (_dbg.has("test") or _dbg.has("newtest") or _dbg.has("shot") or _dbg.has("nowarm")):
+		_warmup = Warmup.new()
+		_warmup.level = level
+		add_child(_warmup)
+		await _warmup.run()
+		_warmup = null
+		if level == null:
+			return
 	level.start_at_checkpoint()
 	Inputs.gameplay = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -215,11 +225,21 @@ func start_game() -> void:
 		var nt: Node = load("res://scripts/debug/newtest.gd").new()
 		nt.set("main", self)
 		add_child(nt)
+	elif _dbg.has("perf"):
+		Inputs.frozen = true
+		var pp: Node = load("res://scripts/debug/perfprobe.gd").new()
+		pp.set("main", self)
+		add_child(pp)
 	elif _dbg.has("shot"):
 		_debug_shot()
 
+func _configure_views() -> void:
+	for vp in vps:
+		if is_instance_valid(vp):
+			RenderBudget.configure_viewport(vp)
+
 func _process(_delta: float) -> void:
-	if level == null:
+	if level == null or _warmup != null:
 		return
 	if note_open():
 		return

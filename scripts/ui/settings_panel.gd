@@ -125,11 +125,11 @@ func _game_tab() -> Control:
 
 func _video_tab() -> Control:
 	var v := UIKit.vbox(16)
-	v.add_child(_row("Fullscreen", _check("fullscreen")))
+	v.add_child(_row("Fullscreen", _check("fullscreen"), "F11 or Alt+Enter switches it any time (Cmd+Ctrl+F on a Mac)."))
 	v.add_child(_row("V-Sync", _check("vsync")))
 	v.add_child(_row("Graphics quality", _options("quality", ["Low", "High", "Ultra"], [0, 1, 2]),
-		"Ultra adds bounced light, reflections and TAA. Restart a level to apply."))
-	v.add_child(_row("Render scale", _slider("render_scale", 0.5, 1.0, 0.05), "Lower is faster. Upscaled with FSR 2."))
+		"Low is the fastest. Ultra adds bounced light, reflections and more shadows."))
+	v.add_child(_row("Render scale", _slider("render_scale", 0.5, 1.0, 0.05), "Lower is faster. Upscaled with FSR 2, or MetalFX on a Mac."))
 	v.add_child(_row("Brightness", _slider("brightness", 0.6, 1.8, 0.05), "The caves should be dark, but you must see the way."))
 	v.add_child(_row("Field of view", _slider("fov", 60.0, 95.0, 1.0, "%d°", 1.0)))
 	return v

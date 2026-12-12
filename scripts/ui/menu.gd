@@ -152,7 +152,19 @@ func _left_column(width := 520.0) -> VBoxContainer:
 	return v
 
 func _title(v: VBoxContainer) -> void:
-	v.add_child(UIKit.label("RUN FOR LIFE", 68, UIKit.TEXT, true))
+	# the game's logo (the same wordmark as on the website and the box art); plain text if it is missing
+	var tex: Texture2D = load("res://assets/ui/title_rfl.png") if ResourceLoader.exists("res://assets/ui/title_rfl.png") else null
+	if tex:
+		var logo := TextureRect.new()
+		logo.texture = tex
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.custom_minimum_size = Vector2(640, 640.0 * tex.get_height() / tex.get_width())
+		logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(logo)
+	else:
+		v.add_child(UIKit.label("RUN FOR LIFE", 68, UIKit.TEXT, true))
 	var sub := UIKit.label("I  ·  ESCAPE THE VEIL", 18, UIKit.AMBER, true)
 	v.add_child(sub)
 	v.add_child(UIKit.spacer(36))

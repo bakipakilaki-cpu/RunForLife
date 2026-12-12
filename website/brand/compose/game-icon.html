@@ -1,2 +1,60 @@
-<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:transparent}
-img{width:1024px;height:1024px;display:block}</style></head><body><img src="../../../icon.svg" alt=""></body></html>
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* Run For Life I game icon: Stefan and Luka, from behind, at the mouth of the cave, the light of the way out ahead.
+   Render at 1024x1024. ?mac  = macOS proportions (824 px tile with a shadow)
+                       ?flat = the whole square, no rounded corners (for the launcher's own masks) */
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:transparent}
+.tile{position:absolute;left:40px;top:40px;width:944px;height:944px;border-radius:208px;overflow:hidden;background:#070505}
+body.mac .tile{left:100px;top:100px;width:824px;height:824px;border-radius:186px;
+  box-shadow:0 28px 40px -12px rgba(0,0,0,.55),0 6px 12px rgba(0,0,0,.35)}
+body.flat .tile{left:0;top:0;width:1024px;height:1024px;border-radius:0}
+.layer{position:absolute;inset:0;width:100%;height:100%}
+/* the daylight beyond the mouth of the cave */
+.light{background:
+  radial-gradient(34% 30% at 50% 60%,#fffaf0 0%,#ffe7b8 26%,#f6b85a 52%,#c9762a 74%,#5a2c10 100%)}
+/* a bloom that spills over the edges of the rock */
+.bloom{background:radial-gradient(40% 38% at 50% 58%,rgba(255,196,110,.55),rgba(255,150,60,.18) 55%,rgba(255,140,50,0) 75%);
+  mix-blend-mode:screen}
+/* warm light on the floor, coming in from the mouth toward us */
+.spill{background:radial-gradient(30% 22% at 50% 80%,rgba(255,200,120,.75),rgba(210,120,45,.3) 50%,rgba(0,0,0,0) 85%)}
+.sil{position:absolute;width:73%;left:15.2%;top:23.6%;filter:brightness(0) drop-shadow(0 0 3px rgba(255,190,120,.85)) drop-shadow(0 0 14px rgba(255,150,60,.45))}
+.shadow{position:absolute;width:73%;left:15.2%;top:23.6%;filter:brightness(0) blur(9px);opacity:.6;
+  transform-origin:50% 83.4%;transform:scaleY(-.42)}
+.vignette{background:radial-gradient(75% 75% at 50% 55%,rgba(0,0,0,0) 55%,rgba(0,0,0,.65) 100%)}
+.gloss{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 30%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 0 0 2px rgba(255,255,255,.05);border-radius:inherit}
+</style></head><body><script>
+for (const k of ['mac','flat']) if (location.search.includes(k)) document.body.classList.add(k)
+</script>
+<div class="tile">
+  <div class="layer light"></div>
+  <svg class="layer" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+    <defs>
+      <radialGradient id="rock" cx="50%" cy="56%" r="62%">
+        <stop offset="0" stop-color="#7a4a26"/><stop offset=".33" stop-color="#4a2c18"/>
+        <stop offset=".55" stop-color="#22150e"/><stop offset="1" stop-color="#080606"/>
+      </radialGradient>
+      <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>
+      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3b2416"/><stop offset="1" stop-color="#0b0807"/>
+      </linearGradient>
+    </defs>
+    <!-- the rock around the mouth of the cave (the hole lets the light through) -->
+    <path fill="url(#rock)" fill-rule="evenodd" d="M0 0H1000V1000H0Z
+      M262 808 L276 712 L258 640 L284 560 L270 492 L300 420 L296 368 L330 318 L368 278 L404 252
+      L446 226 L478 214 L516 206 L556 214 L598 232 L632 258 L664 294 L686 340 L700 396 L722 452
+      L712 520 L736 590 L724 664 L742 740 L736 808 Z"/>
+    <!-- the edge of the rock catches the light -->
+    <path fill="none" stroke="#ffb35c" stroke-opacity=".55" stroke-width="7" stroke-linejoin="round" filter="url(#soft)"
+      d="M262 808 L276 712 L258 640 L284 560 L270 492 L300 420 L296 368 L330 318 L368 278 L404 252
+      L446 226 L478 214 L516 206 L556 214 L598 232 L632 258 L664 294 L686 340 L700 396 L722 452
+      L712 520 L736 590 L724 664 L742 740 L736 808"/>
+    <!-- the floor of the cave, a little lighter where the light falls -->
+    <path fill="url(#ground)" d="M0 790 Q250 770 500 780 Q760 770 1000 792 V1000 H0Z"/>
+  </svg>
+  <div class="layer spill"></div>
+  <div class="layer bloom"></div>
+  <img class="shadow" src="img/rfl-silhouettes.png" alt="">
+  <img class="sil" src="img/rfl-silhouettes.png" alt="">
+  <div class="layer vignette"></div>
+  <div class="layer gloss"></div>
+</div></body></html>
