@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-12T17:54:10.062Z",
+ "generated": "2026-12-12T18:04:27.137Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -361,6 +361,28 @@
     }
    },
    "versions": [
+    {
+     "version": "1.4.0",
+     "tag": "v1.4.0",
+     "date": "2026-12-12",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.4.0/RunForLife-Windows.zip",
+       "size": 304611195,
+       "sha256": "eef9c1f56c9dbe6eccac851710627edbde359ace9ae6c91a4dd1e8f56cb463af"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.4.0/RunForLife-macOS.zip",
+       "size": 328374135,
+       "sha256": "3ad946e12ec666dcbfe457d0359a8b746839c95b7d5847463d9c8dcf0fc4a46a"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.4.0/RunForLife-Linux.zip",
+       "size": 294914010,
+       "sha256": "f18238e546c1febfffa2bbdc430bb1ac3a463641c55c75c618bcfbde44ac2e22"
+      }
+     }
+    },
     {
      "version": "1.3.0",
      "tag": "v1.3.0",
