@@ -294,6 +294,9 @@ func _build_props() -> void:
 	var last_lantern := -100.0
 	var last_frame := -100.0
 	var rails_from := -1
+	var cliffs := []                             # foot of each climbing wall: no beams over the climbers' heads
+	for id in ["cliff1", "cliff2"]:
+		cliffs.append(S(M(id)).c)
 	for i in range(2, n - 2):
 		var s := S(i)
 		var c: Vector3 = s.c
@@ -309,24 +312,41 @@ func _build_props() -> void:
 			var rpos: Vector3 = c + side * sgn * (w - rng.randf_range(0.4, 1.0)) + Vector3.UP * -0.05
 			var rrot := rng.randf() * TAU
 			_wall_rock(rid, rpos, rrot, rng.randf_range(0.6, 1.6), side * sgn)
+		# partway up a climb or a drop, and right at a climbing wall, nothing stands on the floor
+		var prev: Vector3 = S(i - 1).c
+		var steep := absf(c.y - prev.y) > 0.5 * Vector2(c.x - prev.x, c.z - prev.z).length() + 0.05
+		var by_cliff := false
+		for f in cliffs:
+			if Vector2(c.x - f.x, c.z - f.z).length() < 4.5:
+				by_cliff = true
 		match a:
 			0:
-				if w < 4.0 and d - last_frame > 4.0:
+				if w < 4.0 and d - last_frame > 4.0 and not by_cliff:
 					last_frame = d
 					Props.mine_frame(self, c, side, t, w, s.h)
 				if d - last_lantern > 9.0:
 					last_lantern = d
 					var lp: Vector3 = c + side * (w * 0.55) + Vector3.UP * minf(s.h * 0.75, 3.0)
 					Props.hanging_lantern(self, lp)
-				if w < 4.0 and rails_from < 0:
+				# the rails run on level ground only: they end before a climb or a drop instead of going
+				# straight through the rock
+				if w < 4.0 and rails_from < 0 and not steep:
 					rails_from = i
-				elif (w >= 4.0 or i == n - 3) and rails_from >= 0:
-					if i - rails_from > 4:
-						Props.rails(self, S(rails_from).c + Vector3.UP * 0.02, c + Vector3.UP * 0.02)
+				elif (w >= 4.0 or i == n - 3 or steep) and rails_from >= 0:
+					var end := i
+					if steep:
+						end = i - 1
+						while end > rails_from and Vector2(prev.x - S(end).c.x, prev.z - S(end).c.z).length() < 1.6:
+							end -= 1                  # leave the foot of the wall clear
+					if end - rails_from > 4:
+						Props.rails(self, S(rails_from).c + Vector3.UP * 0.02, (S(end).c as Vector3) + Vector3.UP * 0.02)
 					rails_from = -1
 				if rng.randf() < 0.05:
 					var id: String = ["wooden_crate_01", "barrel_03", "wooden_bucket_01"][rng.randi() % 3]
-					Props.model(self, id, c + side * (w - 1.0) * (1 if rng.randf() < 0.5 else -1), rng.randf() * TAU, 1.0, true)
+					var bp: Vector3 = c + side * (w - 1.0) * (1 if rng.randf() < 0.5 else -1)
+					var by := rng.randf() * TAU
+					if not steep:                    # never hanging halfway up a climb or a drop
+						Props.model(self, id, bp, by, 1.0, true)
 			1:
 				if rng.randf() < 0.12:
 					var wp := cave.wall_point(i, rng.randf_range(15, 165))
@@ -346,7 +366,10 @@ func _build_props() -> void:
 					pw.rotation.y = rng.randf() * TAU
 			2:
 				if rng.randf() < 0.18:
-					Props.bones_pile(self, c + side * rng.randf_range(-w * 0.7, w * 0.7), rng.randi_range(2, 6))
+					var bp: Vector3 = c + side * rng.randf_range(-w * 0.7, w * 0.7)
+					var bn := rng.randi_range(2, 6)
+					if not steep and not by_cliff:
+						Props.bones_pile(self, bp, bn)
 				if rng.randf() < 0.06:
 					var rsgn := 1.0 if rng.randf() < 0.5 else -1.0
 					_wall_rock("rock_face_02", c + side * (w - 0.3) * rsgn + Vector3.UP * 0.2, rng.randf() * TAU, 1.2, side * rsgn)
@@ -446,23 +469,12 @@ func _wall_rock(id: String, pos: Vector3, rot: float, sc: float, out: Vector3) -
 	if need > 0.01:
 		n.queue_free()                         # would have to sink deep into the wall: leave it out
 		return
-	var sb := StaticBody3D.new()
+	var sb := _solid_hull(n, pts)
 	sb.name = "RockBody"
-	sb.collision_layer = Props.SOLID
-	var cs := CollisionShape3D.new()
-	var shp := ConvexPolygonShape3D.new()
-	var world_pts := PackedVector3Array()
-	for p in pts:
-		world_pts.append(rb * p)
-	shp.points = world_pts
-	cs.shape = shp
-	sb.add_child(cs)
-	add_child(sb)
-	sb.global_position = n.global_position
 	sb.add_to_group("wall_rocks")
-	var box := AABB(n.global_position + world_pts[0], Vector3.ZERO)
-	for p in world_pts:
-		box = box.expand(n.global_position + p)
+	var box := AABB(n.global_position + rb * pts[0], Vector3.ZERO)
+	for p in pts:
+		box = box.expand(n.global_position + rb * p)
 	_rocks.append({"node": n, "body": sb, "box": box})
 
 ## Takes away rocks that would hide or wall off something the heroes must reach (shrines, notes, herbs,
@@ -560,12 +572,50 @@ func _build_climbs() -> void:
 		z.top = (S(top_i).c as Vector3) + t * 1.0 + Vector3.UP * 0.1
 		z.wall_normal = -t
 		climb_zones.append(z)
-		# roots and an old ladder mark the climbable rock
-		var lad := Props.model(self, "wooden_ladder", (S(i).c as Vector3) + t * 0.15 + (S(i).s as Vector3) * 1.1, yaw_at(i) + PI, 1.0)
-		if lad:
-			lad.rotation.x = -0.25
-		Props.model(self, "root_cluster_01", (S(i).c as Vector3) + t * 0.3 - (S(i).s as Vector3) * 1.0 + Vector3.UP * 1.5, randf() * TAU, 1.6)
+		# roots and an old stepladder mark the climbable rock: at the foot of the wall, one on each side of
+		# the climbing line and never on it, so nobody climbs through them
+		var foot: Vector3 = (S(i).c as Vector3) + t * 0.2
+		var sd: Vector3 = S(i).s
+		_climb_prop("wooden_ladder", foot + sd * 1.6, yaw_at(i) + PI, 1.0, z, sd, 1.4)
+		_climb_prop("root_cluster_01", foot - sd * 1.8, yaw_at(i) + 0.4, 0.8, z, -sd, 0.9)
 		Props.light(self, z.base + Vector3.UP * 2.0 - t * 0.6, Color(1.0, 0.7, 0.4), 0.8, 6.0, false)
+
+## A prop at the foot of a climbing wall: stood on the floor, slid sideways (along away) until all of it is at
+## least gap from the climbing line, where the climbers' bodies go, and made solid so nobody walks through it.
+func _climb_prop(id: String, pos: Vector3, yaw: float, sc: float, z, away: Vector3, gap: float) -> void:
+	var n := Props.model(self, id, floor_at(pos) - Vector3.UP * 0.05, yaw, sc)
+	if n == null:
+		return
+	var pts := Props.hull(id, n)
+	if pts.size() < 4:
+		return
+	var line: Vector3 = z.base
+	for _pass in 4:
+		var need := 0.0
+		for p in pts:
+			need = maxf(need, gap - (n.global_transform * p - line).dot(away))
+		if need <= 0.01:
+			break
+		n.global_position += away * (need + 0.02)
+	_solid_hull(n, pts)
+
+## A solid body (heroes, monsters, the camera) the shape of a model's convex hull.
+func _solid_hull(n: Node3D, pts: PackedVector3Array) -> StaticBody3D:
+	var sb := StaticBody3D.new()
+	sb.name = "PropBody"
+	sb.collision_layer = Props.SOLID
+	var cs := CollisionShape3D.new()
+	var shp := ConvexPolygonShape3D.new()
+	var rb := n.global_transform.basis
+	var world_pts := PackedVector3Array()
+	for p in pts:
+		world_pts.append(rb * p)
+	shp.points = world_pts
+	cs.shape = shp
+	sb.add_child(cs)
+	add_child(sb)
+	sb.global_position = n.global_position
+	return sb
 
 func climb_zone_at(pos: Vector3, _fwd: Vector3):
 	for z in climb_zones:

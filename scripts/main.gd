@@ -285,6 +285,7 @@ func _on_finished() -> void:
 func _debug_shot() -> void:
 	var wait := float(_dbg.get("wait", "3"))
 	Inputs.gameplay = false
+	Inputs.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _dbg.has("at"):
 		var mark: String = _dbg.at
@@ -292,6 +293,14 @@ func _debug_shot() -> void:
 		level.place_heroes(level.floor_at(p), level.yaw_at(level.M(mark)))
 	if level.in_story():
 		level.skip_story()
+	if _dbg.has("climb"):
+		# --climb=0.5 --zone=0: hang on a climbing wall, that far up
+		var z = level.climb_zones[int(_dbg.get("zone", "0"))]
+		var into := -(z.wall_normal as Vector3)
+		level.place_heroes(level.floor_at((z.base as Vector3) - into * 0.6), atan2(-into.x, -into.z))
+		await get_tree().create_timer(0.3).timeout
+		level.dad.start_climb(z)
+		level.dad.climb_u = float(_dbg.climb)
 	if _dbg.has("spawn"):
 		for t in String(_dbg.spawn).split(","):
 			var m := level.spawn_monster(t, level.dad.global_position - level.dad.global_transform.basis.z * 4.0 + Vector3(randf_range(-2, 2), 0, 0), "idle")
@@ -306,6 +315,10 @@ func _debug_shot() -> void:
 			cam.yaw = level.dad.rotation.y + PI * 0.5
 		"high":
 			cam.pitch = -0.7
+	if _dbg.has("pitch"):
+		cam.pitch = float(_dbg.pitch)
+	if _dbg.has("yaw"):
+		cam.yaw = level.dad.rotation.y + float(_dbg.yaw)
 	if _dbg.has("act"):
 		level.dad.rig.play(_dbg.act, 0.0001)
 		level.dad.rig.act_t = float(_dbg.get("actt", "0.4"))
