@@ -32,7 +32,9 @@ if [ -n "${CSC_LINK:-}" ]; then
   codesign --verify --deep --strict --verbose=2 "$APP"
 else
   echo "No certificate: signing ad hoc"
-  CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --universal --publish never \
+  # The workflow passes CSC_LINK as an empty string when the secret is missing; electron-builder would read
+  # that as a file path (the project folder) and fail, so drop both variables here.
+  env -u CSC_LINK -u CSC_KEY_PASSWORD CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --universal --publish never \
     -c.mac.hardenedRuntime=false
   APP="$(ls -d dist/mac-universal/*.app | head -1)"
   codesign --force --deep --sign - "$APP"
