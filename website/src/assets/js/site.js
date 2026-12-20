@@ -5,6 +5,19 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SRB = document.documentElement.lang === 'sr';
 
+  /* ---- header account button: "Sign in", or your username once signed in (set by account.js) ---- */
+  const acct = $('[data-acct]');
+  if (acct) {
+    let who = null;
+    try { who = JSON.parse(localStorage.getItem('pb.account') || 'null'); } catch (e) { /* ignore */ }
+    if (who && who.name) {
+      acct.href = (SRB ? '/sr' : '') + '/account/';
+      $('[data-acct-name]', acct).textContent = who.name;
+      acct.title = who.name;
+      acct.classList.add('is-in');
+    }
+  }
+
   /* ---- mobile menu ---- */
   const toggle = $('.navtoggle');
   const nav = $('#mainnav');

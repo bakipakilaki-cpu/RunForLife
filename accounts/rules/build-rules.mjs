@@ -1,0 +1,478 @@
+// Builds database.rules.json for the PB Studios accounts database (Firebase project pb-studios).
+// Run: npm run rules   (then npm test, then npm run deploy:rules)
+// The data layout these rules protect is described in ../README.md.
+
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ADMIN_EMAIL = 'bakipakilaki@gmail.com';
+const INSTALL_BONUS_CENTS = 100; // 1.00 in the store currency, once per account
+// Credit packs sold through Ko-fi, in euro cents. Must match the Ko-fi shop items.
+const CREDIT_PACKS = [500, 1000, 2000];
+// Only the admin can take these usernames ("branko" is the admin's own).
+const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios', 'support', 'moderator', 'mod', 'system', 'official', 'staff'];
+
+// ---------- helpers ----------
+const signedIn = 'auth != null';
+const isAdmin = `(auth != null && ((auth.token.email == '${ADMIN_EMAIL}' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))`;
+const own = (v) => `(auth != null && auth.uid == ${v})`;
+const ownOrAdmin = (v) => `(${own(v)} || ${isAdmin})`;
+// The whole database as it will be after this write ("root" is the database before it).
+const newRoot = (depth) => 'newData' + '.parent()'.repeat(depth);
+const and = (...xs) => '(' + xs.join(' && ') + ')';
+const or = (...xs) => '(' + xs.join(' || ') + ')';
+const v = (expr) => ({ '.validate': expr });
+const str = (max) => v(`newData.isString() && newData.val().length <= ${max}`);
+const oneOf = (...words) => v(`newData.isString() && newData.val().matches(/^(${words.join('|')})$/)`);
+const int = (min = 0) => v(`newData.isNumber() && newData.val() >= ${min} && newData.val() % 1 == 0`);
+const ts = v('newData.isNumber()');
+const bool = v('newData.isBoolean()');
+const closed = v('false');
+const keyOk = (k, max = 40) => and(`${k}.length <= ${max}`, `${k}.matches(/^[a-z0-9_-]+$/)`);
+
+// ---------- library: how a player may add a game to their own library ----------
+// /library/$uid/$gameId  (depth 3)
+const L = newRoot(3);
+const libraryFree = and(
+  "newData.child('source').val() == 'free'",
+  "newData.child('at').val() == now",
+  "root.child('catalog').child($gameId).child('priceCents').val() == 0",
+);
+const libraryCode = and(
+  "newData.child('source').val() == 'code'",
+  "newData.child('at').val() == now",
+  "newData.child('ref').isString()",
+  "root.child('giftCodes').child(newData.child('ref').val()).child('gameId').val() == $gameId",
+  "!root.child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).exists()",
+  `${L}.child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).val() == now`,
+);
+const libraryCredits = and(
+  "newData.child('source').val() == 'credits'",
+  "newData.child('at').val() == now",
+  `${L}.child('wallets').child($uid).child('lastSpend').child('gameId').val() == $gameId`,
+  `${L}.child('wallets').child($uid).child('lastSpend').child('at').val() == now`,
+);
+
+// ---------- wallet: the only two changes a player may make to their own credits ----------
+// /wallets/$uid  (depth 2)
+const W = newRoot(2);
+const same = (field) => `newData.child('${field}').val() == data.child('${field}').val()`;
+const walletBonus = and(
+  'auth.token.email_verified == true',
+  "!data.child('installBonusAt').exists()",
+  "newData.child('installBonusAt').val() == now",
+  or(
+    and("data.child('balance').exists()", `newData.child('balance').val() == data.child('balance').val() + ${INSTALL_BONUS_CENTS}`),
+    and("!data.child('balance').exists()", `newData.child('balance').val() == ${INSTALL_BONUS_CENTS}`),
+  ),
+  same('earnedCents'), same('paidCents'), same('lastSpend/gameId'), same('lastSpend/at'),
+);
+const spendGame = "newData.child('lastSpend/gameId').val()";
+const spendPrice = `root.child('catalog').child(${spendGame}).child('priceCents').val()`;
+const walletSpend = and(
+  "newData.child('lastSpend/at').val() == now",
+  "newData.child('lastSpend/gameId').isString()",
+  `${spendPrice} > 0`,
+  "data.child('balance').exists()",
+  `newData.child('balance').val() == data.child('balance').val() - ${spendPrice}`,
+  `!root.child('library').child($uid).child(${spendGame}).exists()`,
+  `${W}.child('library').child($uid).child(${spendGame}).child('source').val() == 'credits'`,
+  same('installBonusAt'), same('earnedCents'), same('paidCents'),
+);
+
+// ---------- gift codes ----------
+// /giftCodeRedemptions/$code/$uid  (depth 3)
+const GC = "root.child('giftCodes').child($code)";
+const R = newRoot(3);
+const redeem = and(
+  own('$uid'),
+  '!data.exists()',
+  'newData.val() == now',
+  `${GC}.exists()`,
+  `${GC}.child('active').val() != false`,
+  or(`!${GC}.child('expiresAt').exists()`, `${GC}.child('expiresAt').val() > now`),
+  `${GC}.child('uses').val() < ${GC}.child('maxUses').val()`,
+  `${R}.child('giftCodes').child($code).child('uses').val() == ${GC}.child('uses').val() + 1`,
+  `${R}.child('library').child($uid).child(${GC}.child('gameId').val()).child('ref').val() == $code`,
+);
+
+// ---------- the rules ----------
+const rules = {
+  rules: {
+    '.read': false,
+    '.write': false,
+
+    // Extra admins by uid: set by hand in the Firebase console only.
+    admins: { '.read': isAdmin, '.write': false },
+
+    // Store data: public to read, admin writes.
+    catalog: {
+      '.read': true,
+      $gameId: {
+        '.write': isAdmin,
+        '.validate': and(keyOk('$gameId'), "newData.hasChildren(['title', 'priceCents'])"),
+        title: str(100),
+        priceCents: int(0),
+        currency: oneOf('EUR', 'USD'),
+        published: bool,
+      },
+    },
+    events: { '.read': true, $eventId: { '.write': isAdmin } },
+
+    // Hidden download links for paid games: only players who own the game can read them.
+    downloads: {
+      '.read': isAdmin,
+      $gameId: {
+        '.read': or(isAdmin, and(signedIn, "root.child('library').child(auth.uid).child($gameId).exists()")),
+        '.write': isAdmin,
+      },
+    },
+
+    // Private account data.
+    users: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        '.write': ownOrAdmin('$uid'),
+        createdAt: ts,
+        lang: oneOf('en', 'sr'),
+        appInstalledAt: ts,
+        settings: {
+          $key: v(and('$key.length <= 40', or('newData.isBoolean()', 'newData.isNumber()', and('newData.isString()', 'newData.val().length <= 200')))),
+        },
+        $other: closed,
+      },
+    },
+
+    // Public profile: anyone can open one by uid, nobody but the admin can list them all.
+    profiles: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': true,
+        '.write': or(
+          isAdmin,
+          and(own('$uid'), or('newData.exists()', `!${newRoot(2)}.child('usernames').child(data.child('username').val().toLowerCase()).exists()`)),
+        ),
+        '.validate': "newData.hasChildren(['username', 'createdAt'])",
+        username: v(and(
+          'newData.isString()',
+          `${newRoot(3)}.child('usernames').child(newData.val().toLowerCase()).val() == $uid`,
+          // Changing username frees the old one in the same write (no squatting several names).
+          or('!data.exists()', 'data.val().toLowerCase() == newData.val().toLowerCase()', `!${newRoot(3)}.child('usernames').child(data.val().toLowerCase()).exists()`),
+        )),
+        displayName: str(40),
+        bio: str(300),
+        avatarAt: ts,
+        createdAt: ts,
+        // Games shown on the profile: only games the player owns.
+        games: { $gameId: v(and('newData.val() == true', `${newRoot(4)}.child('library').child($uid).child($gameId).exists()`)) },
+        $other: closed,
+      },
+    },
+
+    // username (lowercase) -> uid. Used to add friends by username.
+    usernames: {
+      '.read': isAdmin,
+      $name: {
+        '.read': true,
+        '.write': or(isAdmin, and(signedIn, or(
+          and('!data.exists()', 'newData.val() == auth.uid', `!$name.matches(/^(${RESERVED.join('|')})$/)`),
+          and('data.val() == auth.uid', '!newData.exists()', or(
+            `!${newRoot(2)}.child('profiles').child(auth.uid).child('username').exists()`,
+            `${newRoot(2)}.child('profiles').child(auth.uid).child('username').val().toLowerCase() != $name`,
+          )),
+        ))),
+        '.validate': and(
+          'newData.isString()',
+          '$name.length >= 3', '$name.length <= 20', '$name.matches(/^[a-z0-9_]+$/)',
+          `${newRoot(2)}.child('profiles').child(newData.val()).child('username').isString()`,
+          `${newRoot(2)}.child('profiles').child(newData.val()).child('username').val().toLowerCase() == $name`,
+        ),
+      },
+    },
+
+    // Profile picture as a small data URL (the app resizes it to 256 px before upload).
+    avatars: {
+      $uid: {
+        '.read': true,
+        '.write': ownOrAdmin('$uid'),
+        '.validate': and('newData.isString()', 'newData.val().length <= 150000', or(
+          "newData.val().beginsWith('data:image/webp;base64,')",
+          "newData.val().beginsWith('data:image/jpeg;base64,')",
+          "newData.val().beginsWith('data:image/png;base64,')",
+        )),
+      },
+    },
+
+    // Online / offline / in-game, for the friends list.
+    status: {
+      $uid: {
+        '.read': signedIn,
+        '.write': own('$uid'),
+        '.validate': "newData.hasChildren(['state', 'lastChanged'])",
+        state: oneOf('online', 'offline', 'away', 'in-game'),
+        lastChanged: ts,
+        game: str(40),
+        $other: closed,
+      },
+    },
+
+    // ---------- friends ----------
+    blocked: {
+      $uid: {
+        '.read': own('$uid'),
+        $other: { '.write': own('$uid'), '.validate': 'newData.val() == true' },
+      },
+    },
+    // friendRequests/<to>/<from>
+    friendRequests: {
+      $to: {
+        '.read': own('$to'),
+        $from: {
+          '.read': own('$from'),
+          '.write': or(
+            and(own('$from'), '$from != $to', or('!newData.exists()', and(
+              '!data.exists()',
+              "root.child('profiles').child($to).exists()",
+              "!root.child('friends').child($from).child($to).exists()",
+              "!root.child('blocked').child($to).child($from).exists()",
+            ))),
+            and(own('$to'), '!newData.exists()'),
+          ),
+          '.validate': "newData.hasChildren(['at', 'username'])",
+          at: v('newData.val() == now'),
+          username: v("newData.isString() && newData.val() == root.child('profiles').child($from).child('username').val()"),
+          $other: closed,
+        },
+      },
+    },
+    // sentRequests/<from>/<to> = true: the sender's own list of pending requests (same write as the request).
+    // The receiver removes it when accepting or declining.
+    sentRequests: {
+      $uid: {
+        '.read': own('$uid'),
+        $to: {
+          '.write': or(own('$uid'), and(own('$to'), '!newData.exists()')),
+          '.validate': and('newData.val() == true', `${newRoot(3)}.child('friendRequests').child($to).child($uid).exists()`),
+        },
+      },
+    },
+    // friends/<uid>/<friendUid> = true, written on both sides when a request is accepted.
+    friends: {
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        $other: {
+          '.write': and(signedIn, '$uid != $other', or(
+            and('!newData.exists()', or('auth.uid == $uid', 'auth.uid == $other')),
+            and('!data.exists()', or(
+              and('auth.uid == $uid', "root.child('friendRequests').child($uid).child($other).exists()"),
+              and('auth.uid == $other', "root.child('friendRequests').child($other).child($uid).exists()"),
+            )),
+          )),
+          '.validate': 'newData.val() == true',
+        },
+      },
+    },
+
+    // ---------- voice chat (WebRTC signalling between friends) ----------
+    callInbox: {
+      $uid: {
+        '.read': own('$uid'),
+        $callId: {
+          '.write': and(signedIn, or(
+            and('auth.uid == $uid', '!newData.exists()'),
+            and('!newData.exists()', "data.child('from').val() == auth.uid"),
+            and(
+              '!data.exists()',
+              "newData.child('from').val() == auth.uid",
+              "root.child('friends').child($uid).child(auth.uid).exists()",
+              "root.child('friends').child(auth.uid).child($uid).exists()",
+              "!root.child('blocked').child($uid).child(auth.uid).exists()",
+            ),
+          )),
+          '.validate': "newData.hasChildren(['from', 'at'])",
+          from: v('newData.isString()'),
+          at: v('newData.val() == now'),
+          $other: closed,
+        },
+      },
+    },
+    calls: {
+      $callId: {
+        '.read': and(signedIn, or("data.child('from').val() == auth.uid", "data.child('to').val() == auth.uid")),
+        '.write': and(signedIn, or(
+          and('data.exists()', or("data.child('from').val() == auth.uid", "data.child('to').val() == auth.uid")),
+          and(
+            '!data.exists()',
+            "newData.child('from').val() == auth.uid",
+            "newData.child('to').isString()",
+            "root.child('friends').child(auth.uid).child(newData.child('to').val()).exists()",
+          ),
+        )),
+        '.validate': "newData.hasChildren(['from', 'to', 'createdAt'])",
+        from: v("newData.isString() && (!data.exists() || newData.val() == data.val())"),
+        to: v("newData.isString() && (!data.exists() || newData.val() == data.val())"),
+        createdAt: v("newData.isNumber() && (!data.exists() || newData.val() == data.val())"),
+        status: oneOf('ringing', 'accepted', 'declined', 'ended', 'missed'),
+        offer: { type: str(20), sdp: str(30000), $other: closed },
+        answer: { type: str(20), sdp: str(30000), $other: closed },
+        callerCandidates: { $id: { candidate: str(1000), sdpMid: str(50), sdpMLineIndex: int(0), usernameFragment: str(100), $other: closed } },
+        calleeCandidates: { $id: { candidate: str(1000), sdpMid: str(50), sdpMLineIndex: int(0), usernameFragment: str(100), $other: closed } },
+        $other: closed,
+      },
+    },
+
+    // ---------- games ----------
+    // Saves, trophies and strength level, per game, only for the player.
+    progress: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        $gameId: {
+          '.write': ownOrAdmin('$uid'),
+          '.validate': "root.child('catalog').child($gameId).exists()",
+          updatedAt: ts,
+          strength: v('newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000'),
+          playSeconds: int(0),
+          trophies: { $trophyId: v(and(keyOk('$trophyId'), 'newData.isNumber()')) },
+          saves: {
+            $slot: {
+              '.validate': and(keyOk('$slot', 20), "newData.hasChildren(['data', 'savedAt'])"),
+              data: str(500000),
+              savedAt: ts,
+              label: str(80),
+              $other: closed,
+            },
+          },
+          $other: closed,
+        },
+      },
+    },
+
+    // Games a player owns. Players can add a game only: free, with a gift code, or paid with credits.
+    library: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        $gameId: {
+          '.write': or(isAdmin, and(own('$uid'), '!data.exists()', or(libraryFree, libraryCode, libraryCredits))),
+          '.validate': and("newData.hasChildren(['source', 'at'])", "root.child('catalog').child($gameId).exists()"),
+          source: oneOf('free', 'code', 'credits', 'purchase', 'admin', 'event'),
+          at: ts,
+          ref: str(100),
+          orderId: str(100),
+          $other: closed,
+        },
+      },
+    },
+
+    // Credits, in cents of the store currency.
+    wallets: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        '.write': or(isAdmin, and(own('$uid'), or(walletBonus, walletSpend))),
+        '.validate': "newData.hasChildren(['balance'])",
+        balance: int(0),
+        installBonusAt: ts,
+        installPlatform: oneOf('windows', 'macos', 'linux', 'android', 'ios'),
+        earnedCents: int(0),
+        paidCents: int(0),
+        lastSpend: { '.validate': "newData.hasChildren(['gameId', 'at'])", gameId: str(40), at: ts, $other: closed },
+        $other: closed,
+      },
+    },
+
+    // Gift codes: the admin makes them; a player can read one only by knowing it.
+    giftCodes: {
+      '.read': isAdmin,
+      $code: {
+        '.read': signedIn,
+        '.write': isAdmin,
+        '.validate': and('$code.length >= 8', '$code.length <= 40', '$code.matches(/^[A-Z0-9-]+$/)', "newData.hasChildren(['gameId', 'maxUses', 'uses', 'createdAt'])"),
+        gameId: v("newData.isString() && root.child('catalog').child(newData.val()).exists()"),
+        maxUses: int(1),
+        uses: {
+          '.write': and(
+            signedIn,
+            'newData.val() == data.val() + 1',
+            "!root.child('giftCodeRedemptions').child($code).child(auth.uid).exists()",
+            `${newRoot(3)}.child('giftCodeRedemptions').child($code).child(auth.uid).val() == now`,
+          ),
+          '.validate': "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('maxUses').val()",
+        },
+        active: bool,
+        expiresAt: ts,
+        event: str(100),
+        note: str(200),
+        createdAt: ts,
+        $other: closed,
+      },
+    },
+    giftCodeRedemptions: {
+      '.read': isAdmin,
+      $code: {
+        '.read': isAdmin,
+        $uid: {
+          '.read': ownOrAdmin('$uid'),
+          '.write': or(isAdmin, redeem),
+          '.validate': 'newData.isNumber()',
+        },
+      },
+    },
+
+    // ---------- payments (Ko-fi) ----------
+    carts: {
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        $gameId: {
+          '.write': ownOrAdmin('$uid'),
+          '.validate': and("root.child('catalog').child($gameId).exists()", "newData.hasChildren(['at'])"),
+          at: ts,
+          $other: closed,
+        },
+      },
+    },
+    // A player opens a pending order; only the admin / payment server marks it paid.
+    orders: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        $orderId: {
+          '.write': or(isAdmin, and(own('$uid'), or(
+            and('!data.exists()', "newData.child('status').val() == 'pending'", "newData.child('createdAt').val() == now"),
+            and("data.child('status').val() == 'pending'", '!newData.exists()'),
+          ))),
+          // Either a game (gameId) or a credit pack (pack), never both.
+          '.validate': and("newData.hasChildren(['priceCents', 'status', 'createdAt'])", "newData.hasChild('gameId') != newData.hasChild('pack')"),
+          gameId: v("newData.isString() && root.child('catalog').child(newData.val()).exists()"),
+          pack: v(`newData.isNumber() && (${CREDIT_PACKS.map((c) => `newData.val() == ${c}`).join(' || ')})`),
+          priceCents: v(or(
+            "newData.isNumber() && newData.parent().hasChild('gameId') && newData.val() == root.child('catalog').child(newData.parent().child('gameId').val()).child('priceCents').val()",
+            "newData.isNumber() && newData.parent().hasChild('pack') && newData.val() == newData.parent().child('pack').val()",
+          )),
+          email: str(200),
+          status: oneOf('pending', 'paid', 'cancelled', 'failed', 'refunded'),
+          createdAt: ts,
+          paidAt: ts,
+          method: oneOf('paypal', 'card', 'credits', 'code'),
+          kofiTxId: str(100),
+          creditsEarnedCents: int(0),
+          $other: closed,
+        },
+      },
+    },
+    // What the account page shows about payment methods (PayPal email, last card digits).
+    // Written only by the payment server; full card data is never stored anywhere here.
+    billing: {
+      '.read': isAdmin,
+      $uid: { '.read': ownOrAdmin('$uid'), '.write': isAdmin },
+    },
+    // Raw Ko-fi webhook events, for the admin.
+    payments: { '.read': isAdmin, '.write': isAdmin },
+  },
+};
+
+const out = fileURLToPath(new URL('../database.rules.json', import.meta.url));
+writeFileSync(out, JSON.stringify(rules, null, 2) + '\n');
+console.log('wrote', out);

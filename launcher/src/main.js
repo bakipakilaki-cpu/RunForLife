@@ -6,12 +6,16 @@ const { PLATFORM, readJSON, writeJSON, cmpVer, defaultLibraryDir, getJSON } = re
 const games = require('./lib/games');
 const selfupdate = require('./lib/selfupdate');
 const trophies = require('./lib/trophies');
+const accountLib = require('./lib/account');
 
 const SITE = 'https://pbstudios.web.app';
 const CATALOG_URL = process.env.PBS_CATALOG || `${SITE}/api/catalog.json`;
 const APP_REPO = 'bakipakilaki-cpu/RunForLife';
 const APP_PREFIX = 'app-v';
 const PROTOCOL = 'pbstudios';
+// Development only: PBS_EMULATORS=1 signs in against the local Firebase emulators, PBS_SITE=<url> uses a local website.
+const DEV_EMULATORS = !app.isPackaged && process.env.PBS_EMULATORS === '1';
+const ACCOUNT_SITE = (!app.isPackaged && process.env.PBS_SITE) || SITE;
 
 /* ---------- single instance + deep links (pbstudios://install/<slug>?version=1.1.0) ---------- */
 // Developer aid: PBS_DATA=<folder> runs a second, separate copy with its own data (used for screenshots).
@@ -49,6 +53,8 @@ const notices = [];
 let appUpdate = { state: 'idle' };
 let win = null;
 let online = true;
+let account = null;             // PB Studios account (lib/account.js), made once the app is ready
+let wasSignedIn = false;
 
 const saveSettings = () => writeJSON(F.settings, settings);
 const saveInstalls = () => writeJSON(F.installs, installs);
@@ -64,6 +70,7 @@ function state() {
     settings, installs, catalog, versions, running, trophies: trophyState,
     queue: queue.map((q) => ({ ...q })), job: job && { slug: job.slug, version: job.version, phase: job.phase, done: job.done, total: job.total, speed: job.speed },
     appUpdate, accent: accentColor(), dark: nativeTheme.shouldUseDarkColors, notices: notices.splice(0),
+    account: account ? account.info() : { status: 'loading' },
   };
 }
 function push() {
@@ -122,7 +129,9 @@ function autoUpdate() {
 }
 
 /* ---------- install queue ---------- */
+const signedIn = () => !!account && account.info().status === 'signedIn';
 function enqueue(slug, version, auto = false) {
+  if (!signedIn()) throw new Error(T('Sign in first.', 'Prvo se prijavi.'));
   const g = gameOf(slug);
   const list = versions[slug] || [];
   const v = version ? list.find((x) => x.version === version) : list[0];
@@ -407,10 +416,12 @@ H('uninstall', async (slug) => {
 });
 H('play', (slug) => {
   needGame(slug);
+  if (!signedIn()) throw new Error(T('Sign in first.', 'Prvo se prijavi.'));
   const rec = installs[slug];
   if (!rec || running[slug]) return;
   if (!games.verify(rec)) throw new Error(T('The game files are missing. Use Repair to install them again.', 'Fajlovi igre nedostaju. Izaberi Popravi da ih ponovo instaliraš.'));
   running[slug] = true;
+  account.setStatus('in-game', slug);
   rec.lastPlayed = new Date().toISOString();
   saveInstalls();
   push();
@@ -419,6 +430,7 @@ H('play', (slug) => {
     clearInterval(poll);
     setTimeout(() => checkTrophies(false), 1500);
     delete running[slug];
+    account.setStatus('online');
     if (installs[slug]) { installs[slug].playTime = (installs[slug].playTime || 0) + Math.round(secs); saveInstalls(); }
     if (err) notify('error', err.message, slug);
     if (settings.hideWhilePlaying && win && !win.isVisible()) win.show();
@@ -453,11 +465,40 @@ H('choose-folder', async () => {
 H('refresh', async () => { await refreshCatalog(); await detectInstalled(); checkTrophies(false); autoUpdate(); });
 H('check-app-update', () => checkAppUpdate(true));
 H('apply-app-update', () => applyAppUpdate());
-H('open-external', (url) => { if (/^https:\/\/(pbstudios\.web\.app|github\.com)\//.test(url)) shell.openExternal(url); });
+H('open-external', (url) => { if (/^https:\/\/(pbstudios\.web\.app|github\.com|ko-fi\.com)\//.test(url)) shell.openExternal(url); });
+
+/* account: the window only ever gets the result, never the login tokens */
+const str = (v) => String(v ?? '').slice(0, 200);
+H('acct-signin', (email, password) => account.signIn(str(email), str(password)));
+H('acct-signup', (username, email, password, password2) => account.signUp(str(username), str(email), str(password), str(password2)));
+H('acct-google', () => account.google(settings.language));
+H('acct-google-cancel', () => account.cancelGoogle());
+H('acct-reset', (email) => account.reset(str(email)));
+H('acct-username', (name) => account.chooseUsername(str(name)));
+H('acct-resend', () => account.resendVerify());
+H('acct-reload', () => account.reload());
+H('acct-signout', async () => { await account.setStatus('offline'); account.signOut(); });
+H('acct-web', () => shell.openExternal(`${ACCOUNT_SITE}${settings.language === 'sr' ? '/sr' : ''}/account/`));
+H('friends', () => account.friends());
+H('buy-credits', (cents) => account.buyCredits(cents));
+H('friend-add', (name) => account.addFriend(str(name)));
+H('friend-accept', (uid) => account.acceptFriend(str(uid)));
+H('friend-decline', (uid) => account.declineFriend(str(uid)));
+H('friend-cancel', (uid) => account.cancelRequest(str(uid)));
+H('friend-remove', (uid) => account.removeFriend(str(uid)));
 
 /* ---------- start ---------- */
 app.setAppUserModelId('rs.pbstudios.app');
 app.whenReady().then(async () => {
+  account = accountLib.create({
+    file: path.join(DATA, DEV_EMULATORS ? 'account-emulators.bin' : 'account.bin'),
+    emulators: DEV_EMULATORS, site: ACCOUNT_SITE, platform: PLATFORM, T,
+    openUrl: (url) => shell.openExternal(url),
+    onChange: () => { push(); const on = signedIn(); if (on && !wasSignedIn) account.setStatus('online'); wasSignedIn = on; },
+    onBonus: () => notify('ok', T('You got €1 in credits for using the PB Studios App.', 'Dobio si 1 € kredita za korišćenje PB Studios aplikacije.')),
+  });
+  account.start();
+  setInterval(() => { if (signedIn()) account.setStatus(Object.keys(running)[0] ? 'in-game' : 'online', Object.keys(running)[0]); }, 5 * 60 * 1000);
   buildMenu();
   nativeTheme.themeSource = settings.theme;
   createWindow();
@@ -481,6 +522,14 @@ app.whenReady().then(async () => {
       message: T('Move PB Studios to your Applications folder?', 'Premestiti PB Studios u folder Applications?'), detail: T('It then shows up in Launchpad and can update itself.', 'Tada se pojavljuje u Launchpadu i može sam da se ažurira.') });
     if (r.response === 0) { try { app.moveToApplicationsFolder(); } catch (e) { notify('error', e.message); } }
   }
+});
+// Friends see you as offline once the app closes.
+let statusClosed = false;
+app.on('will-quit', (e) => {
+  if (statusClosed || !signedIn()) return;
+  statusClosed = true;
+  e.preventDefault();
+  Promise.race([account.setStatus('offline'), new Promise((r) => setTimeout(r, 1500))]).finally(() => app.quit());
 });
 app.on('activate', () => { if (!win) createWindow(); else win.show(); });
 app.on('window-all-closed', () => { if (PLATFORM !== 'macos') app.quit(); });

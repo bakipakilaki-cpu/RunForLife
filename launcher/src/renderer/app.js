@@ -35,8 +35,14 @@
     shrine: '<path d="M12 3c1.5 2.2 3 3.6 3 5.5a3 3 0 0 1-6 0C9 6.6 10.5 5.2 12 3zM5 21h14M7 21v-5h10v5M4 16h16"/>',
     heart: '<path d="M12 20s-7-4.4-9-9c-1.3-3 .8-6.5 4.2-6.5 2 0 3.5 1.2 4.8 3 1.3-1.8 2.8-3 4.8-3 3.4 0 5.5 3.5 4.2 6.5-2 4.6-9 9-9 9z"/>',
     note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',
+    friends: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6m1.5-9.5a2.5 2.5 0 1 0 0-5M18 14c1.8.6 3 2.4 3 4.5"/>',
+    user: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/>',
+    mail: '<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',
+    logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
     coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6c0 2.4-5 1.2-5 3.6 0 1 1.1 1.8 2.5 1.8s2.5-.6 2.5-1.5"/>',
   };
+  const GOOGLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h6a5.1 5.1 0 0 1-2.2 3.4v2.8h3.6c2-1.9 3.2-4.7 3.2-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4z"/></svg>';
   const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</g></svg>`;
 
   let S = null;                       // state from the main process
@@ -44,6 +50,16 @@
   const history = [];
   let lastSig = '';
   let query = '';
+  // account screens (shown over the whole app until signed in)
+  let authView = 'signin';            // signin | signup | reset
+  let authMsg = null;                 // { kind: 'error' | 'ok', text }
+  let authBusy = false;
+  let lastAuthSig = '';
+  const authVals = {};                // typed values survive re-renders
+  // friends
+  let F = { friends: [], incoming: [], outgoing: [], loaded: false };
+  let friendVal = '';
+  let friendMsg = null;
 
   const L = () => window.I18N[(S && S.settings.language) || 'en'];
   const t = (k, vars) => { let s = L()[k] ?? window.I18N.en[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
@@ -283,6 +299,123 @@
       ${S.queue.length ? `<h2 class="sub">${esc(t('upNext'))}</h2>${S.queue.map((q) => row(q.slug, q.version, false)).join('')}` : ''}</section>`;
   }
 
+  /* ---------- account ---------- */
+  const A = () => (S && S.account) || { status: 'loading' };
+  const money = (c) => new Intl.NumberFormat(lang() === 'sr' ? 'sr-Latn-RS' : 'en-IE', { style: 'currency', currency: 'EUR' }).format((c || 0) / 100);
+  function avatar(p, cls = '') {
+    const src = p && typeof p.avatar === 'string' && p.avatar.startsWith('data:image/') ? p.avatar : '';
+    const letter = ((p && (p.displayName || p.username)) || '?').charAt(0).toUpperCase();
+    return `<span class="avatar ${cls}">${src ? `<img src="${esc(src)}" alt="">` : esc(letter)}</span>`;
+  }
+  const field = (name, label, type = 'text', extra = '') => `<label class="field"><span>${esc(label)}</span><input name="${name}" type="${type}" value="${esc(authVals[name] || '')}" spellcheck="false" ${extra}></label>`;
+  const msgHtml = (m) => (m && m.text ? `<p class="msg msg-${m.kind}" role="alert">${esc(m.text)}</p>` : '');
+
+  function authCard() {
+    const a = A();
+    if (a.status === 'loading') return `<div class="auth-card glass"><div class="spinner"></div><p class="muted">${esc(t('loadingAccount'))}</p></div>`;
+    if (a.status === 'needsUsername') {
+      if (authVals.username === undefined && a.suggestion && a.suggestion.length >= 3) authVals.username = a.suggestion;
+      return `<form class="auth-card glass" data-auth-form="username">
+        <h1>${esc(t('chooseUsername'))}</h1><p class="muted">${esc(t('chooseUsernameText'))}</p>${msgHtml(authMsg)}
+        ${field('username', t('username'), 'text', 'maxlength="20" autocomplete="username" autofocus')}<small class="hint">${esc(t('usernameHint'))}</small>
+        <button class="btn btn-accent btn-lg" type="submit"${authBusy ? ' disabled' : ''}>${esc(t('continue'))}</button>
+        <p class="auth-alt"><button class="link" type="button" data-auth-signout>${esc(t('signOut'))}</button></p></form>`;
+    }
+    if (a.waitingGoogle) return `<div class="auth-card glass"><div class="spinner"></div><h1>${esc(t('googleWaiting'))}</h1><p class="muted">${esc(t('googleWaitingText'))}</p>
+      <button class="btn btn-soft btn-lg" type="button" data-auth-google-cancel>${esc(t('cancel'))}</button></div>`;
+    const google = `<button class="btn btn-google btn-lg" type="button" data-auth-google${authBusy ? ' disabled' : ''}>${GOOGLE}<span>${esc(t('withGoogle'))}</span></button><div class="auth-or"><span>${esc(t('or'))}</span></div>`;
+    const err = a.error && !authMsg ? { kind: 'error', text: a.error } : authMsg;
+    if (authView === 'signup') return `<form class="auth-card glass" data-auth-form="signup">
+      <h1>${esc(t('createAccount'))}</h1><p class="muted">${esc(t('createAccountText'))}</p>${msgHtml(err)}${google}
+      ${field('username', t('username'), 'text', 'maxlength="20" autocomplete="username"')}<small class="hint">${esc(t('usernameHint'))}</small>
+      ${field('email', t('email'), 'email', 'autocomplete="email"')}${field('password', t('password'), 'password', 'autocomplete="new-password"')}<small class="hint">${esc(t('passwordHint'))}</small>
+      ${field('password2', t('repeatPassword'), 'password', 'autocomplete="new-password"')}
+      <button class="btn btn-accent btn-lg" type="submit"${authBusy ? ' disabled' : ''}>${esc(t('createAccount'))}</button>
+      <p class="auth-alt">${esc(t('haveAccount'))} <button class="link" type="button" data-auth-view="signin">${esc(t('signIn'))}</button></p></form>`;
+    if (authView === 'reset') return `<form class="auth-card glass" data-auth-form="reset">
+      <h1>${esc(t('resetTitle'))}</h1><p class="muted">${esc(t('resetText'))}</p>${msgHtml(err)}
+      ${field('email', t('email'), 'email', 'autocomplete="email"')}
+      <button class="btn btn-accent btn-lg" type="submit"${authBusy ? ' disabled' : ''}>${esc(t('sendLink'))}</button>
+      <p class="auth-alt"><button class="link" type="button" data-auth-view="signin">${esc(t('backToSignIn'))}</button></p></form>`;
+    return `<form class="auth-card glass" data-auth-form="signin">
+      <h1>${esc(t('signInTitle'))}</h1><p class="muted">${esc(t('signInText'))}</p>${msgHtml(err)}${google}
+      ${field('email', t('email'), 'email', 'autocomplete="email"')}${field('password', t('password'), 'password', 'autocomplete="current-password"')}
+      <button class="link forgot" type="button" data-auth-view="reset">${esc(t('forgot'))}</button>
+      <button class="btn btn-accent btn-lg" type="submit"${authBusy ? ' disabled' : ''}>${esc(t('signIn'))}</button>
+      <p class="auth-alt">${esc(t('noAccount'))} <button class="link" type="button" data-auth-view="signup">${esc(t('createAccount'))}</button></p></form>`;
+  }
+  function renderAuth() {
+    const a = A();
+    const box = $('#auth');
+    const show = a.status !== 'signedIn';
+    document.body.classList.toggle('locked', show);
+    box.hidden = !show;
+    if (!show) { lastAuthSig = ''; return; }
+    const sig = JSON.stringify([a.status, a.waitingGoogle, a.error, a.suggestion, authView, authMsg, authBusy, lang(), S.dark]);
+    if (sig === lastAuthSig) return;
+    lastAuthSig = sig;
+    const focused = document.activeElement && document.activeElement.name;
+    box.innerHTML = `<div class="auth-drag"></div><div class="auth-brand"><img src="assets/pb-mark.svg" alt=""><span><b>PB</b> STUDIOS</span></div>${authCard()}
+      <div class="auth-lang">${[['en', 'English'], ['sr', 'Srpski']].map(([v, l]) => `<button type="button" data-set="language" data-val="${v}" class="${lang() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const f = focused && box.querySelector(`input[name="${focused}"]`);
+    if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  }
+  async function authRun(fn, okText) {
+    authBusy = true; authMsg = null; renderAuth();
+    try { await fn(); if (okText) authMsg = { kind: 'ok', text: okText }; }
+    catch (e) { if (e.message) authMsg = { kind: 'error', text: e.message }; }
+    finally { authBusy = false; lastAuthSig = ''; renderAuth(); }
+  }
+
+  function viewAccount() {
+    const a = A();
+    return `<section class="sect"><h1>${esc(t('account'))}</h1>
+      <div class="card glass acct-head">${avatar(a, 'avatar-lg')}<div><h2>${esc(a.displayName || a.username)}</h2><p class="muted">@${esc(a.username)} · ${esc(a.email)} · ${esc(a.emailVerified ? t('verified') : t('notVerified'))}</p></div></div>
+      ${a.password && !a.emailVerified ? `<div class="card glass notice"><div><b>${esc(t('verifyTitle'))}</b><p class="muted">${esc(t('verifyText', { email: a.email }))}</p></div>
+        <div class="row"><button class="btn btn-soft" type="button" data-acct-resend>${esc(t('sendAgain'))}</button><button class="btn btn-soft" type="button" data-acct-reload>${esc(t('iVerified'))}</button></div></div>` : ''}
+      <div class="card glass"><h3>${esc(t('credits'))}</h3><p class="credits">${esc(money(a.credits))}</p>
+        <p class="muted">${esc(a.emailVerified ? t('creditsText') : t('creditsPending'))}</p>
+        ${a.emailVerified ? `<div class="buy"><b>${esc(t('buyCredits'))}</b>
+          <div class="packs">${[500, 1000, 2000].map((c) => `<button class="pack" type="button" data-buy-pack="${c}"><b>${esc(money(c))}</b><span>${esc(t('nCredits', { n: c / 100 }))}</span></button>`).join('')}</div>
+          <p class="muted small">${esc(t('buyHow', { email: a.email }))}</p>
+          <p class="secure">${ic('lock')}<span>${esc(t('secured'))}</span></p></div>` : ''}</div>
+      <div class="card glass"><h3>${esc(t('tip'))}</h3>
+        <div class="set-row"><span><b>${esc(t('tipText'))}</b><small>ko-fi.com/pb_studios</small></span><button class="btn btn-kofi" type="button" data-web="https://ko-fi.com/pb_studios">${ic('heart')}<span>${esc(t('tipBtn'))}</span></button></div></div>
+      <div class="card glass"><h3>${esc(t('account'))}</h3>
+        <div class="set-row"><span><b>${esc(t('manageWeb'))}</b><small>${esc(t('manageWebText'))}</small></span><button class="btn btn-soft" type="button" data-acct-web>${ic('globe')}<span>${esc(t('website2'))}</span></button></div>
+        <div class="set-row"><span><b>${esc(t('signOut'))}</b><small>${esc(t('signOutText'))}</small></span><button class="btn btn-soft" type="button" data-auth-signout>${ic('logout')}<span>${esc(t('signOut'))}</span></button></div>
+      </div></section>`;
+  }
+
+  /* ---------- friends ---------- */
+  async function loadFriends() {
+    if (A().status !== 'signedIn') return;
+    try { F = { ...(await window.pb.friends.list()), loaded: true }; }
+    catch (e) { F = { ...F, loaded: true }; if (route.view === 'friends') friendMsg = { kind: 'error', text: e.message }; }
+    render();
+  }
+  const statusText = (p) => (p.state === 'in-game' ? t('playingGame', { g: (game(p.game) && txt(game(p.game)).shortTitle) || p.game || '' }) : p.state === 'online' || p.state === 'away' ? t('online') : t('offlineState'));
+  function personRow(p, buttons, sub) {
+    return `<div class="friend glass">${avatar(p)}<div class="friend-info"><b>${esc(p.displayName || p.username)}</b><span class="muted">@${esc(p.username)}${sub ? ` · ${sub}` : ''}</span></div><div class="row">${buttons}</div></div>`;
+  }
+  function viewFriends() {
+    const sorted = [...F.friends].sort((x, y) => (x.state === 'offline') - (y.state === 'offline') || x.username.localeCompare(y.username));
+    return `<section class="sect friends"><h1>${esc(t('friends'))}</h1>
+      <form class="card glass add-friend" data-friend-form><h3>${esc(t('addFriend'))}</h3>
+        <div class="add-row"><label class="field grow"><input name="friend" type="text" maxlength="20" spellcheck="false" placeholder="${esc(t('friendPlaceholder'))}" value="${esc(friendVal)}"></label>
+        <button class="btn btn-accent" type="submit">${ic('plus')}<span>${esc(t('sendRequest'))}</span></button></div>${msgHtml(friendMsg)}
+        <small class="hint">${esc(t('yourUsername', { u: A().username || '' }))}</small></form>
+      ${F.incoming.length ? `<h2 class="sub">${esc(t('requests'))} <i class="count">${F.incoming.length}</i></h2>${F.incoming.map((p) => personRow(p,
+        `<button class="btn btn-accent" type="button" data-friend-accept="${esc(p.uid)}">${esc(t('accept'))}</button><button class="btn btn-soft" type="button" data-friend-decline="${esc(p.uid)}">${esc(t('decline'))}</button>`, esc(t('wantsToBeFriends')))).join('')}` : ''}
+      <h2 class="sub">${esc(t('yourFriends'))}${F.friends.length ? ` <span class="muted">${F.friends.length}</span>` : ''}</h2>
+      ${!F.loaded ? `<p class="muted">${esc(t('loading'))}</p>` : sorted.length ? sorted.map((p) => personRow(p,
+        `<button class="icon-btn" type="button" data-friend-remove="${esc(p.uid)}" data-name="${esc(p.username)}" title="${esc(t('removeFriend'))}">${ic('x')}</button>`,
+        `<span class="dot ${esc(p.state)}"></span>${esc(statusText(p))}`)).join('') : `<p class="muted">${esc(t('noFriends'))}</p>`}
+      ${F.outgoing.length ? `<h2 class="sub">${esc(t('sent'))}</h2>${F.outgoing.map((p) => personRow(p,
+        `<button class="btn btn-soft" type="button" data-friend-cancel="${esc(p.uid)}">${esc(t('cancelRequest'))}</button>`, esc(t('waitingAnswer')))).join('')}` : ''}
+    </section>`;
+  }
+
   function seg(key, options) {
     return `<div class="seg" role="radiogroup">${options.map(([v, label]) => `<button type="button" role="radio" aria-checked="${S.settings[key] === v}" data-set="${key}" data-val="${v}">${esc(label)}</button>`).join('')}</div>`;
   }
@@ -326,11 +459,13 @@
   function renderSide() {
     const updates = Object.keys(S.installs).filter(hasUpdate).length;
     const dl = (S.job ? 1 : 0) + S.queue.length;
-    const items = [['store', t('store')], ['library', t('library'), updates], ['trophies', t('trophies')], ['downloads', t('downloads'), dl], ['settings', t('settings')]];
+    const items = [['store', t('store')], ['library', t('library'), updates], ['trophies', t('trophies')], ['friends', t('friends'), F.incoming.length], ['downloads', t('downloads'), dl], ['settings', t('settings')]];
     const cur = route.view === 'game' ? 'store' : route.view;
     $('#nav').innerHTML = items.map(([v, label, n]) => `<button type="button" data-view="${v}" class="${cur === v ? 'on' : ''}">${ic(v)}<span>${esc(label)}</span>${n ? `<i class="count${v === 'downloads' && S.job ? ' ring' : ''}">${n}</i>` : ''}</button>`).join('');
     const u = S.appUpdate || {};
-    $('#side-foot').innerHTML = `${u.state === 'available' ? `<button class="upd-pill" type="button" data-app-update>${ic('update')}<span><b>${esc(t('updateRestart'))}</b><small>${esc(t('updateReady', { v: u.latest }))}</small></span></button>` : ''}
+    const a = A();
+    $('#side-foot').innerHTML = `${a.status === 'signedIn' ? `<button class="me${route.view === 'account' ? ' on' : ''}" type="button" data-view="account">${avatar(a)}<span><b>${esc(a.displayName || a.username)}</b><small>${esc(money(a.credits))}${a.offline ? ' · ' + esc(t('offlineState')) : ''}</small></span></button>` : ''}
+      ${u.state === 'available' ? `<button class="upd-pill" type="button" data-app-update>${ic('update')}<span><b>${esc(t('updateRestart'))}</b><small>${esc(t('updateReady', { v: u.latest }))}</small></span></button>` : ''}
       ${u.state === 'downloading' ? `<div class="upd-pill"><span><b>${esc(t('updatingApp'))}</b><small>${u.total ? Math.floor((u.done / u.total) * 100) : 0}%</small></span></div>` : ''}
       ${!S.online ? `<p class="offline">${esc(t('offline'))}</p>` : ''}
       <span class="ver">PB Studios ${esc(S.appVersion)}</span>`;
@@ -339,7 +474,7 @@
   /* ---------- render ---------- */
   function signature() {
     const j = S.job;
-    return JSON.stringify([route, query, S.settings, S.installs, Object.keys(S.versions).map((k) => S.versions[k].length + (S.versions[k][0] || {}).version), S.queue, j && [j.slug, j.phase === 'install'], S.running, S.appUpdate && [S.appUpdate.state, S.appUpdate.state === 'downloading' ? Math.floor((S.appUpdate.done / (S.appUpdate.total || 1)) * 50) : 0], S.catalog.generated, S.online, S.accent, S.dark, S.trophies]);
+    return JSON.stringify([route, query, S.settings, S.installs, Object.keys(S.versions).map((k) => S.versions[k].length + (S.versions[k][0] || {}).version), S.queue, j && [j.slug, j.phase === 'install'], S.running, S.appUpdate && [S.appUpdate.state, S.appUpdate.state === 'downloading' ? Math.floor((S.appUpdate.done / (S.appUpdate.total || 1)) * 50) : 0], S.catalog.generated, S.online, S.accent, S.dark, S.trophies, S.account, F, friendMsg]);
   }
   function applyLook() {
     const h = document.documentElement;
@@ -357,6 +492,7 @@
   }
   function render(force) {
     if (!S) return;
+    renderAuth();
     const sig = signature();
     if (!force && sig === lastSig) { updateProgress(); return; }
     lastSig = sig;
@@ -364,7 +500,7 @@
     renderSide();
     const v = $('#view');
     const scroll = v.scrollTop;
-    v.innerHTML = ({ store: viewStore, game: viewGame, library: viewLibrary, trophies: viewTrophies, downloads: viewDownloads, settings: viewSettings }[route.view] || viewStore)();
+    v.innerHTML = ({ store: viewStore, game: viewGame, library: viewLibrary, trophies: viewTrophies, downloads: viewDownloads, settings: viewSettings, friends: viewFriends, account: A().status === 'signedIn' ? viewAccount : viewStore }[route.view] || viewStore)();
     v.dataset.view = route.view;
     if (!force) v.scrollTop = scroll;
     updateProgress();
@@ -375,7 +511,19 @@
     const b = e.target.closest('button, [data-open]');
     if (!b) return;
     const d = b.dataset;
-    if (d.view) go({ view: d.view });
+    if (d.authView) { authView = d.authView; authMsg = null; renderAuth(); }
+    else if (d.authGoogle !== undefined) authRun(() => window.pb.account.google());
+    else if (d.authGoogleCancel !== undefined) window.pb.account.cancelGoogle();
+    else if (d.authSignout !== undefined) { authView = 'signin'; authMsg = null; F = { friends: [], incoming: [], outgoing: [], loaded: false }; route = { view: 'store' }; act(() => window.pb.account.signOut()); }
+    else if (d.acctResend !== undefined) act(async () => { await window.pb.account.resendVerify(); toast('ok', t('sentCheckInbox')); });
+    else if (d.acctReload !== undefined) act(async () => { await window.pb.account.reload(); if (!A().emailVerified) toast('error', t('notVerifiedYet')); });
+    else if (d.acctWeb !== undefined) act(() => window.pb.account.openWeb());
+    else if (d.buyPack) act(async () => { await window.pb.account.buyCredits(Number(d.buyPack)); toast('ok', t('buyOpened')); });
+    else if (d.friendAccept) act(async () => { await window.pb.friends.accept(d.friendAccept); await loadFriends(); });
+    else if (d.friendDecline) act(async () => { await window.pb.friends.decline(d.friendDecline); await loadFriends(); });
+    else if (d.friendCancel) act(async () => { await window.pb.friends.cancel(d.friendCancel); await loadFriends(); });
+    else if (d.friendRemove) { if (confirm(t('removeConfirm', { u: d.name }))) act(async () => { await window.pb.friends.remove(d.friendRemove); await loadFriends(); }); }
+    else if (d.view) { go({ view: d.view }); if (d.view === 'friends') { friendMsg = null; loadFriends(); } }
     else if (d.go) go({ view: d.go });
     else if (d.open) go({ view: 'game', slug: d.open });
     else if (d.install) act(() => window.pb.install(d.install, d.version));
@@ -404,6 +552,31 @@
     if (el.dataset.versionPick) { route = { ...route, version: el.value }; render(true); }
     if (el.dataset.toggle) act(() => window.pb.set({ [el.dataset.toggle]: el.checked }));
   });
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.closest('#auth') && el.name) authVals[el.name] = el.value;
+    if (el.name === 'friend') friendVal = el.value;
+  });
+  document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const v = (n) => (f.elements[n] ? f.elements[n].value : '');
+    const kind = f.dataset.authForm;
+    if (kind === 'signin') authRun(() => window.pb.account.signIn(v('email'), v('password')));
+    else if (kind === 'signup') authRun(() => window.pb.account.signUp(v('username'), v('email'), v('password'), v('password2')));
+    else if (kind === 'reset') authRun(() => window.pb.account.reset(v('email')), t('resetSent'));
+    else if (kind === 'username') authRun(() => window.pb.account.chooseUsername(v('username')));
+    else if (f.dataset.friendForm !== undefined) {
+      const name = v('friend').trim();
+      if (!name) return;
+      window.pb.friends.add(name)
+        .then(() => { friendVal = ''; friendMsg = { kind: 'ok', text: t('requestSent', { u: name }) }; return loadFriends(); })
+        .catch((err) => { friendMsg = { kind: 'error', text: err.message }; render(); });
+    }
+  });
+  // Friend requests and online status refresh by themselves.
+  setInterval(() => { if (A().status === 'signedIn' && (route.view === 'friends' || document.hasFocus())) loadFriends(); }, 30000);
+  window.addEventListener('focus', () => { if (A().status === 'signedIn') loadFriends(); });
   $('#back').addEventListener('click', goBack);
   $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); if (!['store', 'library'].includes(route.view)) route = { view: 'store' }; render(); });
   document.addEventListener('keydown', (e) => {
@@ -442,8 +615,10 @@
 
   /* ---------- start ---------- */
   window.pb.onState((s) => {
+    const was = S && S.account && S.account.status;
     S = s;
     (s.notices || []).forEach((n) => toast(n.kind === 'error-quiet' ? 'error' : n.kind, n.text));
+    if (s.account && s.account.status === 'signedIn' && was !== 'signedIn') { authVals.password = authVals.password2 = ''; loadFriends(); }
     render();
   });
   window.pb.onNavigate((n) => go(n.view === 'game' ? { view: 'game', slug: n.slug } : { view: n.view }));

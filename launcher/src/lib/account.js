@@ -1,0 +1,317 @@
+/* PB Studios account in the app: Firebase Auth and Realtime Database over REST (Firebase project pb-studios).
+   The login is kept on this computer, encrypted with the system keychain when one is available.
+   Google sign-in happens on the website: the app opens /login/?app=<port>&state=<random> in the browser and
+   listens once on 127.0.0.1:<port> for the Google token the page sends back.
+   Development only: PBS_EMULATORS=1 uses the local Firebase emulators (see accounts/README.md). */
+const fs = require('fs');
+const http = require('http');
+const crypto = require('crypto');
+const { safeStorage } = require('electron');
+
+const API_KEY = 'AIzaSyBtMpG5Iqhhkvlykt2NebCHgZGd6iv8SaI';
+const NS = 'pb-studios-default-rtdb';
+const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
+const BONUS_CENTS = 100;
+// Credit packs (euro cents) and their Ko-fi shop items. Must match CREDIT_PACKS in accounts/rules/build-rules.mjs.
+const KOFI_SHOP = 'https://ko-fi.com/pb_studios/shop';
+const PACKS = { 500: KOFI_SHOP, 1000: KOFI_SHOP, 2000: KOFI_SHOP };
+const ADMIN_EMAIL = 'bakipakilaki@gmail.com';
+const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios', 'support', 'moderator', 'mod', 'system', 'official', 'staff'];
+const NOW = { '.sv': 'timestamp' };
+
+function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus }) {
+  const AUTH = emulators ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1' : 'https://identitytoolkit.googleapis.com/v1';
+  const TOKEN = emulators ? 'http://127.0.0.1:9099/securetoken.googleapis.com/v1/token' : 'https://securetoken.googleapis.com/v1/token';
+  const DB = emulators ? 'http://127.0.0.1:9123' : 'https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app';
+
+  let session = null;            // { uid, email, refreshToken, idToken, expiresAt, cache }
+  let info = { status: 'loading' };
+  let googleCancel = null;
+
+  /* ---------- errors ---------- */
+  const fail = (code) => Object.assign(new Error(code), { code });
+  function message(e) {
+    const c = (e && e.code) || '';
+    const wrong = T('Wrong email or password.', 'Pogrešan email ili lozinka.');
+    const M = {
+      INVALID_LOGIN_CREDENTIALS: wrong, INVALID_PASSWORD: wrong, EMAIL_NOT_FOUND: wrong,
+      INVALID_EMAIL: T('Enter a valid email address.', 'Unesi ispravnu email adresu.'),
+      MISSING_EMAIL: T('Enter your email.', 'Unesi email.'),
+      MISSING_PASSWORD: T('Enter your password.', 'Unesi lozinku.'),
+      EMAIL_EXISTS: T('An account with this email already exists. Sign in instead.', 'Nalog sa ovim emailom već postoji. Prijavi se.'),
+      WEAK_PASSWORD: T('Password must be at least 8 characters.', 'Lozinka mora imati bar 8 znakova.'),
+      'password-short': T('Password must be at least 8 characters.', 'Lozinka mora imati bar 8 znakova.'),
+      'password-mismatch': T('The passwords do not match.', 'Lozinke se ne poklapaju.'),
+      TOO_MANY_ATTEMPTS_TRY_LATER: T('Too many tries. Wait a few minutes and try again.', 'Previše pokušaja. Sačekaj par minuta pa probaj ponovo.'),
+      USER_DISABLED: T('This account is turned off. Contact PB Studios.', 'Ovaj nalog je isključen. Javi se PB Studiosu.'),
+      'username-taken': T('That username is taken. Try another one.', 'To korisničko ime je zauzeto. Probaj drugo.'),
+      'username-bad': T('Username: 3 to 20 letters, numbers or _.', 'Korisničko ime: 3 do 20 slova, brojeva ili _.'),
+      'user-not-found': T('No player has that username.', 'Nijedan igrač nema to korisničko ime.'),
+      self: T('That is your own username.', 'To je tvoje korisničko ime.'),
+      'verify-first': T('Verify your email first.', 'Prvo potvrdi svoj email.'),
+      'already-friends': T('You are already friends.', 'Već ste prijatelji.'),
+      'google-timeout': T('Google sign-in took too long. Try again.', 'Google prijava je trajala predugo. Probaj ponovo.'),
+      'no-connection': T('No connection. Check your internet and try again.', 'Nema veze. Proveri internet i probaj ponovo.'),
+      denied: T('That was not allowed. Try again.', 'To nije dozvoljeno. Probaj ponovo.'),
+      cancelled: '',
+    };
+    return c in M ? M[c] : T(`Something went wrong (${c || e.message}). Try again.`, `Nešto nije u redu (${c || e.message}). Probaj ponovo.`);
+  }
+  // Errors leave here already translated, for the window to show as they are.
+  const wrap = (fn) => async (...a) => {
+    try { return await fn(...a); } catch (e) { console.warn('[account]', e.code || e.message); throw new Error(message(e)); }
+  };
+
+  /* ---------- HTTP ---------- */
+  async function call(url, opts) {
+    let r;
+    try { r = await fetch(url, { ...opts, signal: AbortSignal.timeout(20000) }); } catch { throw fail('no-connection'); }
+    const body = await r.json().catch(() => null);
+    if (!r.ok) {
+      const m = (body && body.error && (body.error.message || body.error)) || `HTTP ${r.status}`;
+      throw fail(/permission denied/i.test(m) ? 'denied' : String(m).split(/[ :]/)[0]);
+    }
+    return body;
+  }
+  const post = (path, data) => call(`${AUTH}/${path}?key=${API_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const dbUrl = (p, tok) => `${DB}/${p}.json?${emulators ? `ns=${NS}&` : ''}${tok ? `auth=${encodeURIComponent(tok)}` : ''}`;
+  const dbGet = async (p, auth = true) => call(dbUrl(p, auth ? await token() : ''), {});
+  const dbPatch = async (p, data) => call(dbUrl(p, await token()), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const dbPut = async (p, data) => call(dbUrl(p, await token()), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+
+  /* ---------- session on disk ---------- */
+  function save() {
+    try {
+      if (!session) { fs.rmSync(file, { force: true }); return; }
+      const data = JSON.stringify({ uid: session.uid, email: session.email, refreshToken: session.refreshToken, cache: session.cache || null });
+      const buf = safeStorage.isEncryptionAvailable() ? Buffer.concat([Buffer.from('E1'), safeStorage.encryptString(data)]) : Buffer.from('P1' + data);
+      fs.writeFileSync(file, buf, { mode: 0o600 });
+    } catch (e) { console.warn('[account] save', e.message); }
+  }
+  function restore() {
+    try {
+      const buf = fs.readFileSync(file);
+      const tag = buf.subarray(0, 2).toString();
+      const data = tag === 'E1' ? safeStorage.decryptString(buf.subarray(2)) : tag === 'P1' ? buf.subarray(2).toString() : null;
+      return data ? JSON.parse(data) : null;
+    } catch { return null; }
+  }
+
+  function setSession(r) {
+    session = {
+      uid: r.localId || r.user_id, email: r.email || (session && session.email) || '',
+      refreshToken: r.refreshToken || r.refresh_token, idToken: r.idToken || r.id_token,
+      expiresAt: Date.now() + Number(r.expiresIn || r.expires_in || 3600) * 1000, cache: (session && session.cache) || null,
+    };
+    save();
+  }
+  async function token(force = false) {
+    if (!session) throw fail('denied');
+    if (!force && session.idToken && session.expiresAt - 60000 > Date.now()) return session.idToken;
+    try {
+      const r = await call(TOKEN + `?key=${API_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}` });
+      setSession(r);
+      return session.idToken;
+    } catch (e) {
+      if (e.code !== 'no-connection') { session = null; save(); set({ status: 'signedOut' }); }
+      throw e;
+    }
+  }
+  const claims = (tok) => { try { return JSON.parse(Buffer.from(tok.split('.')[1], 'base64url').toString()); } catch { return {}; } };
+
+  /* ---------- account info for the window ---------- */
+  function set(next) { info = next; onChange(); }
+
+  async function load() {
+    if (!session) return set({ status: 'signedOut' });
+    try {
+      let tok = await token();
+      const u = (await post('accounts:lookup', { idToken: tok })).users[0];
+      if (u.emailVerified && !claims(tok).email_verified) tok = await token(true); // rules need the fresh "verified"
+      const uid = session.uid;
+      const [profile, avatar, wallet] = await Promise.all([dbGet(`profiles/${uid}`), dbGet(`avatars/${uid}`, false), dbGet(`wallets/${uid}`)]);
+      const providers = (u.providerUserInfo || []).map((p) => p.providerId);
+      const base = { uid, email: u.email || '', emailVerified: !!u.emailVerified, google: providers.includes('google.com'), password: providers.includes('password') };
+      if (!profile) {
+        const suggestion = (u.displayName || u.email || '').split('@')[0].replace(/[^A-Za-z0-9_]/g, '').slice(0, 20);
+        return set({ status: 'needsUsername', ...base, suggestion });
+      }
+      let credits = (wallet && wallet.balance) || 0;
+      if (u.emailVerified && !(wallet && wallet.installBonusAt)) {
+        try {
+          await dbPatch(`wallets/${uid}`, { balance: credits + BONUS_CENTS, installBonusAt: NOW, installPlatform: platform });
+          credits += BONUS_CENTS;
+          onBonus();
+        } catch (e) { console.warn('[account] bonus', e.code || e.message); }
+      }
+      session.cache = { username: profile.username, displayName: profile.displayName || '', avatar: avatar || '', credits, ...base };
+      save();
+      set({ status: 'signedIn', ...session.cache, bonusPending: !u.emailVerified });
+    } catch (e) {
+      if (!session) return set({ status: 'signedOut' });
+      // Offline: keep the player signed in with what we saw last time.
+      if (session.cache) return set({ status: 'signedIn', ...session.cache, offline: true });
+      set({ status: 'signedOut', error: message(e) });
+    }
+  }
+
+  async function usernameFree(name, uid) {
+    // Same reserved names as the database rules (accounts/rules/build-rules.mjs); only the admin may take them.
+    if (RESERVED.includes(name.toLowerCase()) && !(session && session.email === ADMIN_EMAIL)) return false;
+    const v = await dbGet(`usernames/${name.toLowerCase()}`, false);
+    return v === null || v === uid;
+  }
+
+  async function createProfile(name) {
+    name = String(name || '').trim();
+    if (!USERNAME.test(name)) throw fail('username-bad');
+    if (!(await usernameFree(name, session.uid))) throw fail('username-taken');
+    const uid = session.uid;
+    const profile = { username: name, createdAt: NOW };
+    try {
+      await dbPatch('', {
+        [`usernames/${name.toLowerCase()}`]: uid,
+        [`profiles/${uid}`]: profile,
+        [`users/${uid}/createdAt`]: NOW,
+        [`users/${uid}/lang`]: T('en', 'sr'),
+        [`users/${uid}/appInstalledAt`]: NOW,
+      });
+    } catch (e) { throw e.code === 'denied' ? fail('username-taken') : e; }
+    await load();
+  }
+
+  /* ---------- Google through the website ---------- */
+  function googleToken(lang) {
+    return new Promise((resolve, reject) => {
+      const state = crypto.randomBytes(24).toString('base64url');
+      const page = `${site}${lang === 'sr' ? '/sr' : ''}/login/`;
+      let timer = null;
+      const server = http.createServer((req, res) => {
+        if (req.method !== 'POST' || req.url !== '/auth') { res.writeHead(404).end(); return; }
+        let body = '';
+        req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+        req.on('end', () => {
+          const f = new URLSearchParams(body);
+          if (f.get('state') !== state || !f.get('id_token')) { res.writeHead(400, { 'Content-Type': 'text/plain' }).end('Bad request'); return; }
+          res.writeHead(303, { Location: `${page}?done=1` }).end();
+          finish(null, f.get('id_token'));
+        });
+      });
+      const finish = (err, tok) => {
+        clearTimeout(timer);
+        googleCancel = null;
+        server.close();
+        if (err) reject(err); else resolve(tok);
+      };
+      googleCancel = () => finish(fail('cancelled'));
+      timer = setTimeout(() => finish(fail('google-timeout')), 5 * 60 * 1000);
+      server.on('error', (e) => finish(e));
+      server.listen(0, '127.0.0.1', () => openUrl(`${page}?app=${server.address().port}&state=${state}`));
+    });
+  }
+
+  /* ---------- actions the window can ask for ---------- */
+  const api = {
+    info: () => info,
+    start: async () => {
+      const saved = restore();
+      if (saved && saved.refreshToken) { session = { ...saved, idToken: '', expiresAt: 0 }; if (saved.cache) info = { status: 'signedIn', ...saved.cache, offline: true }; }
+      await load();
+    },
+    signIn: wrap(async (email, password) => {
+      setSession(await post('accounts:signInWithPassword', { email: String(email || '').trim(), password: String(password || ''), returnSecureToken: true }));
+      await load();
+    }),
+    signUp: wrap(async (username, email, password, password2) => {
+      username = String(username || '').trim();
+      if (!USERNAME.test(username)) throw fail('username-bad');
+      if (String(password || '').length < 8) throw fail('password-short');
+      if (password !== password2) throw fail('password-mismatch');
+      if (!(await usernameFree(username))) throw fail('username-taken');
+      setSession(await post('accounts:signUp', { email: String(email || '').trim(), password, returnSecureToken: true }));
+      try { await createProfile(username); } catch (e) { console.warn('[account] profile', e.code); await load(); }
+      try { await post('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: await token(), continueUrl: `${site}/account/` }); } catch (e) { console.warn('[account] verify mail', e.code); }
+    }),
+    google: wrap(async (lang) => {
+      if (googleCancel) googleCancel();
+      set({ ...info, waitingGoogle: true });
+      try {
+        const g = await googleToken(lang);
+        setSession(await post('accounts:signInWithIdp', { postBody: `id_token=${encodeURIComponent(g)}&providerId=google.com`, requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true }));
+      } finally { if (info.waitingGoogle) set({ ...info, waitingGoogle: false }); }
+      await load();
+    }),
+    cancelGoogle: () => { if (googleCancel) googleCancel(); },
+    reset: wrap(async (email) => {
+      try { await post('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: String(email || '').trim(), continueUrl: `${site}/login/` }); }
+      catch (e) { if (e.code !== 'EMAIL_NOT_FOUND') throw e; }
+    }),
+    chooseUsername: wrap((name) => createProfile(name)),
+    resendVerify: wrap(async () => { await post('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: await token(), continueUrl: `${site}/account/` }); }),
+    reload: wrap(async () => { await token(true); await load(); }),
+    signOut: () => { session = null; save(); set({ status: 'signedOut' }); },
+
+    // Buy credits: note the order (so the Ko-fi payment can be matched to this account), then open Ko-fi.
+    buyCredits: wrap(async (cents) => {
+      cents = Number(cents);
+      if (!PACKS[cents]) throw fail('denied');
+      if (!session || !info.emailVerified) throw fail('verify-first');
+      const id = Date.now().toString(36) + crypto.randomBytes(6).toString('hex');
+      await dbPut(`orders/${session.uid}/${id}`, { pack: cents, priceCents: cents, status: 'pending', createdAt: NOW, email: String(info.email || '').slice(0, 200) });
+      openUrl(PACKS[cents]);
+    }),
+
+    /* ---------- friends ---------- */
+    friends: wrap(async () => {
+      if (!session) return { friends: [], incoming: [], outgoing: [] };
+      const uid = session.uid;
+      const [mine, incoming, sent] = await Promise.all([dbGet(`friends/${uid}`), dbGet(`friendRequests/${uid}`), dbGet(`sentRequests/${uid}`)]);
+      const person = async (id, extra = {}) => {
+        const [p, a, s] = await Promise.all([
+          dbGet(`profiles/${id}`, false).catch(() => null), dbGet(`avatars/${id}`, false).catch(() => null),
+          extra.status ? dbGet(`status/${id}`).catch(() => null) : null,
+        ]);
+        const fresh = s && s.state !== 'offline' && Date.now() - (s.lastChanged || 0) < 11 * 60 * 1000;
+        return { uid: id, username: (p && p.username) || extra.username || '?', displayName: (p && p.displayName) || '', avatar: a || '',
+          state: fresh ? s.state : 'offline', game: (fresh && s.game) || '', at: extra.at || 0 };
+      };
+      return {
+        friends: await Promise.all(Object.keys(mine || {}).map((id) => person(id, { status: true }))),
+        incoming: await Promise.all(Object.entries(incoming || {}).map(([id, r]) => person(id, r))),
+        outgoing: await Promise.all(Object.keys(sent || {}).map((id) => person(id))),
+      };
+    }),
+    addFriend: wrap(async (name) => {
+      name = String(name || '').trim();
+      if (!USERNAME.test(name)) throw fail('username-bad');
+      const to = await dbGet(`usernames/${name.toLowerCase()}`, false);
+      if (!to) throw fail('user-not-found');
+      const uid = session.uid;
+      if (to === uid) throw fail('self');
+      if (await dbGet(`friends/${uid}/${to}`)) throw fail('already-friends');
+      if (await dbGet(`friendRequests/${uid}/${to}`)) return api.acceptFriend(to); // they already asked me
+      await dbPatch('', { [`friendRequests/${to}/${uid}`]: { at: NOW, username: session.cache.username }, [`sentRequests/${uid}/${to}`]: true });
+    }),
+    acceptFriend: wrap(async (from) => {
+      const uid = session.uid;
+      await dbPatch('', { [`friends/${uid}/${from}`]: true, [`friends/${from}/${uid}`]: true, [`friendRequests/${uid}/${from}`]: null, [`sentRequests/${from}/${uid}`]: null });
+    }),
+    declineFriend: wrap(async (from) => {
+      await dbPatch('', { [`friendRequests/${session.uid}/${from}`]: null, [`sentRequests/${from}/${session.uid}`]: null });
+    }),
+    cancelRequest: wrap(async (to) => {
+      await dbPatch('', { [`friendRequests/${to}/${session.uid}`]: null, [`sentRequests/${session.uid}/${to}`]: null });
+    }),
+    removeFriend: wrap(async (other) => {
+      await dbPatch('', { [`friends/${session.uid}/${other}`]: null, [`friends/${other}/${session.uid}`]: null });
+    }),
+    // Online / in-game for friends. Best effort: never stops the app.
+    setStatus: async (state, game) => {
+      if (!session || info.status !== 'signedIn') return;
+      try { await dbPut(`status/${session.uid}`, { state, lastChanged: NOW, ...(game ? { game } : {}) }); } catch { /* offline */ }
+    },
+  };
+  return api;
+}
+
+module.exports = { create };

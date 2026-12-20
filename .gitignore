@@ -36,3 +36,8 @@ Thumbs.db
 
 # Python cache from the tools
 __pycache__/
+
+# PB Studios accounts (rules tests)
+accounts/node_modules/
+accounts/firebase-debug.log
+accounts/database-debug.log

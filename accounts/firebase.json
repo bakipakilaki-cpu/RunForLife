@@ -1,0 +1,19 @@
+{
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "PB Studios",
+        "supportEmail": "bakipakilaki@gmail.com"
+      }
+    }
+  },
+  "emulators": {
+    "database": { "port": 9123 },
+    "auth": { "port": 9099 },
+    "ui": { "enabled": false }
+  }
+}

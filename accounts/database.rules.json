@@ -1,0 +1,500 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      ".write": false
+    },
+    "catalog": {
+      ".read": true,
+      "$gameId": {
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+        ".validate": "(($gameId.length <= 40 && $gameId.matches(/^[a-z0-9_-]+$/)) && newData.hasChildren(['title', 'priceCents']))",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "priceCents": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+        },
+        "currency": {
+          ".validate": "newData.isString() && newData.val().matches(/^(EUR|USD)$/)"
+        },
+        "published": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "events": {
+      ".read": true,
+      "$eventId": {
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))"
+      }
+    },
+    "downloads": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$gameId": {
+        ".read": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || (auth != null && root.child('library').child(auth.uid).child($gameId).exists()))",
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))"
+      }
+    },
+    "users": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        ".write": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "lang": {
+          ".validate": "newData.isString() && newData.val().matches(/^(en|sr)$/)"
+        },
+        "appInstalledAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "settings": {
+          "$key": {
+            ".validate": "($key.length <= 40 && (newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length <= 200)))"
+          }
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "profiles": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": true,
+        ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid) && (newData.exists() || !newData.parent().parent().child('usernames').child(data.child('username').val().toLowerCase()).exists())))",
+        ".validate": "newData.hasChildren(['username', 'createdAt'])",
+        "username": {
+          ".validate": "(newData.isString() && newData.parent().parent().parent().child('usernames').child(newData.val().toLowerCase()).val() == $uid && (!data.exists() || data.val().toLowerCase() == newData.val().toLowerCase() || !newData.parent().parent().parent().child('usernames').child(data.val().toLowerCase()).exists()))"
+        },
+        "displayName": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "bio": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "avatarAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "games": {
+          "$gameId": {
+            ".validate": "(newData.val() == true && newData.parent().parent().parent().parent().child('library').child($uid).child($gameId).exists())"
+          }
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "usernames": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$name": {
+        ".read": true,
+        ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || (auth != null && ((!data.exists() && newData.val() == auth.uid && !$name.matches(/^(branko|admin|administrator|pbstudios|pb_studios|support|moderator|mod|system|official|staff)$/)) || (data.val() == auth.uid && !newData.exists() && (!newData.parent().parent().child('profiles').child(auth.uid).child('username').exists() || newData.parent().parent().child('profiles').child(auth.uid).child('username').val().toLowerCase() != $name)))))",
+        ".validate": "(newData.isString() && $name.length >= 3 && $name.length <= 20 && $name.matches(/^[a-z0-9_]+$/) && newData.parent().parent().child('profiles').child(newData.val()).child('username').isString() && newData.parent().parent().child('profiles').child(newData.val()).child('username').val().toLowerCase() == $name)"
+      }
+    },
+    "avatars": {
+      "$uid": {
+        ".read": true,
+        ".write": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        ".validate": "(newData.isString() && newData.val().length <= 150000 && (newData.val().beginsWith('data:image/webp;base64,') || newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:image/png;base64,')))"
+      }
+    },
+    "status": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "(auth != null && auth.uid == $uid)",
+        ".validate": "newData.hasChildren(['state', 'lastChanged'])",
+        "state": {
+          ".validate": "newData.isString() && newData.val().matches(/^(online|offline|away|in-game)$/)"
+        },
+        "lastChanged": {
+          ".validate": "newData.isNumber()"
+        },
+        "game": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "blocked": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        "$other": {
+          ".write": "(auth != null && auth.uid == $uid)",
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "friendRequests": {
+      "$to": {
+        ".read": "(auth != null && auth.uid == $to)",
+        "$from": {
+          ".read": "(auth != null && auth.uid == $from)",
+          ".write": "(((auth != null && auth.uid == $from) && $from != $to && (!newData.exists() || (!data.exists() && root.child('profiles').child($to).exists() && !root.child('friends').child($from).child($to).exists() && !root.child('blocked').child($to).child($from).exists()))) || ((auth != null && auth.uid == $to) && !newData.exists()))",
+          ".validate": "newData.hasChildren(['at', 'username'])",
+          "at": {
+            ".validate": "newData.val() == now"
+          },
+          "username": {
+            ".validate": "newData.isString() && newData.val() == root.child('profiles').child($from).child('username').val()"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "sentRequests": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        "$to": {
+          ".write": "((auth != null && auth.uid == $uid) || ((auth != null && auth.uid == $to) && !newData.exists()))",
+          ".validate": "(newData.val() == true && newData.parent().parent().parent().child('friendRequests').child($to).child($uid).exists())"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "$other": {
+          ".write": "(auth != null && $uid != $other && ((!newData.exists() && (auth.uid == $uid || auth.uid == $other)) || (!data.exists() && ((auth.uid == $uid && root.child('friendRequests').child($uid).child($other).exists()) || (auth.uid == $other && root.child('friendRequests').child($other).child($uid).exists())))))",
+          ".validate": "newData.val() == true"
+        }
+      }
+    },
+    "callInbox": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        "$callId": {
+          ".write": "(auth != null && ((auth.uid == $uid && !newData.exists()) || (!newData.exists() && data.child('from').val() == auth.uid) || (!data.exists() && newData.child('from').val() == auth.uid && root.child('friends').child($uid).child(auth.uid).exists() && root.child('friends').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists())))",
+          ".validate": "newData.hasChildren(['from', 'at'])",
+          "from": {
+            ".validate": "newData.isString()"
+          },
+          "at": {
+            ".validate": "newData.val() == now"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "calls": {
+      "$callId": {
+        ".read": "(auth != null && (data.child('from').val() == auth.uid || data.child('to').val() == auth.uid))",
+        ".write": "(auth != null && ((data.exists() && (data.child('from').val() == auth.uid || data.child('to').val() == auth.uid)) || (!data.exists() && newData.child('from').val() == auth.uid && newData.child('to').isString() && root.child('friends').child(auth.uid).child(newData.child('to').val()).exists())))",
+        ".validate": "newData.hasChildren(['from', 'to', 'createdAt'])",
+        "from": {
+          ".validate": "newData.isString() && (!data.exists() || newData.val() == data.val())"
+        },
+        "to": {
+          ".validate": "newData.isString() && (!data.exists() || newData.val() == data.val())"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && (!data.exists() || newData.val() == data.val())"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(ringing|accepted|declined|ended|missed)$/)"
+        },
+        "offer": {
+          "type": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "sdp": {
+            ".validate": "newData.isString() && newData.val().length <= 30000"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        },
+        "answer": {
+          "type": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "sdp": {
+            ".validate": "newData.isString() && newData.val().length <= 30000"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        },
+        "callerCandidates": {
+          "$id": {
+            "candidate": {
+              ".validate": "newData.isString() && newData.val().length <= 1000"
+            },
+            "sdpMid": {
+              ".validate": "newData.isString() && newData.val().length <= 50"
+            },
+            "sdpMLineIndex": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+            },
+            "usernameFragment": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "calleeCandidates": {
+          "$id": {
+            "candidate": {
+              ".validate": "newData.isString() && newData.val().length <= 1000"
+            },
+            "sdpMid": {
+              ".validate": "newData.isString() && newData.val().length <= 50"
+            },
+            "sdpMLineIndex": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+            },
+            "usernameFragment": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "progress": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "$gameId": {
+          ".write": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+          ".validate": "root.child('catalog').child($gameId).exists()",
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "strength": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "playSeconds": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+          },
+          "trophies": {
+            "$trophyId": {
+              ".validate": "(($trophyId.length <= 40 && $trophyId.matches(/^[a-z0-9_-]+$/)) && newData.isNumber())"
+            }
+          },
+          "saves": {
+            "$slot": {
+              ".validate": "(($slot.length <= 20 && $slot.matches(/^[a-z0-9_-]+$/)) && newData.hasChildren(['data', 'savedAt']))",
+              "data": {
+                ".validate": "newData.isString() && newData.val().length <= 500000"
+              },
+              "savedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "label": {
+                ".validate": "newData.isString() && newData.val().length <= 80"
+              },
+              "$other": {
+                ".validate": "false"
+              }
+            }
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "library": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "$gameId": {
+          ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid) && !data.exists() && ((newData.child('source').val() == 'free' && newData.child('at').val() == now && root.child('catalog').child($gameId).child('priceCents').val() == 0) || (newData.child('source').val() == 'code' && newData.child('at').val() == now && newData.child('ref').isString() && root.child('giftCodes').child(newData.child('ref').val()).child('gameId').val() == $gameId && !root.child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).exists() && newData.parent().parent().parent().child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).val() == now) || (newData.child('source').val() == 'credits' && newData.child('at').val() == now && newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('gameId').val() == $gameId && newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('at').val() == now))))",
+          ".validate": "(newData.hasChildren(['source', 'at']) && root.child('catalog').child($gameId).exists())",
+          "source": {
+            ".validate": "newData.isString() && newData.val().matches(/^(free|code|credits|purchase|admin|event)$/)"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "ref": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "orderId": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "wallets": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid) && ((auth.token.email_verified == true && !data.child('installBonusAt').exists() && newData.child('installBonusAt').val() == now && ((data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() + 100) || (!data.child('balance').exists() && newData.child('balance').val() == 100)) && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val() && newData.child('lastSpend/gameId').val() == data.child('lastSpend/gameId').val() && newData.child('lastSpend/at').val() == data.child('lastSpend/at').val()) || (newData.child('lastSpend/at').val() == now && newData.child('lastSpend/gameId').isString() && root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').val() > 0 && data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() - root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').val() && !root.child('library').child($uid).child(newData.child('lastSpend/gameId').val()).exists() && newData.parent().parent().child('library').child($uid).child(newData.child('lastSpend/gameId').val()).child('source').val() == 'credits' && newData.child('installBonusAt').val() == data.child('installBonusAt').val() && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val()))))",
+        ".validate": "newData.hasChildren(['balance'])",
+        "balance": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+        },
+        "installBonusAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "installPlatform": {
+          ".validate": "newData.isString() && newData.val().matches(/^(windows|macos|linux|android|ios)$/)"
+        },
+        "earnedCents": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+        },
+        "paidCents": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+        },
+        "lastSpend": {
+          ".validate": "newData.hasChildren(['gameId', 'at'])",
+          "gameId": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "giftCodes": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$code": {
+        ".read": "auth != null",
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+        ".validate": "($code.length >= 8 && $code.length <= 40 && $code.matches(/^[A-Z0-9-]+$/) && newData.hasChildren(['gameId', 'maxUses', 'uses', 'createdAt']))",
+        "gameId": {
+          ".validate": "newData.isString() && root.child('catalog').child(newData.val()).exists()"
+        },
+        "maxUses": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 == 0"
+        },
+        "uses": {
+          ".write": "(auth != null && newData.val() == data.val() + 1 && !root.child('giftCodeRedemptions').child($code).child(auth.uid).exists() && newData.parent().parent().parent().child('giftCodeRedemptions').child($code).child(auth.uid).val() == now)",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('maxUses').val()"
+        },
+        "active": {
+          ".validate": "newData.isBoolean()"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "event": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "giftCodeRedemptions": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$code": {
+        ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+        "$uid": {
+          ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+          ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid) && !data.exists() && newData.val() == now && root.child('giftCodes').child($code).exists() && root.child('giftCodes').child($code).child('active').val() != false && (!root.child('giftCodes').child($code).child('expiresAt').exists() || root.child('giftCodes').child($code).child('expiresAt').val() > now) && root.child('giftCodes').child($code).child('uses').val() < root.child('giftCodes').child($code).child('maxUses').val() && newData.parent().parent().parent().child('giftCodes').child($code).child('uses').val() == root.child('giftCodes').child($code).child('uses').val() + 1 && newData.parent().parent().parent().child('library').child($uid).child(root.child('giftCodes').child($code).child('gameId').val()).child('ref').val() == $code))",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "carts": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "$gameId": {
+          ".write": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+          ".validate": "(root.child('catalog').child($gameId).exists() && newData.hasChildren(['at']))",
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "orders": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "$orderId": {
+          ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid) && ((!data.exists() && newData.child('status').val() == 'pending' && newData.child('createdAt').val() == now) || (data.child('status').val() == 'pending' && !newData.exists()))))",
+          ".validate": "(newData.hasChildren(['priceCents', 'status', 'createdAt']) && newData.hasChild('gameId') != newData.hasChild('pack'))",
+          "gameId": {
+            ".validate": "newData.isString() && root.child('catalog').child(newData.val()).exists()"
+          },
+          "pack": {
+            ".validate": "newData.isNumber() && (newData.val() == 500 || newData.val() == 1000 || newData.val() == 2000)"
+          },
+          "priceCents": {
+            ".validate": "(newData.isNumber() && newData.parent().hasChild('gameId') && newData.val() == root.child('catalog').child(newData.parent().child('gameId').val()).child('priceCents').val() || newData.isNumber() && newData.parent().hasChild('pack') && newData.val() == newData.parent().child('pack').val())"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "status": {
+            ".validate": "newData.isString() && newData.val().matches(/^(pending|paid|cancelled|failed|refunded)$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "paidAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "method": {
+            ".validate": "newData.isString() && newData.val().matches(/^(paypal|card|credits|code)$/)"
+          },
+          "kofiTxId": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "creditsEarnedCents": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "billing": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))"
+      }
+    },
+    "payments": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))"
+    }
+  }
+}

@@ -128,6 +128,9 @@ const I = {
   versions: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5"/></svg>',
   shortcut: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H4zM9 20h6M12 16v4"/></svg>',
   lang: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h9M8.5 3v2M6 5c.8 3.4 3 6 6 7.5M11 5c-.8 3.6-3.4 6.6-7 8M13 21l4-9 4 9m-6.8-3h5.6"/></svg>',
+  google: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h6a5.1 5.1 0 0 1-2.2 3.4v2.8h3.6c2-1.9 3.2-4.7 3.2-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/></svg>',
   glass: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 9c1-1.3 2.3-2 4-2"/></svg>',
 };
 const platformIcons = (list) => `<span class="plats">${list.map((os) => `<span class="plat" title="${OS_NAMES[os]}">${I[os]}<span class="sr">${OS_NAMES[os]}</span></span>`).join('')}</span>`;
@@ -143,6 +146,7 @@ function header(active, p) {
       ${NAV.map(([href, label]) => `<a href="${href}"${active === href ? ' aria-current="page"' : ''}>${label}</a>`).join('\n      ')}
     </nav>
     <a class="langsw" href="/sr${p === '/404.html' ? '/' : p}" hreflang="sr" lang="sr" title="Srpski">SR</a>
+    <a class="acctbtn" href="/login/" data-acct title="Sign in">${I.user}<span data-acct-name>Sign in</span></a>
     <form class="search" action="/games/" role="search">
       ${I.search}<input type="search" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off">
     </form>
@@ -151,6 +155,7 @@ function header(active, p) {
 </header>`;
 }
 
+const KOFI = 'https://ko-fi.com/pb_studios';
 function footer() {
   const socials = Object.entries(site.social).filter(([, url]) => url);
   return `<footer class="footer">
@@ -163,7 +168,7 @@ function footer() {
       </div>
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Games</h2>${games.map((g) => `<a href="/games/${g.slug}/">${esc(g.shortTitle)}</a>`).join('')}<a href="/games/">All games</a></div>
-        <div><h2>Studio</h2><a href="/app/">PB Studios App</a><a href="/about/">About PB Studios</a><a href="/news/">News</a><a href="/press/">Press kit</a></div>
+        <div><h2>Studio</h2><a href="/app/">PB Studios App</a><a href="/about/">About PB Studios</a><a href="/news/">News</a><a href="/press/">Press kit</a><a href="${KOFI}" rel="noopener" target="_blank">Tip us on Ko-fi</a></div>
         <div><h2>Help</h2>${games.map((g) => `<a href="/games/${g.slug}/#requirements">${esc(g.shortTitle)} requirements</a><a href="/games/${g.slug}/#faq">${esc(g.shortTitle)} FAQ</a>`).join('')}</div>
       </nav>
     </div>
@@ -855,6 +860,7 @@ function pageAbout() {
     <div class="value"><span class="feat-ic">${I.windows}</span><h2>Every computer</h2><p>Windows, macOS and Linux from day one, keyboard or controller.</p></div>
     <div class="value"><span class="feat-ic">${I.heart}</span><h2>Free to play</h2><p>Our games are free to download right here on our website.</p></div>
   </div>
+  <div class="tipbox"><span class="feat-ic">${I.heart}</span><div><h2>Support PB Studios</h2><p>Like our games? A small tip on Ko-fi helps us make the next one.</p></div><a class="btn btn-kofi" href="${KOFI}" rel="noopener" target="_blank">${I.heart}<span>Tip us on Ko-fi</span></a></div>
   ${site.email ? `<p class="contact">Contact: <a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>` : ''}
 </section>`;
   return layout({
@@ -927,6 +933,202 @@ function page404() {
   </div>
 </section>`;
   return layout({ path: '/404.html', title: 'Page not found | PB Studios', description: 'This page could not be found.', body }).replace('index, follow', 'noindex');
+}
+
+/* ---------- account pages (sign in, sign up, reset, account) ---------- */
+// Not indexed and not in the sitemap. All behaviour is in assets/js/account.js.
+const ACCOUNT_JS = `<script type="module" src="/assets/js/account.js?v=${hashOf(path.join(SRC, 'assets/js/account.js'))}"></script>`;
+const authPage = (p, title, description, body) =>
+  layout({ path: p, title: `${title} | PB Studios`, description, body: body + '\n' + ACCOUNT_JS }).replace('index, follow, max-image-preview:large, max-snippet:-1', 'noindex, nofollow');
+const msg = '<p class="msg" data-msg role="alert" hidden></p>';
+const googleBtn = (label) => `<button class="btn btn-google btn-block" type="button" data-google>${I.google}<span>${label}</span></button>`;
+const field = (label, input, hint = '') => `<label class="field"><span>${label}</span>${input}${hint ? `<small>${hint}</small>` : ''}</label>`;
+
+function pageLogin() {
+  return authPage('/login/', 'Sign in', 'Sign in to your PB Studios account.', `
+<section class="wrap auth" data-auth="login">
+  <div class="auth-card">
+    <span class="kicker">PB Studios account</span>
+    <h1 data-web-only>Sign in</h1>
+    <h1 data-app-only hidden>Sign in to the PB Studios App</h1>
+    <p class="auth-sub" data-app-only hidden>Continue with Google here, then go back to the app. You stay signed in there.</p>
+    ${msg}
+    ${googleBtn('Continue with Google')}
+    <div class="auth-or" data-web-only><span>or</span></div>
+    <form class="auth-form" data-form="login" data-web-only novalidate>
+      ${field('Email', '<input type="email" name="email" autocomplete="email" required>')}
+      ${field('Password', '<input type="password" name="password" autocomplete="current-password" required>')}
+      <a class="auth-link" href="/reset/">Forgot password?</a>
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    </form>
+    <p class="auth-alt" data-web-only>New to PB Studios? <a href="/signup/">Create an account</a></p>
+    <div class="auth-done" data-app-done hidden>
+      <h2>You're signed in</h2>
+      <p>Go back to the PB Studios App. You can close this tab.</p>
+    </div>
+  </div>
+</section>`);
+}
+
+function pageSignup() {
+  return authPage('/signup/', 'Create account', 'Create a PB Studios account to keep your saves, trophies and games.', `
+<section class="wrap auth" data-auth="signup">
+  <div class="auth-card">
+    <span class="kicker">PB Studios account</span>
+    <h1>Create your account</h1>
+    <p class="auth-sub">Keep your saves, trophies and games on every computer, and play with friends.</p>
+    ${msg}
+    ${googleBtn('Sign up with Google')}
+    <div class="auth-or"><span>or</span></div>
+    <form class="auth-form" data-form="signup" novalidate>
+      ${field('Username', '<input type="text" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" spellcheck="false" required>', '3 to 20 letters, numbers or _. Friends find you by it.')}
+      ${field('Email', '<input type="email" name="email" autocomplete="email" required>')}
+      ${field('Password', '<input type="password" name="password" autocomplete="new-password" minlength="8" required>', 'At least 8 characters.')}
+      ${field('Repeat password', '<input type="password" name="password2" autocomplete="new-password" minlength="8" required>')}
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+    <p class="auth-alt">Already have an account? <a href="/login/">Sign in</a></p>
+  </div>
+</section>`);
+}
+
+function pageReset() {
+  return authPage('/reset/', 'Reset password', 'Get an email to choose a new PB Studios password.', `
+<section class="wrap auth" data-auth="reset">
+  <div class="auth-card">
+    <span class="kicker">PB Studios account</span>
+    <h1>Reset your password</h1>
+    <p class="auth-sub">Enter your email and we will send you a link to choose a new password.</p>
+    ${msg}
+    <form class="auth-form" data-form="reset" novalidate>
+      ${field('Email', '<input type="email" name="email" autocomplete="email" required>')}
+      <button class="btn btn-primary btn-block" type="submit">Send link</button>
+    </form>
+    <p class="auth-alt"><a href="/login/">Back to sign in</a></p>
+  </div>
+</section>`);
+}
+
+function pageAccount() {
+  return authPage('/account/', 'Your account', 'Your PB Studios account: profile, games, credits and security.', `
+<section class="wrap account" data-auth="account">
+  <p class="acct-loading" data-view="loading">Loading your account…</p>
+
+  <div class="auth-card" data-view="username" hidden>
+    <span class="kicker">One last step</span>
+    <h1>Choose your username</h1>
+    <p class="auth-sub">Friends find you by your username. You can change it later.</p>
+    ${msg}
+    <form class="auth-form" data-form="username" novalidate>
+      ${field('Username', '<input type="text" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" spellcheck="false" required>', '3 to 20 letters, numbers or _.')}
+      <button class="btn btn-primary btn-block" type="submit">Continue</button>
+    </form>
+    <p class="auth-alt"><button class="linkbtn" type="button" data-signout>Sign out</button></p>
+  </div>
+
+  <div data-view="main" hidden>
+    <header class="acct-head">
+      <span class="avatar avatar-lg" data-avatar><img data-avatar-img alt="" hidden><span data-avatar-letter></span></span>
+      <div class="acct-who">
+        <span class="kicker">PB Studios account</span>
+        <h1 data-username></h1>
+        <p class="small" data-email-line></p>
+      </div>
+      <div class="row"><a class="btn btn-ghost" href="/friends/">${I.user}<span>Friends</span></a><button class="btn btn-ghost" type="button" data-signout>Sign out</button></div>
+    </header>
+
+    <div class="notice" data-verify hidden>
+      <div><b>Verify your email</b><p>We sent a link to <span data-email></span>. Open it to finish setting up your account.</p></div>
+      <div class="row"><button class="btn btn-ghost" type="button" data-resend>Send again</button><button class="btn btn-ghost" type="button" data-reload>I verified it</button></div>
+    </div>
+    ${msg}
+
+    <div class="acct-grid">
+      <section class="panel">
+        <h2>Profile</h2>
+        <form class="auth-form" data-form="profile" novalidate>
+          <div class="avatar-row">
+            <span class="avatar" data-avatar><img data-avatar-img alt="" hidden><span data-avatar-letter></span></span>
+            <label class="btn btn-ghost filebtn">Change picture<input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" hidden></label>
+          </div>
+          ${field('Username', '<input type="text" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" spellcheck="false" required>')}
+          ${field('Display name', '<input type="text" name="displayName" maxlength="40" autocomplete="nickname">')}
+          ${field('About you', '<textarea name="bio" maxlength="300" rows="3"></textarea>')}
+          <button class="btn btn-primary" type="submit">Save profile</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Your games</h2>
+        <ul class="acct-games" data-library></ul>
+        <p class="small" data-library-empty hidden>No games in your account yet. Games you get from the store or the app show up here.</p>
+        <a class="link-more" href="/games/">Browse games ${I.arrow}</a>
+      </section>
+
+      <section class="panel">
+        <h2>Credits</h2>
+        <p class="credits" data-credits>€0.00</p>
+        <p class="small">You get €1 once, the first time you sign in to the PB Studios App with a verified email.</p>
+        <div class="buy" data-buy>
+          <h3>Buy credits</h3>
+          <div class="packs">
+            <button class="pack" type="button" data-pack="500"><b>€5</b><span>5 credits</span></button>
+            <button class="pack" type="button" data-pack="1000"><b>€10</b><span>10 credits</span></button>
+            <button class="pack" type="button" data-pack="2000"><b>€20</b><span>20 credits</span></button>
+          </div>
+          <p class="small">Pay with PayPal or a card on Ko-fi. At checkout, use your account email <b data-email></b> so we can find your payment. Credits arrive in your account within 24 hours.</p>
+          <p class="secure">${I.lock}<span>Payment secured by Ko-fi and PayPal</span></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Sign-in and security</h2>
+        <p class="small" data-google-note hidden>You sign in with Google. Your password and email are managed by your Google account.</p>
+        <div data-pw-email hidden>
+          <h3>Password</h3>
+          <p class="small">Your email is verified, so password changes go through email.</p>
+          <button class="btn btn-ghost" type="button" data-pw-mail>Email me a password change link</button>
+        </div>
+        <form class="auth-form" data-form="password" hidden novalidate>
+          <h3>Change password</h3>
+          ${field('Current password', '<input type="password" name="old" autocomplete="current-password" required>')}
+          ${field('New password', '<input type="password" name="password" autocomplete="new-password" minlength="8" required>', 'At least 8 characters.')}
+          ${field('Repeat new password', '<input type="password" name="password2" autocomplete="new-password" minlength="8" required>')}
+          <button class="btn btn-ghost" type="submit">Change password</button>
+        </form>
+        <form class="auth-form" data-form="email" hidden novalidate>
+          <h3>Change email</h3>
+          ${field('New email', '<input type="email" name="email" autocomplete="email" required>')}
+          ${field('Current password', '<input type="password" name="old" autocomplete="current-password" required>')}
+          <button class="btn btn-ghost" type="submit">Send confirmation link</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</section>`);
+}
+
+function pageFriends() {
+  return authPage('/friends/', 'Friends', 'Your PB Studios friends: add friends by username and see who is playing.', `
+<section class="wrap account friends" data-auth="friends">
+  <p class="acct-loading" data-view="loading">Loading your friends…</p>
+  <div data-view="main" hidden>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/account/">Account</a><span>/</span><span aria-current="page">Friends</span></nav>
+    <h1>Friends</h1>
+    <section class="panel add-friend">
+      <h2>Add a friend</h2>
+      ${msg}
+      <form class="friend-form" data-form="friend" novalidate>
+        <input type="text" name="friend" maxlength="20" spellcheck="false" autocomplete="off" placeholder="Their username" aria-label="Their username" required>
+        <button class="btn btn-primary" type="submit">Send request</button>
+      </form>
+      <p class="small">Your username is <b data-me></b>. Share it so friends can add you.</p>
+    </section>
+    <section class="friend-sect" data-incoming-wrap hidden><h2>Friend requests <span class="count" data-incoming-count></span></h2><ul class="friend-list" data-incoming></ul></section>
+    <section class="friend-sect"><h2>Your friends</h2><ul class="friend-list" data-friends></ul><p class="small" data-friends-empty hidden>No friends yet. Add someone by their username.</p></section>
+    <section class="friend-sect" data-outgoing-wrap hidden><h2>Sent requests</h2><ul class="friend-list" data-outgoing></ul></section>
+  </div>
+</section>`);
 }
 
 /* ---------- Serbian ---------- */
@@ -1029,6 +1231,10 @@ for (const [p, html] of pages) {
   write('sr' + p + 'index.html', toSerbian(html, p));
 }
 write('404.html', page404());
+for (const [p, html] of [['/login/', pageLogin()], ['/signup/', pageSignup()], ['/reset/', pageReset()], ['/account/', pageAccount()], ['/friends/', pageFriends()]]) {
+  write(p + 'index.html', html);
+  write('sr' + p + 'index.html', toSerbian(html, p));
+}
 if (missing.size) console.warn('Not translated to Serbian:\n  ' + [...missing].join('\n  '));
 
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
