@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-24T20:17:53.565Z",
+ "generated": "2026-12-24T20:28:14.231Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -12,7 +12,7 @@
    "linuxDeb": "PB-Studios-Linux.deb",
    "macosZip": "PB-Studios-macOS.zip"
   },
-  "latest": "1.1.2",
+  "latest": "1.2.0",
   "page": "https://pbstudios.web.app/app/"
  },
  "games": [
@@ -379,6 +379,28 @@
     }
    },
    "versions": [
+    {
+     "version": "1.5.0",
+     "tag": "v1.5.0",
+     "date": "2026-12-24",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.5.0/RunForLife-Windows.zip",
+       "size": 305862551,
+       "sha256": "e77f0b1c6257cda02fa17e76a2a7422485739a47ba517085e40c9106e4e1f7c1"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.5.0/RunForLife-macOS.zip",
+       "size": 329626696,
+       "sha256": "cf8a50eb139df2d32c77d5a0773b235593f388cc657494f537e99f6e563b4984"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/v1.5.0/RunForLife-Linux.zip",
+       "size": 296165365,
+       "sha256": "e29bfb0d96952110890553c00e5391375fa02ee94d4c05ac170dac058be82ecc"
+      }
+     }
+    },
     {
      "version": "1.4.2",
      "tag": "v1.4.2",
