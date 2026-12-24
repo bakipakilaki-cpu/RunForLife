@@ -7,7 +7,8 @@
   "scripts": {
     "rules": "node rules/build-rules.mjs",
     "test": "node rules/build-rules.mjs && PATH=\"$(/usr/libexec/java_home -v 21+ 2>/dev/null)/bin:$PATH\" firebase emulators:exec --only database --project demo-pb-studios \"node --test test/\"",
-    "deploy:rules": "node rules/build-rules.mjs && firebase deploy --only database --project pb-studios"
+    "deploy:rules": "node rules/build-rules.mjs && firebase deploy --only database --project pb-studios",
+    "test:app": "node rules/build-rules.mjs && PATH=\"$(/usr/libexec/java_home -v 21+ 2>/dev/null)/bin:$PATH\" firebase emulators:exec --only auth,database --project pb-studios \"node ../launcher/scripts/test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

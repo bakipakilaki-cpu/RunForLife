@@ -10,6 +10,9 @@ const INSTALL_BONUS_CENTS = 100; // 1.00 in the store currency, once per account
 // Credit packs sold through Ko-fi, in euro cents. Must match the Ko-fi shop items.
 const CREDIT_PACKS = [500, 1000, 2000];
 // Only the admin can take these usernames ("branko" is the admin's own).
+// The online pass for future online games: 10.00 a month in credits. Sold only while
+// config/onlinePass/published is true in the database (the admin panel switches it on).
+const PASS_DAYS = 30;
 const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios', 'support', 'moderator', 'mod', 'system', 'official', 'staff'];
 
 // ---------- helpers ----------
@@ -52,6 +55,8 @@ const libraryCode = and(
 const libraryCredits = and(
   "newData.child('source').val() == 'credits'",
   "newData.child('at').val() == now",
+  // The same write must pay for the game itself, not for something small from its shop.
+  `!${L}.child('wallets').child($uid).child('lastSpend').child('itemId').exists()`,
   `${L}.child('wallets').child($uid).child('lastSpend').child('gameId').val() == $gameId`,
   `${L}.child('wallets').child($uid).child('lastSpend').child('at').val() == now`,
 );
@@ -68,19 +73,93 @@ const walletBonus = and(
     and("data.child('balance').exists()", `newData.child('balance').val() == data.child('balance').val() + ${INSTALL_BONUS_CENTS}`),
     and("!data.child('balance').exists()", `newData.child('balance').val() == ${INSTALL_BONUS_CENTS}`),
   ),
-  same('earnedCents'), same('paidCents'), same('lastSpend/gameId'), same('lastSpend/at'),
+  same('earnedCents'), same('paidCents'), same('lastSpend/gameId'), same('lastSpend/at'), same('lastSpend/itemId'), same('lastSpend/purchaseId'),
 );
 const spendGame = "newData.child('lastSpend/gameId').val()";
 const spendPrice = `root.child('catalog').child(${spendGame}).child('priceCents').val()`;
+// (Comparing a missing value with a number refuses the whole write, so isNumber() always comes first.)
 const walletSpend = and(
   "newData.child('lastSpend/at').val() == now",
   "newData.child('lastSpend/gameId').isString()",
+  "!newData.child('lastSpend/itemId').exists()",
+  `root.child('catalog').child(${spendGame}).child('priceCents').isNumber()`,
   `${spendPrice} > 0`,
   "data.child('balance').exists()",
   `newData.child('balance').val() == data.child('balance').val() - ${spendPrice}`,
   `!root.child('library').child($uid).child(${spendGame}).exists()`,
   `${W}.child('library').child($uid).child(${spendGame}).child('source').val() == 'credits'`,
   same('installBonusAt'), same('earnedCents'), same('paidCents'),
+);
+
+// Something from a game's own shop (shop/<gameId>/<itemId>): the wallet pays exactly the price in the shop
+// and the same write creates exactly one new purchase. lastSpend names that purchase, so one payment can
+// never be used for two things.
+const itemPath = "child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/itemId').val())";
+const buyPath = "child($uid).child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/purchaseId').val())";
+const walletItem = and(
+  "newData.child('lastSpend/at').val() == now",
+  "newData.child('lastSpend/gameId').isString()",
+  "newData.child('lastSpend/itemId').isString()",
+  "newData.child('lastSpend/purchaseId').isString()",
+  `root.child('shop').${itemPath}.child('published').val() == true`,
+  `root.child('shop').${itemPath}.child('priceCents').isNumber()`,
+  "data.child('balance').exists()",
+  `newData.child('balance').val() == data.child('balance').val() - root.child('shop').${itemPath}.child('priceCents').val()`,
+  `!root.child('purchases').${buyPath}.exists()`,
+  `${W}.child('purchases').${buyPath}.child('itemId').val() == newData.child('lastSpend/itemId').val()`,
+  same('installBonusAt'), same('earnedCents'), same('paidCents'),
+);
+// /purchases/$uid/$gameId/$purchaseId  (depth 4)
+const P = newRoot(4);
+const spent = (f) => `${P}.child('wallets').child($uid).child('lastSpend').child('${f}').val()`;
+const buyItem = and(
+  own('$uid'),
+  '!data.exists()',
+  "newData.child('at').val() == now",
+  `${spent('at')} == now`,
+  `${spent('gameId')} == $gameId`,
+  `${spent('itemId')} == newData.child('itemId').val()`,
+  `${spent('purchaseId')} == $purchaseId`,
+  "newData.child('priceCents').val() == root.child('shop').child($gameId).child(newData.child('itemId').val()).child('priceCents').val()",
+  // A look is owned once: its purchase is named after it. A pack can be bought again: <item>~<random>.
+  or(
+    and("root.child('shop').child($gameId).child(newData.child('itemId').val()).child('kind').val() == 'once'", "$purchaseId == newData.child('itemId').val()"),
+    and("root.child('shop').child($gameId).child(newData.child('itemId').val()).child('kind').val() == 'pack'", "$purchaseId.beginsWith(newData.child('itemId').val() + '~')"),
+  ),
+  "!newData.child('usedAt').exists()",
+);
+// A pack is picked up once, by the game that adds its coins.
+const usePack = and(
+  own('$uid'), 'data.exists()', "!data.child('usedAt').exists()", "newData.child('usedAt').val() == now",
+  "newData.child('itemId').val() == data.child('itemId').val()",
+  "newData.child('priceCents').val() == data.child('priceCents').val()",
+  "newData.child('at').val() == data.child('at').val()",
+);
+
+// The online pass: pays config/onlinePass/priceCents and moves passes/<uid>/until 30 days on.
+const passPrice = "root.child('config/onlinePass/priceCents').val()";
+const walletPass = and(
+  "newData.child('lastSpend/at').val() == now",
+  "newData.child('lastSpend/gameId').val() == 'online-pass'",
+  "!newData.child('lastSpend/itemId').exists()",
+  "root.child('config/onlinePass/published').val() == true",
+  "root.child('config/onlinePass/priceCents').isNumber()",
+  "data.child('balance').exists()",
+  `newData.child('balance').val() == data.child('balance').val() - ${passPrice}`,
+  `${W}.child('passes').child($uid).child('paidAt').val() == now`,
+  same('installBonusAt'), same('earnedCents'), same('paidCents'),
+);
+const PASS_MS = PASS_DAYS * 24 * 3600 * 1000;
+const buyPass = and(
+  own('$uid'),
+  "newData.child('paidAt').val() == now",
+  "(!data.child('paidAt').exists() || data.child('paidAt').val() < now)",
+  `${newRoot(2)}.child('wallets').child($uid).child('lastSpend/gameId').val() == 'online-pass'`,
+  `${newRoot(2)}.child('wallets').child($uid).child('lastSpend/at').val() == now`,
+  or(
+    and("data.child('until').exists()", "data.child('until').val() > now", `newData.child('until').val() == data.child('until').val() + ${PASS_MS}`),
+    and(or("!data.child('until').exists()", "data.child('until').val() <= now"), `newData.child('until').val() <= now + ${PASS_MS}`),
+  ),
 );
 
 // ---------- gift codes ----------
@@ -133,6 +212,63 @@ const rules = {
       },
     },
     events: { '.read': true, $eventId: { '.write': isAdmin } },
+
+    // What a game sells for credits inside the game. The game knows the names and the looks.
+    shop: {
+      '.read': true,
+      $gameId: {
+        $itemId: {
+          '.write': isAdmin,
+          '.validate': and(keyOk('$itemId'), "root.child('catalog').child($gameId).exists()", "newData.hasChildren(['title', 'priceCents', 'kind'])"),
+          title: str(100),
+          priceCents: int(1),
+          kind: oneOf('once', 'pack'),
+          published: bool,
+          $other: closed,
+        },
+      },
+    },
+    purchases: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        $gameId: {
+          $purchaseId: {
+            '.write': or(isAdmin, buyItem, usePack),
+            '.validate': and('$purchaseId.length <= 80', "newData.hasChildren(['itemId', 'priceCents', 'at'])"),
+            itemId: str(40),
+            priceCents: int(0),
+            at: ts,
+            usedAt: ts,
+            $other: closed,
+          },
+        },
+      },
+    },
+
+    // The blue check next to a name: the admin gives it, everyone can see it.
+    verified: {
+      '.read': isAdmin,
+      $uid: { '.read': true, '.write': isAdmin, '.validate': "newData.hasChildren(['at'])", at: ts, $other: closed },
+    },
+
+    // Online pass for future online games.
+    config: {
+      '.read': true,
+      onlinePass: { '.write': isAdmin, '.validate': "newData.hasChildren(['priceCents', 'published'])", priceCents: int(1), published: bool, $other: closed },
+      $other: closed,
+    },
+    passes: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': ownOrAdmin('$uid'),
+        '.write': or(isAdmin, buyPass),
+        '.validate': "newData.hasChildren(['until', 'paidAt'])",
+        until: ts,
+        paidAt: ts,
+        $other: closed,
+      },
+    },
 
     // Hidden download links for paid games: only players who own the game can read them.
     downloads: {
@@ -387,14 +523,14 @@ const rules = {
       '.read': isAdmin,
       $uid: {
         '.read': ownOrAdmin('$uid'),
-        '.write': or(isAdmin, isServer, and(own('$uid'), or(walletBonus, walletSpend))),
+        '.write': or(isAdmin, isServer, and(own('$uid'), or(walletBonus, walletSpend, walletItem, walletPass))),
         '.validate': "newData.hasChildren(['balance'])",
         balance: int(0),
         installBonusAt: ts,
         installPlatform: oneOf('windows', 'macos', 'linux', 'android', 'ios'),
         earnedCents: int(0),
         paidCents: int(0),
-        lastSpend: { '.validate': "newData.hasChildren(['gameId', 'at'])", gameId: str(40), at: ts, $other: closed },
+        lastSpend: { '.validate': "newData.hasChildren(['gameId', 'at'])", gameId: str(40), itemId: str(40), purchaseId: str(80), at: ts, $other: closed },
         $other: closed,
       },
     },

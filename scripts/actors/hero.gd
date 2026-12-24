@@ -183,6 +183,10 @@ func _world_dir() -> Vector3:
 func _update_stamina(delta: float) -> void:
 	if is_son:
 		return
+	if Game.cheat("stamina"):
+		stamina = max_stamina
+		winded = 0.0
+		return
 	winded = maxf(0.0, winded - delta)
 	if _stam_delay > 0.0:
 		_stam_delay -= delta
@@ -198,7 +202,7 @@ func _update_stamina(delta: float) -> void:
 
 func use_stamina(cost: float) -> bool:
 	## true if the move can be done. Going below zero leaves you winded: slow, open, no stamina for a while.
-	if is_son:
+	if is_son or Game.cheat("stamina"):
 		return true
 	if stamina < cost * 0.35 or winded > 0.0:
 		return false
@@ -223,6 +227,8 @@ func _speed_for(dir_len: float) -> float:
 		base *= 1.45
 	if in_pressed("block"):
 		base *= 0.45
+	if Game.cheat("fast"):
+		base *= 2.0
 	return base * dir_len
 
 func _st_move(delta: float) -> void:
@@ -590,7 +596,7 @@ func blocking() -> bool:
 	return block_t >= 0.0 and state == "move" and not is_son
 
 func take_damage(amount: float, from: Node3D, knock := 0.0) -> void:
-	if invuln > 0.0 or is_down() or state == "cutscene" or state == "carried":
+	if invuln > 0.0 or is_down() or state == "cutscene" or state == "carried" or Game.cheat("god"):
 		return
 	amount *= Game.enemy_damage()
 	if not is_son:
@@ -815,7 +821,8 @@ func _use_herbs() -> void:
 		if Game.herbs <= 0:
 			Game.say(hero_name(), "No herbs left.", 1.4)
 		return
-	Game.herbs -= 1
+	if not Game.cheat("herbs"):
+		Game.herbs -= 1
 	state = "interact"
 	state_t = 0.0
 	rig.play("interact", 0.55)

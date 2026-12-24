@@ -23,6 +23,7 @@ Game="*res://scripts/autoload/game.gd"
 Inputs="*res://scripts/autoload/inputs.gd"
 Audio="*res://scripts/autoload/audio.gd"
 Mats="*res://scripts/autoload/mats.gd"
+Online="*res://scripts/autoload/online.gd"
 
 [display]
 

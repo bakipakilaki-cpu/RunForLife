@@ -115,11 +115,13 @@ async function uninstall(rec) {
 }
 
 /* ---------- play ---------- */
-function launch(rec, onExit) {
+function launch(rec, onExit, link) {
   const target = path.join(rec.dir, rec.entry);
   let child;
-  if (PLATFORM === 'macos') child = spawn('open', ['-W', target], { detached: true, stdio: 'ignore' });
-  else child = spawn(target, [], { cwd: rec.dir, detached: true, stdio: 'ignore' });
+  // link: how the game reaches the account in this app (lib/gamelink.js). In the environment, not in the
+  // arguments, because every user of the computer can read those.
+  if (PLATFORM === 'macos') child = spawn('open', ['-W', ...(link ? ['--env', `PBS_LINK=${link}`] : []), target], { detached: true, stdio: 'ignore' });
+  else child = spawn(target, [], { cwd: rec.dir, detached: true, stdio: 'ignore', env: { ...process.env, ...(link ? { PBS_LINK: link } : {}) } });
   const started = Date.now();
   let ended = false;
   const end = (err) => { if (!ended) { ended = true; onExit((Date.now() - started) / 1000, err); } };

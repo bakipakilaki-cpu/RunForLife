@@ -22,7 +22,10 @@ function readSaves(game) {
   try { files = fs.readdirSync(dir).filter((f) => re.test(f)); } catch { return []; }
   const out = [];
   for (const f of files) {
-    try { out.push(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))); } catch { /* being written */ }
+    try {
+      const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      if (!s.cheats) out.push(s); // a game where the admin's tools were used unlocks nothing
+    } catch { /* being written */ }
   }
   return out;
 }

@@ -262,3 +262,85 @@ test('bans: only the admin bans; a banned player is locked out of their own data
   await assertSucceeds(admin().ref('bans/alice').remove());
   await assertSucceeds(user('alice').ref('profiles/alice/bio').set('back'));
 });
+
+/* ---------- the shop inside a game ---------- */
+const SHOP = {
+  'run-for-life': {
+    gold_mace: { title: 'Golden Mace', priceCents: 200, kind: 'once', published: true },
+    hidden: { title: 'Not yet', priceCents: 50, kind: 'once', published: false },
+    coins_500: { title: '500 coins', priceCents: 100, kind: 'pack', published: true },
+  },
+  'city-life': { hat: { title: 'Hat', priceCents: 100, kind: 'once', published: true } },
+};
+const seed = (data) => env.withSecurityRulesDisabled((ctx) => ctx.database().ref().update(data));
+const buyWrite = (item, pid, price, left, game = 'run-for-life') => ({
+  'wallets/alice/balance': left,
+  'wallets/alice/lastSpend': { gameId: game, itemId: item, purchaseId: pid, at: NOW },
+  [`purchases/alice/${game}/${pid}`]: { itemId: item, priceCents: price, at: NOW },
+});
+
+test('shop: buy a look once, packs again and again, always at the shop price', async () => {
+  await seed({ shop: SHOP, 'wallets/alice': { balance: 1000 } });
+  const alice = user('alice').ref();
+  await assertSucceeds(guest().ref('shop/run-for-life').get());
+  await assertFails(user('alice').ref('shop/run-for-life/gold_mace/priceCents').set(1));
+  await assertFails(alice.update(buyWrite('gold_mace', 'gold_mace', 200, 1000))); // paid nothing
+  await assertFails(alice.update(buyWrite('gold_mace', 'gold_mace', 1, 999))); // own price
+  await assertFails(alice.update(buyWrite('hidden', 'hidden', 50, 950))); // not on sale
+  await assertFails(alice.update(buyWrite('gold_mace', 'gold_mace~2', 200, 800))); // a look is named after itself
+  await assertSucceeds(alice.update(buyWrite('gold_mace', 'gold_mace', 200, 800)));
+  await assertFails(alice.update(buyWrite('gold_mace', 'gold_mace', 200, 600))); // already owned
+  await assertFails(user('alice').ref('purchases/alice/run-for-life/coins_500~a').set({ itemId: 'coins_500', priceCents: 100, at: NOW })); // no payment
+  await assertSucceeds(alice.update(buyWrite('coins_500', 'coins_500~a', 100, 700)));
+  await assertSucceeds(alice.update(buyWrite('coins_500', 'coins_500~b', 100, 600)));
+  await assertFails(user('bob').ref('purchases/alice').get());
+  // one payment never buys two things
+  await assertFails(alice.update({ ...buyWrite('coins_500', 'coins_500~c', 100, 500), 'purchases/alice/run-for-life/coins_500~d': { itemId: 'coins_500', priceCents: 100, at: NOW } }));
+  await assertFails(user('alice').ref('purchases/alice/run-for-life/gold_mace').remove());
+});
+
+test('shop: a pack is collected once', async () => {
+  await seed({ shop: SHOP, 'wallets/alice': { balance: 100 } });
+  await assertSucceeds(user('alice').ref().update(buyWrite('coins_500', 'coins_500~a', 100, 0)));
+  await assertFails(user('alice').ref().update(buyWrite('coins_500', 'coins_500~b', 100, -100))); // no credits left
+  const used = user('alice').ref('purchases/alice/run-for-life/coins_500~a/usedAt');
+  await assertSucceeds(used.set(NOW));
+  await assertFails(used.set(NOW));
+  await assertFails(used.remove());
+});
+
+test('shop: buying a small item never unlocks the whole game', async () => {
+  await seed({ shop: SHOP, 'wallets/alice': { balance: 1000 } });
+  await assertFails(user('alice').ref().update({ ...buyWrite('hat', 'hat', 100, 900, 'city-life'), 'library/alice/city-life': { source: 'credits', at: NOW } }));
+  await assertFails(user('alice').ref().update({ // the price of the game must not hide a free item
+    'wallets/alice/balance': 500, 'wallets/alice/lastSpend': { gameId: 'city-life', itemId: 'hat', purchaseId: 'hat', at: NOW },
+    'library/alice/city-life': { source: 'credits', at: NOW }, 'purchases/alice/city-life/hat': { itemId: 'hat', priceCents: 100, at: NOW },
+  }));
+  await assertSucceeds(user('alice').ref().update(buyWrite('hat', 'hat', 100, 900, 'city-life')));
+});
+
+test('verified badge: only the admin gives it, everyone sees it', async () => {
+  await assertFails(user('alice').ref('verified/alice').set({ at: NOW }));
+  await assertSucceeds(admin().ref('verified/alice').set({ at: NOW }));
+  await assertSucceeds(guest().ref('verified/alice').get());
+  await assertFails(user('bob').ref('verified').get());
+  await assertFails(user('alice').ref('verified/alice').remove());
+  await assertSucceeds(admin().ref('verified/alice').remove());
+});
+
+test('online pass: off until the admin opens it, then 10.00 for 30 days', async () => {
+  const DAY = 86400000;
+  const pay = (left, until) => user('alice').ref().update({
+    'wallets/alice/balance': left, 'wallets/alice/lastSpend': { gameId: 'online-pass', at: NOW }, 'passes/alice': { until, paidAt: NOW },
+  });
+  await seed({ 'wallets/alice': { balance: 2500 }, 'config/onlinePass': { priceCents: 1000, published: false } });
+  await assertFails(pay(1500, Date.now() + 29 * DAY)); // not on sale yet
+  await assertFails(user('alice').ref('config/onlinePass/published').set(true));
+  await assertSucceeds(admin().ref('config/onlinePass/published').set(true));
+  await assertFails(user('alice').ref('passes/alice').set({ until: Date.now() + 29 * DAY, paidAt: NOW })); // no payment
+  await assertFails(pay(1500, Date.now() + 60 * DAY)); // too long
+  const until = Date.now() + 29 * DAY;
+  await assertSucceeds(pay(1500, until));
+  await assertSucceeds(pay(500, until + 30 * DAY)); // a second month is added to the first
+  await assertFails(pay(-500, until + 60 * DAY));
+});

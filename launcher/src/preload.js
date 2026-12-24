@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('pb', {
   account: {
     signIn: (email, password) => call('acct-signin', email, password),
     signUp: (username, email, password, password2) => call('acct-signup', username, email, password, password2),
+    code: (code) => call('acct-code', code),
+    cancelCode: () => call('acct-code-cancel'),
     google: () => call('acct-google'),
     cancelGoogle: () => call('acct-google-cancel'),
     reset: (email) => call('acct-reset', email),

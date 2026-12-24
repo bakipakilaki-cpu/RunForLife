@@ -121,6 +121,8 @@ var hint_text := ""
 var hint_target := Vector3.ZERO
 var slot := 1
 var playing := false
+var cheated := false          # the admin helped in this run: it is saved, and it unlocks no trophies
+var cheats := {}              # what the admin has switched on right now (never saved)
 
 # --- settings (saved separately) ---
 var settings := {
@@ -191,10 +193,21 @@ func new_run(p_weapon: String, p_difficulty: int, p_coop: bool, p_tutorial: bool
 	skills = []
 	ng = 0
 	stats = new_stats()
+	cheated = false
+	cheats = {}
 	slot = p_slot
 
 static func new_stats() -> Dictionary:
 	return {"kills": 0, "falls": 0, "parries": 0, "coins": 0}
+
+func cheat(id: String) -> bool:
+	return cheats.get(id, false) and Online.admin
+
+func set_cheat(id: String, on: bool) -> void:
+	if not Online.admin:
+		return
+	cheats[id] = on
+	cheated = cheated or on
 
 func count(stat: String, n := 1) -> void:
 	stats[stat] = int(stats.get(stat, 0)) + n
@@ -334,7 +347,7 @@ func save_game(s: int = -1) -> void:
 		"version": 2, "weapon": weapon, "difficulty": difficulty, "coop": coop, "tutorial": false,
 		"coins": coins, "herbs": herbs, "upgrades": upgrades, "checkpoint": checkpoint, "area": area, "playtime": playtime,
 		"hint_time": hint_time, "solved": solved, "stories_seen": stories_seen, "notes_found": notes_found,
-		"skills": skills, "ng": ng, "stats": stats,
+		"skills": skills, "ng": ng, "stats": stats, "cheats": cheated,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
 	}
 	var f := FileAccess.open(save_path(s), FileAccess.WRITE)
@@ -374,6 +387,8 @@ func load_game(s: int) -> bool:
 	notes_found = d.get("notes_found", [])
 	skills = d.get("skills", [])
 	ng = int(d.get("ng", 0))
+	cheated = d.get("cheats", false) == true
+	cheats = {}
 	stats = new_stats()
 	var st: Dictionary = d.get("stats", {})
 	for k in st:

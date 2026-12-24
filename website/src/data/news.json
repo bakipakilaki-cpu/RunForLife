@@ -1,5 +1,21 @@
 [
   {
+    "slug": "run-for-life-1-5",
+    "date": "2026-12-24",
+    "title": "Run For Life I update 1.5: faster start, new looks and a shop",
+    "excerpt": "The black screen at the start is gone, Stefan and Luka get new weapons and clothes, and you can pay for them with PB Studios credits.",
+    "image": "/assets/games/run-for-life/screens/camp.webp",
+    "imageAlt": "Stefan and his son Luka resting at a campfire deep in the mine",
+    "body": [
+      "Version 1.5 of Run For Life I: Escape the Veil is out now.",
+      "The game used to sit on a black lobby for a long time while it prepared the caves. Now you see the campfire and a loading bar straight away, and it prepares everything while you wait.",
+      "The pause menu has a new shop. Start the game from the PB Studios App and you can use your credits for the Golden Mace, the Ember Sword, the Veil Sword, two coats for Stefan, a sun scarf for Luka, or old coins for the shrines. The looks do not make you stronger, and the whole game is still free.",
+      "Your saves from older versions still work."
+    ],
+    "link": "/games/run-for-life/",
+    "linkText": "Download version 1.5"
+  },
+  {
     "slug": "run-for-life-1-2",
     "date": "2026-12-12",
     "title": "Run For Life I update 1.2: the PB Studios intro",

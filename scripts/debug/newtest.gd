@@ -20,6 +20,7 @@ func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 func _run() -> void:
+	Inputs.frozen = true   # keys typed on this computer meanwhile must not open the pause menu
 	Game.slot = 9          # a test slot the menus never show: the player's saves stay untouched
 	await _wait(1.0)
 	var level: Level = main.level
@@ -73,7 +74,7 @@ func _run() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	dad.bot = false
-	_check("charged slam released", dad.slam and dad.state == "attack")
+	_check("charged slam released", dad.slam and dad.state == "attack", "%s %.2f slam %s, %d fps" % [dad.state, dad.state_t, dad.slam, Engine.get_frames_per_second()])
 	await _wait(1.2)
 	_check("slam hits all around (front and back)", g1.hp < g1.max_hp and g2.hp < g2.max_hp, "%.0f -> %.0f" % [before, g1.hp + g2.hp])
 	for g in [g1, g2]:

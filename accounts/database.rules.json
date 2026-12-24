@@ -48,6 +48,107 @@
         ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))"
       }
     },
+    "shop": {
+      ".read": true,
+      "$gameId": {
+        "$itemId": {
+          ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+          ".validate": "(($itemId.length <= 40 && $itemId.matches(/^[a-z0-9_-]+$/)) && root.child('catalog').child($gameId).exists() && newData.hasChildren(['title', 'priceCents', 'kind']))",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "priceCents": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 == 0"
+          },
+          "kind": {
+            ".validate": "newData.isString() && newData.val().matches(/^(once|pack)$/)"
+          },
+          "published": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "purchases": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        "$gameId": {
+          "$purchaseId": {
+            ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && !data.exists() && newData.child('at').val() == now && newData.parent().parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('at').val() == now && newData.parent().parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('gameId').val() == $gameId && newData.parent().parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('itemId').val() == newData.child('itemId').val() && newData.parent().parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('purchaseId').val() == $purchaseId && newData.child('priceCents').val() == root.child('shop').child($gameId).child(newData.child('itemId').val()).child('priceCents').val() && ((root.child('shop').child($gameId).child(newData.child('itemId').val()).child('kind').val() == 'once' && $purchaseId == newData.child('itemId').val()) || (root.child('shop').child($gameId).child(newData.child('itemId').val()).child('kind').val() == 'pack' && $purchaseId.beginsWith(newData.child('itemId').val() + '~'))) && !newData.child('usedAt').exists()) || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && data.exists() && !data.child('usedAt').exists() && newData.child('usedAt').val() == now && newData.child('itemId').val() == data.child('itemId').val() && newData.child('priceCents').val() == data.child('priceCents').val() && newData.child('at').val() == data.child('at').val()))",
+            ".validate": "($purchaseId.length <= 80 && newData.hasChildren(['itemId', 'priceCents', 'at']))",
+            "itemId": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "priceCents": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "usedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        }
+      }
+    },
+    "verified": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": true,
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+        ".validate": "newData.hasChildren(['at'])",
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "config": {
+      ".read": true,
+      "onlinePass": {
+        ".write": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+        ".validate": "newData.hasChildren(['priceCents', 'published'])",
+        "priceCents": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 == 0"
+        },
+        "published": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "$other": {
+        ".validate": "false"
+      }
+    },
+    "passes": {
+      ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
+        ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && newData.child('paidAt').val() == now && (!data.child('paidAt').exists() || data.child('paidAt').val() < now) && newData.parent().parent().child('wallets').child($uid).child('lastSpend/gameId').val() == 'online-pass' && newData.parent().parent().child('wallets').child($uid).child('lastSpend/at').val() == now && ((data.child('until').exists() && data.child('until').val() > now && newData.child('until').val() == data.child('until').val() + 2592000000) || ((!data.child('until').exists() || data.child('until').val() <= now) && newData.child('until').val() <= now + 2592000000))))",
+        ".validate": "newData.hasChildren(['until', 'paidAt'])",
+        "until": {
+          ".validate": "newData.isNumber()"
+        },
+        "paidAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
     "downloads": {
       ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
       "$gameId": {
@@ -340,7 +441,7 @@
       "$uid": {
         ".read": "((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
         "$gameId": {
-          ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && !data.exists() && ((newData.child('source').val() == 'free' && newData.child('at').val() == now && root.child('catalog').child($gameId).child('priceCents').val() == 0) || (newData.child('source').val() == 'code' && newData.child('at').val() == now && newData.child('ref').isString() && root.child('giftCodes').child(newData.child('ref').val()).child('gameId').val() == $gameId && !root.child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).exists() && newData.parent().parent().parent().child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).val() == now) || (newData.child('source').val() == 'credits' && newData.child('at').val() == now && newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('gameId').val() == $gameId && newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('at').val() == now))))",
+          ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && !data.exists() && ((newData.child('source').val() == 'free' && newData.child('at').val() == now && root.child('catalog').child($gameId).child('priceCents').val() == 0) || (newData.child('source').val() == 'code' && newData.child('at').val() == now && newData.child('ref').isString() && root.child('giftCodes').child(newData.child('ref').val()).child('gameId').val() == $gameId && !root.child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).exists() && newData.parent().parent().parent().child('giftCodeRedemptions').child(newData.child('ref').val()).child($uid).val() == now) || (newData.child('source').val() == 'credits' && newData.child('at').val() == now && !newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('itemId').exists() && newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('gameId').val() == $gameId && newData.parent().parent().parent().child('wallets').child($uid).child('lastSpend').child('at').val() == now))))",
           ".validate": "(newData.hasChildren(['source', 'at']) && root.child('catalog').child($gameId).exists())",
           "source": {
             ".validate": "newData.isString() && newData.val().matches(/^(free|code|credits|purchase|admin|event)$/)"
@@ -364,7 +465,7 @@
       ".read": "(auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))",
       "$uid": {
         ".read": "((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) || (auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)))",
-        ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || (auth != null && auth.uid == 'service:kofi') || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && ((auth.token.email_verified == true && !data.child('installBonusAt').exists() && newData.child('installBonusAt').val() == now && ((data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() + 100) || (!data.child('balance').exists() && newData.child('balance').val() == 100)) && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val() && newData.child('lastSpend/gameId').val() == data.child('lastSpend/gameId').val() && newData.child('lastSpend/at').val() == data.child('lastSpend/at').val()) || (newData.child('lastSpend/at').val() == now && newData.child('lastSpend/gameId').isString() && root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').val() > 0 && data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() - root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').val() && !root.child('library').child($uid).child(newData.child('lastSpend/gameId').val()).exists() && newData.parent().parent().child('library').child($uid).child(newData.child('lastSpend/gameId').val()).child('source').val() == 'credits' && newData.child('installBonusAt').val() == data.child('installBonusAt').val() && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val()))))",
+        ".write": "((auth != null && ((auth.token.email == 'bakipakilaki@gmail.com' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true)) || (auth != null && auth.uid == 'service:kofi') || ((auth != null && auth.uid == $uid && !root.child('bans').child(auth.uid).exists()) && ((auth.token.email_verified == true && !data.child('installBonusAt').exists() && newData.child('installBonusAt').val() == now && ((data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() + 100) || (!data.child('balance').exists() && newData.child('balance').val() == 100)) && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val() && newData.child('lastSpend/gameId').val() == data.child('lastSpend/gameId').val() && newData.child('lastSpend/at').val() == data.child('lastSpend/at').val() && newData.child('lastSpend/itemId').val() == data.child('lastSpend/itemId').val() && newData.child('lastSpend/purchaseId').val() == data.child('lastSpend/purchaseId').val()) || (newData.child('lastSpend/at').val() == now && newData.child('lastSpend/gameId').isString() && !newData.child('lastSpend/itemId').exists() && root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').isNumber() && root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').val() > 0 && data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() - root.child('catalog').child(newData.child('lastSpend/gameId').val()).child('priceCents').val() && !root.child('library').child($uid).child(newData.child('lastSpend/gameId').val()).exists() && newData.parent().parent().child('library').child($uid).child(newData.child('lastSpend/gameId').val()).child('source').val() == 'credits' && newData.child('installBonusAt').val() == data.child('installBonusAt').val() && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val()) || (newData.child('lastSpend/at').val() == now && newData.child('lastSpend/gameId').isString() && newData.child('lastSpend/itemId').isString() && newData.child('lastSpend/purchaseId').isString() && root.child('shop').child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/itemId').val()).child('published').val() == true && root.child('shop').child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/itemId').val()).child('priceCents').isNumber() && data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() - root.child('shop').child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/itemId').val()).child('priceCents').val() && !root.child('purchases').child($uid).child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/purchaseId').val()).exists() && newData.parent().parent().child('purchases').child($uid).child(newData.child('lastSpend/gameId').val()).child(newData.child('lastSpend/purchaseId').val()).child('itemId').val() == newData.child('lastSpend/itemId').val() && newData.child('installBonusAt').val() == data.child('installBonusAt').val() && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val()) || (newData.child('lastSpend/at').val() == now && newData.child('lastSpend/gameId').val() == 'online-pass' && !newData.child('lastSpend/itemId').exists() && root.child('config/onlinePass/published').val() == true && root.child('config/onlinePass/priceCents').isNumber() && data.child('balance').exists() && newData.child('balance').val() == data.child('balance').val() - root.child('config/onlinePass/priceCents').val() && newData.parent().parent().child('passes').child($uid).child('paidAt').val() == now && newData.child('installBonusAt').val() == data.child('installBonusAt').val() && newData.child('earnedCents').val() == data.child('earnedCents').val() && newData.child('paidCents').val() == data.child('paidCents').val()))))",
         ".validate": "newData.hasChildren(['balance'])",
         "balance": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
@@ -385,6 +486,12 @@
           ".validate": "newData.hasChildren(['gameId', 'at'])",
           "gameId": {
             ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "itemId": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "purchaseId": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
           },
           "at": {
             ".validate": "newData.isNumber()"

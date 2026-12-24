@@ -1,0 +1,12 @@
+{
+  "run-for-life": {
+    "gold_mace": { "title": "Golden Mace", "priceCents": 200, "kind": "once", "published": true },
+    "ember_sword": { "title": "Ember Sword", "priceCents": 200, "kind": "once", "published": true },
+    "veil_sword": { "title": "Veil Sword", "priceCents": 200, "kind": "once", "published": true },
+    "crimson_coat": { "title": "Crimson Coat", "priceCents": 100, "kind": "once", "published": true },
+    "night_coat": { "title": "Night Coat", "priceCents": 100, "kind": "once", "published": true },
+    "sun_scarf": { "title": "Luka's Sun Scarf", "priceCents": 50, "kind": "once", "published": true },
+    "coins_500": { "title": "500 coins", "priceCents": 50, "kind": "pack", "published": true },
+    "coins_1500": { "title": "1500 coins", "priceCents": 100, "kind": "pack", "published": true }
+  }
+}

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-24T19:15:10.038Z",
+ "generated": "2026-12-24T20:14:39.540Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -12,7 +12,7 @@
    "linuxDeb": "PB-Studios-Linux.deb",
    "macosZip": "PB-Studios-macOS.zip"
   },
-  "latest": "1.1.1",
+  "latest": "1.1.2",
   "page": "https://pbstudios.web.app/app/"
  },
  "games": [
@@ -47,16 +47,28 @@
      "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/camp-thumb.webp"
     },
     {
-     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/black-mine.webp",
-     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/black-mine-thumb.webp"
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/weeping-caves.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/weeping-caves-thumb.webp"
     },
     {
-     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/father-and-son.webp",
-     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/father-and-son-thumb.webp"
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/foreman.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/foreman-thumb.webp"
     },
     {
-     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/shrine.webp",
-     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/shrine-thumb.webp"
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/weeper.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/weeper-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/warden.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/warden-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/veil.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/veil-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/run-for-life/screens/split-screen.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/run-for-life/screens/split-screen-thumb.webp"
     }
    ],
    "releaseDate": "2026-12-12",
@@ -124,9 +136,12 @@
      ],
      "screens": [
       "Stefan and his son Luka resting at a campfire deep in the mine",
-      "The father fights two ghouls with glowing eyes in the Black Mine",
-      "New game: choose the iron mace or the Sword of Light for Stefan",
-      "The shrine: rest, save and buy upgrades with the coins of the dead miners"
+      "A ghoul and a crawler wait for Stefan and Luka among the blue crystals of the Weeping Caves",
+      "The Foreman, a huge miner with a pickaxe, blocks the way in the Black Mine",
+      "The Weeper spreads her long arms in front of Stefan and Luka",
+      "The Hollow Warden stands before the ring of the portal",
+      "Two shades float towards the father and son at the Veil Gate",
+      "Split-screen co-op: one player is Stefan, the other is Luka"
      ],
      "requirements": {
       "note": "Minimum requirements.",
@@ -273,9 +288,12 @@
      ],
      "screens": [
       "Stefan i njegov sin Luka odmaraju se kraj vatre duboko u rudniku",
-      "Otac se bori sa dva gula užarenih očiju u Crnom rudniku",
-      "Nova igra: izaberi Stefanu gvozdeni buzdovan ili Mač svetlosti",
-      "Svetilište: odmori se, sačuvaj igru i kupi poboljšanja novčićima mrtvih rudara"
+      "Gul i puzavac čekaju Stefana i Luku među plavim kristalima Pećina plača",
+      "Nadzornik, ogromni rudar sa pijukom, stoji na putu u Crnom rudniku",
+      "Naričača širi duge ruke pred Stefanom i Lukom",
+      "Šuplji čuvar stoji ispred prstena portala",
+      "Dve senke lebde ka ocu i sinu kod Kapije Koprene",
+      "Igra udvoje na podeljenom ekranu: jedan igrač je Stefan, drugi Luka"
      ],
      "requirements": {
       "note": "Minimalni zahtevi.",

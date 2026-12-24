@@ -7,7 +7,7 @@
     "status": "released",
     "price": "Free",
     "releaseDate": "2026-12-12",
-    "version": "1.4.2",
+    "version": "1.5.0",
     "repo": "bakipakilaki-cpu/RunForLife",
     "assets": {
       "windows": "RunForLife-Windows.zip",
@@ -342,7 +342,8 @@
       }
     ],
     "tagline": "A father and his son. One way out.",
-    "metaDescription": "Run For Life I: Escape the Veil is a free third-person horror action game by PB Studios. Protect your son through cursed mines and caves, alone or in split-screen co-op. Windows, macOS & Linux.",
+    "metaTitle": "Run For Life I: free split-screen co-op horror game for PC, Mac and Linux",
+    "metaDescription": "Run For Life I: Escape the Veil is a free horror action game for 1 or 2 players in split screen. A father and his son fight their way out of cursed caves. For Windows, macOS and Linux.",
     "summary": "A father and his son are pulled through a portal into the Veil, a world of caves and monsters. Fight your way out together, alone or in local split-screen co-op.",
     "genres": [
       "Action",
@@ -374,16 +375,28 @@
         "alt": "Stefan and his son Luka resting at a campfire deep in the mine"
       },
       {
-        "name": "black-mine",
-        "alt": "The father fights two ghouls with glowing eyes in the Black Mine"
+        "name": "weeping-caves",
+        "alt": "A ghoul and a crawler wait for Stefan and Luka among the blue crystals of the Weeping Caves"
       },
       {
-        "name": "father-and-son",
-        "alt": "New game: choose the iron mace or the Sword of Light for Stefan"
+        "name": "foreman",
+        "alt": "The Foreman, a huge miner with a pickaxe, blocks the way in the Black Mine"
       },
       {
-        "name": "shrine",
-        "alt": "The shrine: rest, save and buy upgrades with the coins of the dead miners"
+        "name": "weeper",
+        "alt": "The Weeper spreads her long arms in front of Stefan and Luka"
+      },
+      {
+        "name": "warden",
+        "alt": "The Hollow Warden stands before the ring of the portal"
+      },
+      {
+        "name": "veil",
+        "alt": "Two shades float towards the father and son at the Veil Gate"
+      },
+      {
+        "name": "split-screen",
+        "alt": "Split-screen co-op: one player is Stefan, the other is Luka"
       }
     ],
     "about": [

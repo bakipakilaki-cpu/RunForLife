@@ -6,6 +6,7 @@ import {
   getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   GoogleAuthProvider, signInWithPopup, sendEmailVerification, sendPasswordResetEmail, signOut,
   reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail,
+  multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   increment, onValue, query, orderByChild, limitToLast,
@@ -66,6 +67,14 @@ function errText(e) {
     'auth/account-exists-with-different-credential': t('This email already has an account with a password. Sign in with your password.', 'Ovaj email već ima nalog sa lozinkom. Prijavi se lozinkom.'),
     'auth/user-disabled': t('This account is turned off. Contact PB Studios.', 'Ovaj nalog je isključen. Javi se PB Studiosu.'),
     'auth/unauthorized-domain': t('Sign-in is not allowed on this address.', 'Prijava nije dozvoljena na ovoj adresi.'),
+    'auth/invalid-verification-code': t('That code is not right. Type the newest 6 digits from your app.', 'Kod nije tačan. Upiši najnovijih 6 cifara iz aplikacije.'),
+    'auth/missing-code': t('Type the 6 digits from your app.', 'Upiši 6 cifara iz aplikacije.'),
+    'auth/code-expired': t('That took too long. Start again.', 'Trajalo je predugo. Počni ponovo.'),
+    'auth/invalid-multi-factor-session': t('That took too long. Sign in again.', 'Trajalo je predugo. Prijavi se ponovo.'),
+    'auth/operation-not-allowed': t('Two-step sign-in is not turned on for PB Studios yet.', 'Prijava u dva koraka još nije uključena za PB Studios.'),
+    'auth/unverified-email': t('Verify your email first.', 'Prvo potvrdi svoj email.'),
+    'auth/second-factor-already-in-use': t('Two-step sign-in is already on.', 'Prijava u dva koraka je već uključena.'),
+    'auth/user-token-expired': t('Sign in again to continue.', 'Prijavi se ponovo da nastaviš.'),
     'username-taken': t('That username is taken. Try another one.', 'To korisničko ime je zauzeto. Probaj drugo.'),
     'username-bad': t('Username: 3 to 20 letters, numbers or _.', 'Korisničko ime: 3 do 20 slova, brojeva ili _.'),
     'password-short': t('Password must be at least 8 characters.', 'Lozinka mora imati bar 8 znakova.'),
@@ -101,6 +110,23 @@ async function act(btn, scope, fn) {
   try { await fn(); }
   catch (e) { if (!quiet(e)) { console.warn(e); say(scope, errText(e)); } }
   finally { btn.disabled = false; btn.classList.remove('is-busy'); }
+}
+
+/* ---------- two-step sign-in (authenticator app) ---------- */
+const needsCode = (e) => e && e.code === 'auth/multi-factor-auth-required';
+const sixDigits = (v) => { const c = String(v || '').replace(/\D/g, ''); if (c.length !== 6) throw fail('auth/missing-code'); return c; };
+function finishWithCode(e, code) {
+  const resolver = getMultiFactorResolver(auth, e);
+  const hint = resolver.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID) || resolver.hints[0];
+  return resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, sixDigits(code)));
+}
+// Confirms the password again before a change; asks for the code when two-step sign-in is on.
+async function confirmPassword(user, password) {
+  try { await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password)); }
+  catch (e) {
+    if (!needsCode(e)) throw e;
+    await finishWithCode(e, prompt(t('Type the 6 digits from your authenticator app:', 'Upiši 6 cifara iz aplikacije za kodove:')));
+  }
 }
 
 /* ---------- header button (site.js reads this on every page) ---------- */
@@ -175,12 +201,40 @@ function initLogin() {
   let busy = false;
   if (!appMode) auth.authStateReady().then(() => { if (auth.currentUser && !busy) location.replace(nextUrl()); });
 
+  // Second step: the first one was right, now the 6 digits from the authenticator app.
+  const cform = $('[data-form="code"]', root);
+  const cbtn = $('button[type="submit"]', cform);
+  let waiting = null;
+  const askCode = (e) => {
+    waiting = e;
+    $$('[data-google], [data-web-only], [data-app-only]', root).forEach((el) => (el.hidden = true));
+    cform.hidden = false;
+    cform.code.focus();
+  };
+  cform.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    act(cbtn, card, async () => {
+      busy = true;
+      try {
+        const res = await finishWithCode(waiting, cform.code.value);
+        location.href = (await hasProfile(res.user)) ? nextUrl() : BASE + '/account/';
+      } catch (e) { cform.code.select(); throw e; }
+    });
+  });
+  $('[data-code-back]', cform).addEventListener('click', () => location.reload());
+
   const gbtn = $('[data-google]', root);
   gbtn.addEventListener('click', () => act(gbtn, card, async () => {
     busy = true;
-    const res = await google();
+    let res = null;
+    let cred = null;
+    try { res = await google(); cred = GoogleAuthProvider.credentialFromResult(res); }
+    catch (e) {
+      if (!needsCode(e)) throw e;
+      if (!appMode) { askCode(e); return; }
+      cred = GoogleAuthProvider.credentialFromError(e); // the app asks for the code itself
+    }
     if (appMode) {
-      const cred = GoogleAuthProvider.credentialFromResult(res);
       if (!cred || !cred.idToken) throw fail('no-google-token');
       const f = document.createElement('form');
       f.method = 'POST';
@@ -203,7 +257,8 @@ function initLogin() {
     e.preventDefault();
     act(sbtn, card, async () => {
       busy = true;
-      await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value);
+      try { await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value); }
+      catch (e) { if (needsCode(e)) { askCode(e); return; } throw e; }
       location.href = nextUrl();
     });
   });
@@ -218,7 +273,8 @@ function initSignup() {
   const gbtn = $('[data-google]', root);
   gbtn.addEventListener('click', () => act(gbtn, card, async () => {
     busy = true;
-    await google();
+    try { await google(); }
+    catch (e) { if (needsCode(e)) { location.href = BASE + '/login/'; return; } throw e; }
     location.href = BASE + '/account/';
   }));
 
@@ -362,8 +418,8 @@ function initAccount() {
   async function load() {
     await user.reload().catch(() => {});
     const uid = user.uid;
-    const [p, av, wallet, lib, cat] = await Promise.all(
-      [`profiles/${uid}`, `avatars/${uid}`, `wallets/${uid}`, `library/${uid}`, 'catalog'].map((x) => get(ref(db, x))),
+    const [p, av, wallet, lib, cat, badge] = await Promise.all(
+      [`profiles/${uid}`, `avatars/${uid}`, `wallets/${uid}`, `library/${uid}`, 'catalog', `verified/${uid}`].map((x) => get(ref(db, x))),
     );
     if (!p.exists()) {
       setChip(null);
@@ -378,6 +434,7 @@ function initAccount() {
 
     const password = user.providerData.some((x) => x.providerId === 'password');
     $('[data-username]', root).textContent = profile.displayName || profile.username;
+    if (badge.exists()) $('[data-username]', root).insertAdjacentHTML('beforeend', CHECK);
     $('[data-email-line]', root).textContent = `@${profile.username} · ${user.email || ''} · ${user.emailVerified ? t('verified', 'potvrđen') : t('not verified', 'nije potvrđen')}`;
     $$('[data-email]', root).forEach((el) => (el.textContent = user.email || ''));
     $('[data-verify]', root).hidden = user.emailVerified || !password;
@@ -410,7 +467,50 @@ function initAccount() {
     $('[data-pw-email]', root).hidden = !password || !user.emailVerified;
     $('[data-form="password"]', root).hidden = !password || user.emailVerified;
     $('[data-form="email"]', root).hidden = !password;
+    paintTwoStep();
   }
+
+  // Two-step sign-in: scan a QR code with an authenticator app, type its 6 digits, done.
+  const tf = { off: $('[data-2fa-off]', root), on: $('[data-2fa-on]', root), form: $('[data-form="2fa"]', root) };
+  let secret = null;
+  function paintTwoStep() {
+    const on = multiFactor(user).enrolledFactors.length > 0;
+    tf.on.hidden = !on;
+    tf.off.hidden = on || !!secret;
+    tf.form.hidden = on || !secret;
+    $('[data-2fa-start]', root).disabled = !user.emailVerified;
+    $('[data-2fa-verify-first]', root).hidden = user.emailVerified;
+  }
+  const again = (e) => { if (e.code === 'auth/user-token-expired') location.href = `${BASE}/login/?next=${encodeURIComponent(location.pathname)}`; throw e; };
+  const start2 = $('[data-2fa-start]', root);
+  start2.addEventListener('click', () => act(start2, main, async () => {
+    secret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(user).getSession());
+    const { qrSvg } = await import('./qr.js?v=1');
+    $('[data-2fa-qr]', root).innerHTML = qrSvg(secret.generateQrCodeUrl(user.email, 'PB Studios'));
+    $('[data-2fa-key]', root).textContent = secret.secretKey.replace(/(.{4})/g, '$1 ').trim();
+    paintTwoStep();
+    tf.form.code.focus();
+  }));
+  $('[data-2fa-cancel]', root).addEventListener('click', () => { secret = null; tf.form.reset(); $('[data-2fa-qr]', root).replaceChildren(); $('[data-2fa-key]', root).textContent = ''; paintTwoStep(); });
+  const tfbtn = $('button[type="submit"]', tf.form);
+  tf.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    act(tfbtn, main, async () => {
+      const code = sixDigits(tf.form.code.value);
+      await multiFactor(user).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code), t('Authenticator app', 'Aplikacija za kodove'));
+      $('[data-2fa-cancel]', root).click();
+      say(main, t('Two-step sign-in is on. From now on we ask for a code when you sign in.', 'Prijava u dva koraka je uključena. Od sada pri prijavi tražimo i kod.'), 'ok');
+    });
+  });
+  const stop2 = $('[data-2fa-stop]', root);
+  stop2.addEventListener('click', () => {
+    if (!confirm(t('Turn off two-step sign-in? Your account will be protected only by your password or Google.', 'Isključiti prijavu u dva koraka? Nalog će štititi samo lozinka ili Google.'))) return;
+    act(stop2, main, async () => {
+      try { await multiFactor(user).unenroll(multiFactor(user).enrolledFactors[0]); } catch (e) { again(e); }
+      paintTwoStep();
+      say(main, t('Two-step sign-in is off.', 'Prijava u dva koraka je isključena.'), 'ok');
+    });
+  });
 
   // Verify email
   const resend = $('[data-resend]', root);
@@ -477,7 +577,7 @@ function initAccount() {
     act(pwbtn, main, async () => {
       if (pw.password.value.length < 8) throw fail('password-short');
       if (pw.password.value !== pw.password2.value) throw fail('password-mismatch');
-      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, pw.old.value));
+      await confirmPassword(user, pw.old.value);
       await updatePassword(user, pw.password.value);
       pw.reset();
       say(main, t('Password changed.', 'Lozinka je promenjena.'), 'ok');
@@ -489,16 +589,23 @@ function initAccount() {
     e.preventDefault();
     act(embtn, main, async () => {
       const to = em.email.value.trim();
-      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, em.old.value));
+      await confirmPassword(user, em.old.value);
       await verifyBeforeUpdateEmail(user, to, back('/account/'));
       em.reset();
       say(main, t(`We sent a confirmation link to ${to}. Your email changes when you open it.`, `Poslali smo link za potvrdu na ${to}. Email se menja kada ga otvoriš.`), 'ok');
     });
   });
 
-  const own = $('[data-own-amount]', root);
-  own.hidden = !CUSTOM;
-  if (CUSTOM) own.href = CUSTOM;
+  // €50, €100 and any other amount go through the "choose your amount" product: the buyer types the amount there.
+  $$('[data-own-amount]', root).forEach((own) => {
+    own.hidden = !CUSTOM;
+    if (CUSTOM) own.href = CUSTOM;
+    own.addEventListener('click', () => {
+      const n = own.dataset.ownAmount;
+      say(main, n ? t(`Ko-fi opened in a new tab. Type ${n} as the amount there; ${n} credits then appear here by themselves.`, `Ko-fi je otvoren u novoj kartici. Tamo upiši iznos ${n}; ${n} kredita se zatim sami pojave ovde.`)
+        : t('Ko-fi opened in a new tab. Type any amount there; you get the same amount in credits.', 'Ko-fi je otvoren u novoj kartici. Tamo upiši bilo koji iznos; dobijaš isto toliko kredita.'), 'ok');
+    });
+  });
 
   // Buy credits: note the order (so we can match the Ko-fi payment to this account), then open Ko-fi.
   $$('[data-pack]', root).forEach((b) => b.addEventListener('click', () => {
@@ -526,6 +633,7 @@ function initAccount() {
 
 /* ---------- friends ---------- */
 const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CHECK = `<svg class="vcheck" viewBox="0 0 24 24" role="img" aria-label="${t('Verified', 'Verifikovan')}"><title>${t('Verified by PB Studios', 'Verifikovao PB Studios')}</title><path fill="currentColor" d="m12 1.6 2.7 2 3.3-.1 1 3.2 2.7 1.9-1.1 3.1 1.1 3.2-2.7 1.9-1 3.2-3.3-.1-2.7 2-2.7-2-3.3.1-1-3.2-2.7-1.9 1.1-3.2-1.1-3.1L5 6.7l1-3.2 3.3.1z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8 12 2.8 2.8L16.2 9.4"/></svg>`;
 function initFriends() {
   const views = Object.fromEntries($$('[data-view]', root).map((v) => [v.dataset.view, v]));
   const main = views.main;
@@ -537,9 +645,9 @@ function initFriends() {
 
   const read = async (p) => { try { const s = await get(ref(db, p)); return s.exists() ? s.val() : null; } catch { return null; } };
   async function person(id, extra = {}) {
-    const [p, a, st] = await Promise.all([read(`profiles/${id}`), read(`avatars/${id}`), extra.status ? read(`status/${id}`) : null]);
+    const [p, a, st, v] = await Promise.all([read(`profiles/${id}`), read(`avatars/${id}`), extra.status ? read(`status/${id}`) : null, read(`verified/${id}`)]);
     const fresh = st && st.state !== 'offline' && Date.now() - (st.lastChanged || 0) < 11 * 60 * 1000;
-    return { uid: id, username: (p && p.username) || extra.username || '?', displayName: (p && p.displayName) || '',
+    return { uid: id, verified: !!v, username: (p && p.username) || extra.username || '?', displayName: (p && p.displayName) || '',
       avatar: typeof a === 'string' && a.startsWith('data:image/') ? a : '', state: fresh ? st.state : 'offline', game: (fresh && st.game) || '' };
   }
   const statusText = (p) => (p.state === 'in-game' ? t(`Playing ${GAMES[p.game] || p.game}`, `Igra ${GAMES[p.game] || p.game}`)
@@ -547,7 +655,7 @@ function initFriends() {
   function row(p, sub, buttons) {
     const letter = escHtml((p.displayName || p.username).charAt(0).toUpperCase());
     return `<li class="friend"><span class="avatar">${p.avatar ? `<img src="${escHtml(p.avatar)}" alt="">` : letter}</span>
-      <div class="friend-info"><b>${escHtml(p.displayName || p.username)}</b><span>@${escHtml(p.username)} · ${sub}</span></div><div class="row">${buttons}</div></li>`;
+      <div class="friend-info"><b>${escHtml(p.displayName || p.username)}${p.verified ? CHECK : ''}</b><span>@${escHtml(p.username)} · ${sub}</span></div><div class="row">${buttons}</div></li>`;
   }
   const btn = (kind, uid, label, cls = 'btn-ghost') => `<button class="btn ${cls} btn-sm" type="button" data-${kind}="${escHtml(uid)}">${escHtml(label)}</button>`;
 
@@ -651,7 +759,7 @@ function initAdmin() {
   const btn = (attrs, label, cls = 'btn-ghost') => `<button class="btn ${cls} btn-sm" type="button" ${attrs}>${E(label)}</button>`;
 
   async function load() {
-    const keys = ['profiles', 'wallets', 'library', 'status', 'orders', 'giftCodes', 'catalog', 'bans', 'downloads', 'payments'];
+    const keys = ['profiles', 'wallets', 'library', 'status', 'orders', 'giftCodes', 'catalog', 'bans', 'downloads', 'payments', 'verified', 'shop', 'config'];
     const vals = await Promise.all(keys.map(read));
     D = Object.fromEntries(keys.map((k, i) => [k, vals[i] || {}]));
     render();
@@ -674,7 +782,8 @@ function initAdmin() {
     const q = query.trim().toLowerCase();
     const list = uids.filter((u) => !q || nameOf(u).toLowerCase().includes(q) || (D.profiles[u].displayName || '').toLowerCase().includes(q))
       .sort((a, b) => (D.profiles[b].createdAt || 0) - (D.profiles[a].createdAt || 0));
-    const gameOpts = (uid) => Object.keys(D.catalog).filter((g) => !(D.library[uid] || {})[g]).map((g) => `<option value="${E(g)}">${E(gameTitle(g))}</option>`).join('');
+    // Free games belong to everyone already, so only paid games can be given away.
+    const gameOpts = (uid) => Object.keys(D.catalog).filter((g) => D.catalog[g].priceCents > 0 && !(D.library[uid] || {})[g]).map((g) => `<option value="${E(g)}">${E(gameTitle(g))}</option>`).join('');
     $('[data-accounts]', root).innerHTML = `<thead><tr><th>${E(t('Player', 'Igrač'))}</th><th>${E(t('Joined', 'Od'))}</th><th>${E(t('Status', 'Status'))}</th><th>${E(t('Credits', 'Krediti'))}</th><th>${E(t('Games', 'Igre'))}</th><th></th></tr></thead><tbody>${
       list.length ? list.map((uid) => {
         const p = D.profiles[uid];
@@ -683,7 +792,7 @@ function initAdmin() {
         const owned = Object.keys(D.library[uid] || {});
         const opts = gameOpts(uid);
         return `<tr>
-          <td class="who"><b>${E(p.displayName || p.username)}</b><span>@${E(p.username)} · ${E(uid.slice(0, 8))}</span></td>
+          <td class="who"><b>${E(p.displayName || p.username)}${D.verified[uid] ? CHECK : ''}</b><span>@${E(p.username)} · ${E(uid.slice(0, 8))}</span></td>
           <td>${E(day(p.createdAt))}</td>
           <td>${ban ? `<span class="tag bad">${E(t('Banned', 'Banovan'))}</span>` : st ? `<span class="tag ok">${E(st.state === 'in-game' ? t('Playing', 'Igra') + ' ' + gameTitle(st.game) : t('Online', 'Na mreži'))}</span>` : `<span class="tag">${E(t('Offline', 'Van mreže'))}</span>`}</td>
           <td>${E(money((D.wallets[uid] || {}).balance))}</td>
@@ -691,6 +800,7 @@ function initAdmin() {
           <td><div class="acts">
             ${btn(`data-credits="${E(uid)}"`, t('Credits…', 'Krediti…'))}
             ${opts ? `<select data-give-select="${E(uid)}" aria-label="${E(t('Game to give', 'Igra za poklon'))}">${opts}</select>${btn(`data-give="${E(uid)}"`, t('Give game', 'Daj igru'))}` : ''}
+            ${D.verified[uid] ? btn(`data-unverify="${E(uid)}"`, t('Remove check', 'Skini kvačicu')) : btn(`data-give-check="${E(uid)}"`, t('Verify', 'Verifikuj'))}
             ${ban ? btn(`data-unban="${E(uid)}"`, t('Unban', 'Skini ban')) : btn(`data-ban="${E(uid)}"`, t('Ban', 'Banuj'))}
           </div></td></tr>`;
       }).join('') : empty(6, t('No accounts found.', 'Nema naloga.'))}</tbody>`;
@@ -715,7 +825,11 @@ function initAdmin() {
     $('[data-payments]', root).innerHTML = `<tbody>${lost.map(([tx, x]) => `<tr><td>${E(when(x.at))}</td><td>${E(x.email || '—')}</td><td>${E(money(x.cents))}</td><td class="sub">${E(tx)}</td><td><div class="acts">${btn(`data-assign="${E(tx)}"`, t('Give to player…', 'Daj igraču…'), 'btn-primary')}</div></td></tr>`).join('')}</tbody>`;
 
     // Gift codes
-    $('[data-game-select]', root).innerHTML = Object.keys(D.catalog).map((g) => `<option value="${E(g)}">${E(gameTitle(g))}</option>`).join('');
+    const paid = Object.keys(D.catalog).filter((g) => D.catalog[g].priceCents > 0);
+    $('[data-all-free]', root).hidden = paid.length > 0;
+    $('[data-codes-free]', root).hidden = paid.length > 0;
+    $('[data-form="codes"]', root).hidden = !paid.length;
+    $('[data-game-select]', root).innerHTML = paid.map((g) => `<option value="${E(g)}">${E(gameTitle(g))}</option>`).join('');
     codes.sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
     $('[data-codes]', root).innerHTML = `<thead><tr><th>${E(t('Code', 'Kod'))}</th><th>${E(t('Game', 'Igra'))}</th><th>${E(t('Used', 'Iskorišćeno'))}</th><th>${E(t('Note', 'Napomena'))}</th><th>${E(t('Made', 'Napravljen'))}</th><th></th></tr></thead><tbody>${
       codes.length ? codes.map(([code, c]) => `<tr>
@@ -739,6 +853,21 @@ function initAdmin() {
         <td>${E(uids.filter((u) => (D.library[u] || {})[id]).length)}</td>
         <td><div class="acts">${btn(`data-save-game="${E(id)}"`, t('Save', 'Sačuvaj'), 'btn-primary')}</div></td></tr>`).join('')
       : empty(7, t('No games yet.', 'Još nema igara.'))}</tbody>`;
+
+    // Things sold for credits inside the games, and the online pass
+    const items = Object.entries(D.shop).flatMap(([g, list]) => Object.entries(list || {}).map(([id, i]) => ({ g, id, ...i })))
+      .sort((a, b) => a.g.localeCompare(b.g) || b.priceCents - a.priceCents);
+    $('[data-shop]', root).innerHTML = `<thead><tr><th>${E(t('Item', 'Stvar'))}</th><th>${E(t('Game', 'Igra'))}</th><th>${E(t('Kind', 'Vrsta'))}</th><th>${E(t('Price (€)', 'Cena (€)'))}</th><th>${E(t('For sale', 'U prodaji'))}</th><th></th></tr></thead><tbody>${
+      items.length ? items.map((i) => `<tr data-shop-row="${E(i.g)}/${E(i.id)}">
+        <td><b>${E(i.title)}</b></td><td>${E(gameTitle(i.g))}</td>
+        <td class="sub">${E(i.kind === 'once' ? t('Look, bought once', 'Izgled, kupuje se jednom') : t('Coins, any number of times', 'Novčići, koliko god puta'))}</td>
+        <td><input type="number" name="price" min="0.01" step="0.01" value="${E((i.priceCents / 100).toFixed(2))}" aria-label="${E(t('Price (€)', 'Cena (€)'))}"></td>
+        <td><input type="checkbox" name="published" ${i.published ? 'checked' : ''} aria-label="${E(t('For sale', 'U prodaji'))}"></td>
+        <td><div class="acts">${btn(`data-save-item="${E(i.g)}/${E(i.id)}"`, t('Save', 'Sačuvaj'), 'btn-primary')}</div></td></tr>`).join('')
+      : empty(6, t('Nothing is for sale yet.', 'Još ništa nije u prodaji.'))}</tbody>`;
+    const pass = D.config.onlinePass || { priceCents: 1000, published: false };
+    const pf = $('[data-form="pass"]', root);
+    if (!pf.contains(document.activeElement)) { pf.price.value = (pass.priceCents / 100).toFixed(2); pf.published.checked = !!pass.published; }
   }
 
   /* ---------- actions ---------- */
@@ -773,6 +902,17 @@ function initAdmin() {
       const game = $(`[data-give-select="${d.give}"]`, root).value;
       if (!game || !confirm(t(`Give ${gameTitle(game)} to ${nameOf(d.give)}?`, `Dati ${gameTitle(game)} igraču ${nameOf(d.give)}?`))) return;
       run(b, () => set(ref(db, `library/${d.give}/${game}`), { source: 'admin', at: serverTimestamp() }), t('Game given.', 'Igra je data.'));
+    } else if (d.giveCheck) {
+      if (!confirm(t(`Give ${nameOf(d.giveCheck)} the blue check? Everyone will see it next to their name.`, `Dati igraču ${nameOf(d.giveCheck)} plavu kvačicu? Svi će je videti pored imena.`))) return;
+      run(b, () => set(ref(db, `verified/${d.giveCheck}`), { at: serverTimestamp() }), t('Player verified.', 'Igrač je verifikovan.'));
+    } else if (d.unverify) {
+      if (!confirm(t(`Remove the blue check from ${nameOf(d.unverify)}?`, `Skinuti plavu kvačicu igraču ${nameOf(d.unverify)}?`))) return;
+      run(b, () => set(ref(db, `verified/${d.unverify}`), null), t('Check removed.', 'Kvačica je skinuta.'));
+    } else if (d.saveItem) {
+      const row = $(`[data-shop-row="${d.saveItem}"]`, root);
+      const cents = Math.round(parseFloat(String(row.querySelector('[name=price]').value).replace(',', '.')) * 100);
+      if (!Number.isFinite(cents) || cents < 1) { say(main, t('Enter a price like 1 or 0.50.', 'Unesi cenu, npr. 1 ili 0,50.')); return; }
+      run(b, () => update(ref(db), { [`shop/${d.saveItem}/priceCents`]: cents, [`shop/${d.saveItem}/published`]: row.querySelector('[name=published]').checked }), t('Saved.', 'Sačuvano.'));
     } else if (d.ban) {
       const reason = prompt(t(`Ban ${nameOf(d.ban)}? They can no longer use their account. Reason (optional):`, `Banovati ${nameOf(d.ban)}? Više neće moći da koristi nalog. Razlog (nije obavezno):`), '');
       if (reason === null) return;
@@ -854,6 +994,16 @@ function initAdmin() {
       $('[data-new-codes-text]', root).value = made.join('\n');
       codeForm.note.value = '';
     }, t(`Made ${count} code(s). Copy them from the box below.`, `Napravljeno kodova: ${count}. Kopiraj ih iz polja ispod.`));
+  });
+
+  const passForm = $('[data-form="pass"]', root);
+  passForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const cents = Math.round(parseFloat(String(passForm.price.value).replace(',', '.')) * 100);
+    const on = passForm.published.checked;
+    if (!Number.isFinite(cents) || cents < 1) { say(main, t('Enter a price like 10.', 'Unesi cenu, npr. 10.')); return; }
+    if (on && !confirm(t(`Start selling the online pass for ${money(cents)} a month? Do this only when an online game is out.`, `Pustiti online propusnicu u prodaju za ${money(cents)} mesečno? Uradi to tek kad izađe online igra.`))) return;
+    run($('button[type=submit]', passForm), () => set(ref(db, 'config/onlinePass'), { priceCents: cents, published: on }), t('Saved.', 'Sačuvano.'));
   });
 
   const gameForm = $('[data-form="game"]', root);

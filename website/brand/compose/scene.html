@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<!-- Every Run For Life picture with text (cover, share image, ads) from one template. Parameters in the address:
+     img picture in img/   w background width in px, x and y its offset   side left|top|bottom where the text goes
+     logo size in px   line text under the logo   cta button text   pb=1 studio logo   pad px   sr=1 no "free" note -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Big+Shoulders+Display:wght@800;900&display=block');
+.copy{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:var(--gap)}
+.copy.top,.copy.bottom{align-items:center;text-align:center;left:0;right:0}
+.line{font:800 var(--line)/1.12 'Alegreya Sans',sans-serif;color:#fbeedb;text-shadow:0 .06em .3em rgba(0,0,0,.75);text-wrap:balance}
+.cta{font:800 calc(var(--line)*.86)/1 'Alegreya Sans',sans-serif;background:#fbeedb;color:#1a0e0a;padding:.62em 1.05em .66em;border-radius:3px;white-space:nowrap}
+.pb{position:absolute}
+</style></head><body><div class="canvas" id="c"><div class="bg" id="bg"></div><div class="fade" id="f"></div>
+<div class="copy" id="t"><div class="rfl" id="l"><div class="t">RUN FOR LIFE</div><div class="s"><i></i>I · ESCAPE THE VEIL<i></i></div></div><div class="line" id="n"></div><div class="cta" id="b"></div></div>
+<div class="pb" id="p"><img src="../../src/assets/brand/pb-mark.svg" alt=""><b>PB<span>STUDIOS</span></b></div></div>
+<script>
+const q=new URLSearchParams(location.search),g=(k,d)=>q.get(k)??d,$=(i)=>document.getElementById(i);
+const side=g('side','left'),pad=+g('pad',48),logo=+g('logo',60);
+Object.assign($('bg').style,{backgroundImage:`url(img/${g('img','camp.jpg')})`,backgroundSize:`${g('w',1600)}px auto`,backgroundPosition:`${g('x',0)}px ${g('y',0)}px`});
+$('f').style.background={left:'linear-gradient(90deg,rgba(20,9,6,.88) 0,rgba(20,9,6,.55) 38%,rgba(20,9,6,0) 62%)',top:'linear-gradient(180deg,rgba(20,9,6,.86) 0,rgba(20,9,6,.35) 34%,rgba(20,9,6,0) 52%,rgba(20,9,6,.55) 100%)',bottom:'linear-gradient(0deg,rgba(20,9,6,.94) 0,rgba(20,9,6,.7) 30%,rgba(20,9,6,0) 60%)'}[side];
+if(g('fade','')==='0')$('f').style.background='none';
+$('l').style.fontSize=logo+'px';
+document.body.style.setProperty('--line',g('ls',Math.round(logo*.42))+'px');document.body.style.setProperty('--gap',g('gap',Math.round(logo*.34))+'px');
+const t=$('t');t.classList.add(side);
+if(side==='left')Object.assign(t.style,{left:pad+'px',maxWidth:g('mw','46%'),top:g('ty','50%'),transform:'translateY(-50%)'});
+if(side==='top')t.style.top=pad+'px';if(side==='bottom')t.style.bottom=g('by',pad)+'px';
+if(side!=='left')Object.assign(t.style,{padding:`0 ${pad}px`});
+$('n').textContent=g('line','');$('b').textContent=g('cta','');if(!g('line',''))$('n').remove();if(!g('cta',''))$('b').remove();if(g('logo','')==='0')$('l').remove();
+const p=$('p');if(!q.has('pb'))p.remove();else{p.style.fontSize=g('pb')+'px';p.style.left=pad+'px';p.style[g('pbat','bottom')]=pad+'px';}
+</script></body></html>

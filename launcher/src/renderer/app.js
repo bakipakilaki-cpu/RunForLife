@@ -302,6 +302,7 @@
   /* ---------- account ---------- */
   const A = () => (S && S.account) || { status: 'loading' };
   const money = (c) => new Intl.NumberFormat(lang() === 'sr' ? 'sr-Latn-RS' : 'en-IE', { style: 'currency', currency: 'EUR' }).format((c || 0) / 100);
+  const vcheck = (p) => (p && p.verified ? `<svg class="vcheck" viewBox="0 0 24 24" role="img" aria-label="${esc(t('verifiedBy'))}"><title>${esc(t('verifiedBy'))}</title><path fill="currentColor" d="m12 1.6 2.7 2 3.3-.1 1 3.2 2.7 1.9-1.1 3.1 1.1 3.2-2.7 1.9-1 3.2-3.3-.1-2.7 2-2.7-2-3.3.1-1-3.2-2.7-1.9 1.1-3.2-1.1-3.1L5 6.7l1-3.2 3.3.1z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8 12 2.8 2.8L16.2 9.4"/></svg>` : '');
   function avatar(p, cls = '') {
     const src = p && typeof p.avatar === 'string' && p.avatar.startsWith('data:image/') ? p.avatar : '';
     const letter = ((p && (p.displayName || p.username)) || '?').charAt(0).toUpperCase();
@@ -321,6 +322,11 @@
         <button class="btn btn-accent btn-lg" type="submit"${authBusy ? ' disabled' : ''}>${esc(t('continue'))}</button>
         <p class="auth-alt"><button class="link" type="button" data-auth-signout>${esc(t('signOut'))}</button></p></form>`;
     }
+    if (a.status === 'needsCode') return `<form class="auth-card glass" data-auth-form="code">
+      <h1>${esc(t('codeTitle'))}</h1><p class="muted">${esc(t('codeText'))}</p>${msgHtml(authMsg)}
+      ${field('code', t('code'), 'text', 'class="code-input" inputmode="numeric" maxlength="7" autocomplete="one-time-code" autofocus')}
+      <button class="btn btn-accent btn-lg" type="submit"${authBusy ? ' disabled' : ''}>${esc(t('signIn'))}</button>
+      <p class="auth-alt"><button class="link" type="button" data-auth-code-cancel>${esc(t('backToSignIn'))}</button></p></form>`;
     if (a.waitingGoogle) return `<div class="auth-card glass"><div class="spinner"></div><h1>${esc(t('googleWaiting'))}</h1><p class="muted">${esc(t('googleWaitingText'))}</p>
       <button class="btn btn-soft btn-lg" type="button" data-auth-google-cancel>${esc(t('cancel'))}</button></div>`;
     const google = `<button class="btn btn-google btn-lg" type="button" data-auth-google${authBusy ? ' disabled' : ''}>${GOOGLE}<span>${esc(t('withGoogle'))}</span></button><div class="auth-or"><span>${esc(t('or'))}</span></div>`;
@@ -370,14 +376,13 @@
   function viewAccount() {
     const a = A();
     return `<section class="sect"><h1>${esc(t('account'))}</h1>
-      <div class="card glass acct-head">${avatar(a, 'avatar-lg')}<div><h2>${esc(a.displayName || a.username)}</h2><p class="muted">@${esc(a.username)} · ${esc(a.email)} · ${esc(a.emailVerified ? t('verified') : t('notVerified'))}</p></div></div>
+      <div class="card glass acct-head">${avatar(a, 'avatar-lg')}<div><h2>${esc(a.displayName || a.username)}${vcheck(a)}</h2><p class="muted">@${esc(a.username)} · ${esc(a.email)} · ${esc(a.emailVerified ? t('verified') : t('notVerified'))}</p></div></div>
       ${a.password && !a.emailVerified ? `<div class="card glass notice"><div><b>${esc(t('verifyTitle'))}</b><p class="muted">${esc(t('verifyText', { email: a.email }))}</p></div>
         <div class="row"><button class="btn btn-soft" type="button" data-acct-resend>${esc(t('sendAgain'))}</button><button class="btn btn-soft" type="button" data-acct-reload>${esc(t('iVerified'))}</button></div></div>` : ''}
       <div class="card glass"><h3>${esc(t('credits'))}</h3><p class="credits">${esc(money(a.credits))}</p>
         <p class="muted">${esc(a.emailVerified ? t('creditsText') : t('creditsPending'))}</p>
         ${a.emailVerified ? `<div class="buy"><b>${esc(t('buyCredits'))}</b>
-          <div class="packs">${[500, 1000, 2000].map((c) => `<button class="pack" type="button" data-buy-pack="${c}"><b>${esc(money(c))}</b><span>${esc(t('nCredits', { n: c / 100 }))}</span></button>`).join('')}</div>
-          <div class="row"><button class="btn btn-soft" type="button" data-buy-pack="0">${esc(t('ownAmount'))}</button></div>
+          <div class="packs">${[500, 1000, 2000].map((c) => `<button class="pack" type="button" data-buy-pack="${c}"><b>${esc(money(c))}</b><span>${esc(t('nCredits', { n: c / 100 }))}</span></button>`).join('')}${[5000, 10000].map((c) => `<button class="pack" type="button" data-buy-pack="0" data-type-in="${c / 100}"><b>${esc(money(c))}</b><span>${esc(t('nCredits', { n: c / 100 }))}</span></button>`).join('')}<button class="pack" type="button" data-buy-pack="0"><b>${esc(t('anyAmount'))}</b><span>${esc(t('youChoose'))}</span></button></div>
           <p class="muted small">${esc(t('buyHow', { email: a.email }))}</p>
           <p class="secure">${ic('lock')}<span>${esc(t('secured'))}</span></p></div>` : ''}</div>
       <div class="card glass"><h3>${esc(t('tip'))}</h3>
@@ -397,7 +402,7 @@
   }
   const statusText = (p) => (p.state === 'in-game' ? t('playingGame', { g: (game(p.game) && txt(game(p.game)).shortTitle) || p.game || '' }) : p.state === 'online' || p.state === 'away' ? t('online') : t('offlineState'));
   function personRow(p, buttons, sub) {
-    return `<div class="friend glass">${avatar(p)}<div class="friend-info"><b>${esc(p.displayName || p.username)}</b><span class="muted">@${esc(p.username)}${sub ? ` · ${sub}` : ''}</span></div><div class="row">${buttons}</div></div>`;
+    return `<div class="friend glass">${avatar(p)}<div class="friend-info"><b>${esc(p.displayName || p.username)}${vcheck(p)}</b><span class="muted">@${esc(p.username)}${sub ? ` · ${sub}` : ''}</span></div><div class="row">${buttons}</div></div>`;
   }
   function viewFriends() {
     const sorted = [...F.friends].sort((x, y) => (x.state === 'offline') - (y.state === 'offline') || x.username.localeCompare(y.username));
@@ -515,11 +520,12 @@
     if (d.authView) { authView = d.authView; authMsg = null; renderAuth(); }
     else if (d.authGoogle !== undefined) authRun(() => window.pb.account.google());
     else if (d.authGoogleCancel !== undefined) window.pb.account.cancelGoogle();
+    else if (d.authCodeCancel !== undefined) { authMsg = null; authVals.code = ""; window.pb.account.cancelCode(); }
     else if (d.authSignout !== undefined) { authView = 'signin'; authMsg = null; F = { friends: [], incoming: [], outgoing: [], loaded: false }; route = { view: 'store' }; act(() => window.pb.account.signOut()); }
     else if (d.acctResend !== undefined) act(async () => { await window.pb.account.resendVerify(); toast('ok', t('sentCheckInbox')); });
     else if (d.acctReload !== undefined) act(async () => { await window.pb.account.reload(); if (!A().emailVerified) toast('error', t('notVerifiedYet')); });
     else if (d.acctWeb !== undefined) act(() => window.pb.account.openWeb());
-    else if (d.buyPack) act(async () => { await window.pb.account.buyCredits(Number(d.buyPack)); toast('ok', t('buyOpened')); });
+    else if (d.buyPack) act(async () => { await window.pb.account.buyCredits(Number(d.buyPack)); toast('ok', d.typeIn ? t('buyOpenedType', { n: d.typeIn }) : t('buyOpened')); });
     else if (d.friendAccept) act(async () => { await window.pb.friends.accept(d.friendAccept); await loadFriends(); });
     else if (d.friendDecline) act(async () => { await window.pb.friends.decline(d.friendDecline); await loadFriends(); });
     else if (d.friendCancel) act(async () => { await window.pb.friends.cancel(d.friendCancel); await loadFriends(); });
@@ -566,6 +572,7 @@
     if (kind === 'signin') authRun(() => window.pb.account.signIn(v('email'), v('password')));
     else if (kind === 'signup') authRun(() => window.pb.account.signUp(v('username'), v('email'), v('password'), v('password2')));
     else if (kind === 'reset') authRun(() => window.pb.account.reset(v('email')), t('resetSent'));
+    else if (kind === 'code') authRun(() => window.pb.account.code(v('code')).finally(() => { authVals.code = ''; }));
     else if (kind === 'username') authRun(() => window.pb.account.chooseUsername(v('username')));
     else if (f.dataset.friendForm !== undefined) {
       const name = v('friend').trim();

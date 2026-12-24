@@ -44,6 +44,11 @@ func _main() -> void:
 	v.add_child(UIKit.button("Settings", func(): _settings(0), 22))
 	v.add_child(UIKit.button("Controls", func(): _settings(1), 22))
 	v.add_child(UIKit.button("Stories", func(): _settings(5), 22))
+	v.add_child(UIKit.button("Credit Shop", _credit_shop, 22))
+	if Online.admin:
+		var ab := UIKit.button("Admin", _admin, 22)
+		ab.add_theme_color_override("font_color", UIKit.AMBER_L)
+		v.add_child(ab)
 	v.add_child(UIKit.button("Return to last shrine", func():
 		resume.emit()
 		var lv := get_tree().get_first_node_in_group("level")
@@ -54,6 +59,24 @@ func _main() -> void:
 		Game.save_game()
 		get_tree().quit(), 22))
 	r.call_deferred("grab_focus")
+
+func _credit_shop() -> void:
+	_clear()
+	var s: Control = load("res://scripts/ui/credit_shop.gd").new()
+	box.add_child(s)
+	s.closed.connect(_main)
+
+func _admin() -> void:
+	_clear()
+	var a: Control = load("res://scripts/ui/admin_panel.gd").new()
+	box.add_child(a)
+	a.closed.connect(_main)
+	a.go_to.connect(func(id: String):
+		resume.emit()
+		Game.checkpoint = id
+		var lv := get_tree().get_first_node_in_group("level")
+		if lv:
+			lv.respawn())
 
 func _settings(tab: int) -> void:
 	_clear()
@@ -67,6 +90,6 @@ func _settings(tab: int) -> void:
 	sp.back.connect(_main)
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and box.get_child_count() > 0 and not (box.get_child(0) is CenterContainer):
+	if event.is_action_pressed("ui_cancel") and box.get_child_count() > 0 and box.get_child(box.get_child_count() - 1) is MarginContainer:
 		resume.emit()
 		get_viewport().set_input_as_handled()

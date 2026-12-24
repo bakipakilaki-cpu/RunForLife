@@ -1,0 +1,112 @@
+/* Tests of the account link between the app and a running game, against the local Firebase emulators:
+     cd accounts && npm run test:app
+   Nothing here touches the real accounts. With GAME_TEST="<command>" the command runs with a real link
+   (used to try the shop inside the game itself). */
+const Module = require('module');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const assert = require('assert');
+const { spawnSync, spawn } = require('child_process');
+
+const realLoad = Module._load;
+Module._load = (name, ...a) => (name === 'electron' ? { safeStorage: { isEncryptionAvailable: () => false } } : realLoad(name, ...a));
+const accountLib = require('../src/lib/account');
+const gamelink = require('../src/lib/gamelink');
+
+const DB = 'http://127.0.0.1:9123';
+const NS = 'ns=pb-studios-default-rtdb';
+const AUTH = 'http://127.0.0.1:9099';
+const PROJECT = 'pb-studios';
+const owner = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+const seed = async (p, v) => { const r = await fetch(`${DB}/${p}.json?${NS}`, { method: 'PUT', headers: owner, body: JSON.stringify(v) }); assert(r.ok, `seed ${p} ${r.status}`); };
+const peek = async (p) => (await fetch(`${DB}/${p}.json?${NS}`, { headers: owner })).json();
+let n = 0;
+const ok = (name, cond, info = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${info ? `  [${info}]` : ''}`); if (!cond) n++; };
+
+async function player(name, email) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pbs-test-')), 'account.bin');
+  const acc = accountLib.create({ file, emulators: true, site: 'http://localhost', platform: 'macos', T: (en) => en, openUrl() {}, onChange() {}, onBonus() {} });
+  await acc.start();
+  await acc.signUp(name, email, 'test-only-password', 'test-only-password');
+  const uid = acc.info().uid;
+  const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, { method: 'POST', headers: owner, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+  assert(r.ok, 'verify ' + r.status);
+  await acc.reload();
+  return { acc, uid };
+}
+
+(async () => {
+  await seed('catalog/run-for-life', { title: 'Run For Life I', priceCents: 0, published: true });
+  await seed('shop/run-for-life', require('../../accounts/shop.json')['run-for-life']);
+  const { acc, uid } = await player('Tester', 'tester@example.com');
+  ok('sign up gives a player with the app bonus', acc.info().status === 'signedIn' && acc.info().credits === 100, `${acc.info().status} ${acc.info().credits}`);
+  await seed(`wallets/${uid}/balance`, 1000);
+  await seed(`admins/${uid}`, true);
+  await seed(`verified/${uid}`, { at: 1 });
+
+  const link = await gamelink.open({ slug: 'run-for-life', account: acc });
+  const [port, secret] = link.env.split(':');
+  const call = async (p, body = {}, headers = { 'X-PBS-Secret': secret }) => { const r = await fetch(`http://127.0.0.1:${port}${p}`, { method: 'POST', headers, body: JSON.stringify(body) }); return { code: r.status, ...(await r.json()) }; };
+
+  ok('no secret, no answer', (await call('/me', {}, {})).code === 403);
+  ok('a web page is refused', (await call('/me', {}, { 'X-PBS-Secret': secret, Origin: 'https://example.com' })).code === 403);
+  const me = await call('/me');
+  ok('the game learns who plays', me.username === 'Tester' && me.credits === 1000 && me.admin === true && me.verified === true);
+  ok('the shop has looks and coins', !!me.shop.gold_mace && !!me.shop.coins_500);
+  ok('no login data reaches the game', !/token|email|@/i.test(JSON.stringify(me)));
+
+  if (process.env.GAME_TEST) {
+    const r = await new Promise((done) => { const c = spawn('bash', ['-c', process.env.GAME_TEST], { env: { ...process.env, PBS_LINK: link.env }, stdio: 'inherit' }); c.on('exit', done); });
+    ok('the game finished its own test', r === 0, `code ${r}`);
+  } else {
+    const price = me.shop.gold_mace.priceCents;
+    ok('a price the player did not see buys nothing', (await call('/buy', { item: 'gold_mace', priceCents: 1 })).error === 'price');
+    const both = await Promise.all([call('/buy', { item: 'gold_mace', priceCents: price }), call('/buy', { item: 'gold_mace', priceCents: price })]);
+    ok('two quick presses pay once', !both[0].error && both[1].error === 'owned' && (await peek(`wallets/${uid}/balance`)) === 1000 - price);
+    ok('the look is owned', both[0].owned.includes('gold_mace'));
+    const pack = await call('/buy', { item: 'coins_500', priceCents: me.shop.coins_500.priceCents });
+    ok('a coin pack waits to be collected', pack.packs.length === 1);
+    const c1 = await call('/collect', { id: pack.packs[0].id });
+    const c2 = await call('/collect', { id: pack.packs[0].id });
+    ok('collected once', c1.ok === true && !!c2.error, JSON.stringify([c1, c2]));
+    ok('nothing left to collect', (await call('/me')).packs.length === 0);
+    await seed(`wallets/${uid}/balance`, 10);
+    ok('not enough credits', (await call('/buy', { item: 'ember_sword', priceCents: me.shop.ember_sword.priceCents })).error === 'credits');
+    ok('unknown item', !!(await call('/buy', { item: '../x', priceCents: 1 })).error);
+  }
+  link.close();
+
+  // Two-step sign-in. The emulator has no authenticator codes, so Google's two answers are played here.
+  {
+    const real = global.fetch;
+    const jwt = `x.${Buffer.from(JSON.stringify({ user_id: uid, email_verified: true })).toString('base64url')}.x`;
+    let asked = null;
+    global.fetch = async (url, o) => {
+      const answer = (code, b) => ({ ok: code === 200, status: code, json: async () => b });
+      if (/signInWithPassword/.test(url)) return answer(200, { mfaPendingCredential: 'ticket', mfaInfo: [{ mfaEnrollmentId: 'phone-app', totpInfo: {} }], localId: uid, email: 'tester@example.com' });
+      if (/v2\/accounts\/mfaSignIn:finalize/.test(url)) {
+        asked = JSON.parse(o.body);
+        return asked.totpVerificationInfo.verificationCode === '123456' ? answer(200, { idToken: jwt, refreshToken: 'r' }) : answer(400, { error: { message: 'INVALID_CODE : wrong' } });
+      }
+      if (/accounts:lookup/.test(url)) return answer(200, { users: [{ email: 'tester@example.com', emailVerified: true, providerUserInfo: [{ providerId: 'password' }] }] });
+      if (/profiles/.test(url)) return answer(200, { username: 'Tester' });
+      if (/wallets/.test(url)) return answer(200, { balance: 5, installBonusAt: 1 });
+      return answer(200, null);
+    };
+    const two = accountLib.create({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pbs-test-')), 'account.bin'), emulators: true, site: 'http://localhost', platform: 'macos', T: (en) => en, openUrl() {}, onChange() {}, onBonus() {} });
+    const refused = async (c) => { try { await two.code(c); return ''; } catch (e) { return e.message; } };
+    await two.signIn('tester@example.com', 'test-only-password');
+    ok('with two-step sign-in the password alone is not enough', two.info().status === 'needsCode');
+    ok('a short code is refused before asking Google', /6 digits/.test(await refused('12')) && asked === null);
+    ok('a wrong code is refused', /not right/.test(await refused('000000')) && two.info().status === 'needsCode');
+    await two.code('123 456');
+    ok('the right code signs in', two.info().status === 'signedIn' && two.info().uid === uid && asked.mfaPendingCredential === 'ticket' && asked.mfaEnrollmentId === 'phone-app');
+    global.fetch = real;
+  }
+  let closed = false;
+  try { await call('/me'); } catch { closed = true; }
+  ok('the door closes with the game', closed);
+  console.log(n ? `${n} failed` : 'all passed');
+  process.exit(n ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

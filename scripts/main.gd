@@ -9,13 +9,22 @@ var pause_menu: Control
 var vps := []
 var cams := []
 var _dbg := {}
-var _warmup: Warmup
+var _loading: Loading
+var _preload := []            # heavy files being read in the background while the logo plays
+
+## --timing prints how long every part of the start takes (the player never sees it).
+static func mark(what: String) -> void:
+	if "--timing" in OS.get_cmdline_user_args():
+		print("TIMING %6d ms  %s" % [Time.get_ticks_msec(), what])
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	mark("main ready")
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		_dbg[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if _dbg.has("fpscap"):            # play the part of a slow computer
+		Engine.max_fps = int(_dbg.fpscap)
 	if _dbg.has("win"):
 		Game.settings.fullscreen = false
 	if _dbg.has("q"):
@@ -49,36 +58,89 @@ func _ready() -> void:
 	else:
 		if _intro_wanted():
 			await _play_intro()
-		show_menu()
+		else:
+			show_menu()
 
 func _intro_wanted() -> bool:
 	if _dbg.has("intro"):
 		return true
 	for k in _dbg:
-		if not k in ["win", "lang", "q", "rs"]:
+		if not k in ["win", "lang", "q", "rs", "timing", "fpscap", "loadshot", "menushot"]:
 			return false
 	return true
 
+## The logo. While it plays, the big files are read in the background, and when the logo stands still
+## the lobby is built behind it: the picture then fades straight into the campfire, not into black.
 func _play_intro() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	var cover := CanvasLayer.new()
+	cover.layer = 100
+	add_child(cover)
 	var s := Splash.new()
 	if _dbg.has("introshots"):
 		s.shot_dir = _dbg.introshots
-	add_child(s)
+	cover.add_child(s)
+	_read_ahead()
+	await s.still
+	if not _dbg.has("introshots"):
+		get_viewport().gui_disable_input = true      # nothing can be pressed behind the logo
+		show_menu()
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	await s.finished
-	s.queue_free()
+	get_viewport().gui_disable_input = false
+	mark("logo: done")
+	cover.queue_free()
 	if _dbg.has("introshots"):
 		get_tree().quit()
+	elif menu:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _read_ahead() -> void:
+	var files := ["res://assets/ui/loading.jpg", "res://assets/ui/title_rfl.png"]
+	for n in ["stefan", "luka", "mace", "sword", "sling"]:
+		files.append("res://assets/characters/%s.glb" % n)
+	for n in ["rock_07", "wooden_crate_01", "barrel_03", "wooden_lantern_01"]:
+		files.append(Props.PH % [n, n])
+	for f in files:
+		if ResourceLoader.exists(f) and ResourceLoader.load_threaded_request(f) == OK:
+			_preload.append(f)
 
 func show_menu() -> void:
 	_clear_game()
 	Inputs.gameplay = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var MenuScript: Script = load("res://scripts/ui/menu.gd")
+	mark("menu: building")
 	menu = MenuScript.new()
 	add_child(menu)
+	mark("menu: built")
 	menu.start_requested.connect(start_game)
 	Audio.music("menu", 1.5)
+	if _dbg.has("timing"):
+		for k in 6:
+			await get_tree().process_frame
+			mark("menu: frame %d" % k)
+		if _dbg.has("menushot"):
+			if _dbg.has("clean"):           # only the campfire: the picture for the loading screen and the website
+				menu.root_box.hide()
+				menu.get_node("Shade").hide()
+			elif _dbg.has("screen"):
+				menu.call(_dbg.screen)
+			await get_tree().create_timer(3.0).timeout
+			get_viewport().get_texture().get_image().save_png(_dbg.menushot)
+			get_tree().quit()
+			return
+		menu.choice.story = false
+		menu.choice.tutorial = false
+		menu.choice.slot = 3
+		Game.new_run("mace", 1, false, false, false, 3)
+		mark("begin pressed")
+		await start_game()
+		for k in 3:
+			await get_tree().process_frame
+		mark("in the cave")
+		get_tree().quit()
+		return
 	if _dbg.has("shot") and not _dbg.has("quick"):
 		if _dbg.get("menu", "") == "begin":
 			await get_tree().create_timer(1.0).timeout
@@ -146,7 +208,14 @@ func _clear_game() -> void:
 
 func start_game() -> void:
 	_clear_game()
-	Game.playing = true
+	# the picture comes first, so there is never a black screen while the cave is built
+	var show_loading := not (_dbg.has("test") or _dbg.has("newtest") or _dbg.has("linktest") or _dbg.has("shot") or _dbg.has("nowarm"))
+	if show_loading:
+		_loading = Loading.new()
+		add_child(_loading)
+		await _loading.step(0.02)
+		await _loading.step(0.04)
+		get_tree().paused = true
 	var players := 2 if Game.coop else 1
 	Inputs.setup_players(players)
 	# viewports: one per player, sharing a single world
@@ -172,7 +241,15 @@ func start_game() -> void:
 	if players > 1:
 		vps[1].world_3d = vps[0].find_world_3d()
 	Audio.spatial_parent = level
-	level.build()
+	mark("level: building")
+	if _loading:
+		var steps := level.build_steps()
+		for i in steps.size():
+			steps[i][1].call()
+			await _loading.step(0.05 + 0.45 * float(i + 1) / steps.size(), steps[mini(i + 1, steps.size() - 1)][0])
+	else:
+		level.build()
+	mark("level: built")
 	var dad := Hero.new()
 	dad.name = "Dad"
 	level.add_child(dad)
@@ -184,6 +261,8 @@ func start_game() -> void:
 	son.set_bot(not Game.coop)
 	dad.partner = son
 	son.partner = dad
+	if _loading:
+		await _loading.step(0.55, "Waking the monsters…")
 	level.dad = dad
 	level.son = son
 	for k in players:
@@ -204,14 +283,21 @@ func start_game() -> void:
 	add_child(hud)
 	hud.bind(level)
 	level.finished.connect(_on_finished)
-	if not (_dbg.has("test") or _dbg.has("newtest") or _dbg.has("shot") or _dbg.has("nowarm")):
-		_warmup = Warmup.new()
-		_warmup.level = level
-		add_child(_warmup)
-		await _warmup.run()
-		_warmup = null
-		if level == null:
-			return
+	if _loading:
+		mark("warm-up: start")
+		if _dbg.has("loadshot"):
+			get_viewport().get_texture().get_image().save_png(_dbg.loadshot)
+		var warm := Warmup.new()
+		warm.level = level
+		warm.loading = _loading
+		add_child(warm)
+		await warm.run()
+		warm.queue_free()
+		mark("warm-up: done")
+		get_tree().paused = false
+		_loading.finish()
+		_loading = null
+	Game.playing = true
 	level.start_at_checkpoint()
 	Inputs.gameplay = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -221,10 +307,19 @@ func start_game() -> void:
 		t.set("main", self)
 		t.set("shotdir", _dbg.get("shotdir", ""))
 		add_child(t)
+	elif _dbg.has("trailer"):
+		var tr: Node = load("res://scripts/debug/trailer.gd").new()
+		tr.set("opt", _dbg)
+		add_child(tr)
 	elif _dbg.has("newtest"):
 		var nt: Node = load("res://scripts/debug/newtest.gd").new()
 		nt.set("main", self)
 		add_child(nt)
+	elif _dbg.has("linktest"):
+		var lt: Node = load("res://scripts/debug/linktest.gd").new()
+		lt.set("main", self)
+		lt.set("shots", _dbg.linktest)
+		add_child(lt)
 	elif _dbg.has("perf"):
 		Inputs.frozen = true
 		var pp: Node = load("res://scripts/debug/perfprobe.gd").new()
@@ -239,7 +334,7 @@ func _configure_views() -> void:
 			RenderBudget.configure_viewport(vp)
 
 func _process(_delta: float) -> void:
-	if level == null or _warmup != null:
+	if level == null or _loading != null:
 		return
 	if note_open():
 		return
@@ -287,6 +382,8 @@ func _debug_shot() -> void:
 	Inputs.gameplay = false
 	Inputs.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _dbg.has("nohud"):
+		hud.hide()
 	if _dbg.has("at"):
 		var mark: String = _dbg.at
 		var p := level.at(mark, int(_dbg.get("off", "0")))
@@ -303,8 +400,22 @@ func _debug_shot() -> void:
 		level.dad.climb_u = float(_dbg.climb)
 	if _dbg.has("spawn"):
 		for t in String(_dbg.spawn).split(","):
-			var m := level.spawn_monster(t, level.dad.global_position - level.dad.global_transform.basis.z * 4.0 + Vector3(randf_range(-2, 2), 0, 0), "idle")
+			var side := level.dad.global_transform.basis.x * (1.3 * float(level.enemies().size() % 3 - 1))
+			var m := level.spawn_monster(t, level.dad.global_position - level.dad.global_transform.basis.z * float(_dbg.get("dist", "3")) + side, "idle")
 			m.active = false
+			var to := level.dad.global_position - m.global_position
+			m.rotation.y = atan2(-to.x, -to.z)
+			if _dbg.has("mact"):
+				m.rig.play(_dbg.mact, 0.0001)
+				m.rig.act_t = 0.4
+	if _dbg.has("boss"):
+		var kind: String = _dbg.boss
+		level.place_heroes(level.floor_at(level.at(kind, -1)), level.yaw_at(level.M(kind)))
+		level.start_boss(kind, kind + "_door", "")
+		level.boss.global_position = level.floor_at(level.at(kind, 1))
+		await get_tree().create_timer(0.7).timeout
+		level.boss.set_physics_process(false)
+		level.dad.set_physics_process(false)
 	await get_tree().create_timer(0.5).timeout
 	var cam: FollowCam = cams[0]
 	match _dbg.get("view", "back"):

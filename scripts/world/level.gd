@@ -152,7 +152,29 @@ var ping_t := 0.0
 var _rocks := []               # solid wall rocks: {node, body, box}
 
 # ================================================================== build
+## Everything at once (tests). The game itself uses build_steps() behind the loading screen.
 func build() -> void:
+	for s in build_steps():
+		s[1].call()
+
+## The building work in pieces: [what the loading screen says, work].
+func build_steps() -> Array:
+	return [
+		["Digging the tunnels…", _build_path],
+		["", _build_rock],
+		["Lighting the lanterns…", _build_environment],
+		["Setting up the mine…", _build_props],
+		["", _build_gates],
+		["", _build_shrines],
+		["", _build_climbs],
+		["Hiding the puzzles…", _build_puzzles],
+		["", _build_herbs],
+		["", _build_outside],
+		["", _build_triggers],
+		["", _clear_rocks],
+	]
+
+func _build_path() -> void:
 	add_to_group("level")
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	cave = Cave.new(11)
@@ -162,17 +184,6 @@ func build() -> void:
 	cave.sample_path(nodes)
 	for k in mark_nodes:
 		marks[k] = cave.node_start[mark_nodes[k]]
-	_build_rock()
-	_build_environment()
-	_build_props()
-	_build_gates()
-	_build_shrines()
-	_build_climbs()
-	_build_puzzles()
-	_build_herbs()
-	_build_outside()
-	_build_triggers()
-	_clear_rocks()
 
 func _nodes() -> Array:
 	var nodes := []

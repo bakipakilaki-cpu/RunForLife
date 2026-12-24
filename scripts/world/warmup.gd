@@ -1,31 +1,24 @@
 class_name Warmup
-extends CanvasLayer
-## A short loading screen when a game starts. Behind it the graphics card gets to see every monster,
+extends Node
+## The last part of the loading screen (Loading). Behind the picture the graphics card gets to see every monster,
 ## every effect and the whole cave once, so the game doesn't freeze for a moment later, the first
 ## time a monster or a new part of the cave shows up. The first time on a computer this takes a few
 ## seconds; after that the prepared shaders come from the cache and it is over in a moment.
+## However slow the computer is, the whole warm-up never takes longer than BUDGET: a small hitch
+## later is much better than a loading screen that doesn't end.
 
 const STOPS := 24            # looks along the cave
-const MAX_WAIT := 12.0       # seconds, in case something keeps a frame slow
+const BUDGET := 8.0          # seconds for everything together
+const HITCH := 1.8           # a frame this many times longer than usual = something was being prepared
 
 var level: Level
-var _cover: ColorRect
+var loading: Loading
+var _began := 0
+var _usual := 0.0            # the shortest frame seen so far, in ms
 var _temp: Array[Node] = []
 
 func _ready() -> void:
-	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_cover = ColorRect.new()
-	_cover.color = Color(0.01, 0.012, 0.016)
-	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cover.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_cover)
-	var l := UIKit.label("Preparing the caves…", 20, UIKit.MUTED)
-	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position.y -= 90.0
-	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_cover.add_child(l)
 
 func _exit_tree() -> void:
 	if get_tree().node_added.is_connected(_keep_running):
@@ -40,11 +33,10 @@ func run() -> void:
 	var tree := get_tree()
 	var cams: Array = level.cams
 	if cams.is_empty() or level.cave == null:
-		_finish()
 		return
 	var cam: Camera3D = cams[0].cam
 	var saved := cam.global_transform
-	var began := Time.get_ticks_msec()
+	_began = Time.get_ticks_msec()
 	tree.paused = true
 	tree.node_added.connect(_keep_running)
 	var n: int = level.cave.samples.size()
@@ -90,6 +82,10 @@ func run() -> void:
 	await _settle(6)
 	# 2. a quick look along the whole cave and out of its mouth
 	for k in STOPS:
+		if _late():
+			break
+		if loading:
+			loading.step(lerpf(0.6, 1.0, float(k) / STOPS))
 		var i := clampi(int(float(n - 1) * float(k) / float(STOPS - 1)), 0, n - 1)
 		var a: Vector3 = level.S(i).c + Vector3.UP * 1.6
 		var b: Vector3 = level.S(mini(i + 6, n - 1)).c + Vector3.UP * 1.2
@@ -106,8 +102,10 @@ func run() -> void:
 	cam.global_transform = saved
 	tree.node_added.disconnect(_keep_running)
 	tree.paused = false
-	level.set_meta("warmup_ms", Time.get_ticks_msec() - began)
-	_finish()
+	level.set_meta("warmup_ms", Time.get_ticks_msec() - _began)
+
+func _late() -> bool:
+	return Time.get_ticks_msec() - _began > int(BUDGET * 1000.0)
 
 func _spot(eye: Vector3, fwd: Vector3, side: Vector3, k: int) -> Vector3:
 	# two rows across the view, 4 and 7 metres away
@@ -120,22 +118,19 @@ func _look(cam: Camera3D, from: Vector3, to: Vector3) -> void:
 	if from.distance_to(to) > 0.1:
 		cam.look_at(to, Vector3.UP)
 
-## Waits for at least `frames` frames, and longer while frames are still slow (shaders being prepared).
+## Waits for at least `frames` frames, and longer while frames take longer than usual on this computer
+## (shaders being prepared). "Usual" is measured, not assumed: a slow computer is not a busy one.
 func _settle(frames: int) -> void:
-	var start := Time.get_ticks_msec()
-	var fast := 0
+	var calm := 0
 	var count := 0
 	var last := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - start < int(MAX_WAIT * 1000.0):
+	while not _late():
 		await get_tree().process_frame
 		var now := Time.get_ticks_msec()
-		count += 1
-		fast = fast + 1 if now - last < 40 else 0
+		var ms := maxf(now - last, 1.0)
 		last = now
-		if count >= frames and fast >= 2:
+		count += 1
+		_usual = ms if _usual <= 0.0 else minf(_usual, ms)
+		calm = calm + 1 if ms < maxf(_usual * HITCH, 40.0) else 0
+		if count >= frames and calm >= 2:
 			return
-
-func _finish() -> void:
-	var tw := create_tween()
-	tw.tween_property(_cover, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(queue_free)

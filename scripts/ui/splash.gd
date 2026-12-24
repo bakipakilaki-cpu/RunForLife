@@ -6,8 +6,10 @@ extends Control
 ## The music is assets/audio/intro.ogg (tools/make_audio.py, mu_intro); HIT matches INTRO_HIT there.
 
 signal finished
+signal still                       # the logo and the name are complete: the lobby may be built behind them
 
 const HIT := 1.5
+const STILL := 4.3
 const FADE_START := 5.35
 const FADE_END := 6.05
 const END := 6.35
@@ -31,6 +33,8 @@ var _f_light: Font
 var _embers := []
 var _burst_done := false
 var _done := false
+var _bg: ColorRect
+var _still_sent := false
 var _spawn_acc := 0.0
 
 func _ready() -> void:
@@ -41,6 +45,7 @@ func _ready() -> void:
 	bg.color = Color(0.016, 0.014, 0.016)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	_bg = bg
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -135,8 +140,11 @@ void fragment() {
 func _process(delta: float) -> void:
 	if _t < 0.0 or _done:
 		return
-	_t += delta
+	_t += minf(delta, 0.05)            # building the lobby may hold one frame: the logo then waits, it never jumps
 	var t := _t
+	if t >= STILL and not _still_sent:
+		_still_sent = true
+		still.emit()
 	var W := size.x
 	var H := size.y
 	var c := Vector2(W * 0.5, H * 0.43)
@@ -164,6 +172,7 @@ func _process(delta: float) -> void:
 		for i in 80:
 			_spawn_burst(c)
 	_root.modulate.a = 1.0 - smoothstep(FADE_START, FADE_END, t)
+	_bg.color.a = 1.0 - smoothstep(FADE_START + 0.15, END, t)     # the lobby appears through it
 	# the music fades with the picture, so it never stops with a click when the menu takes over
 	_player.volume_db = linear_to_db(maxf(1.0 - smoothstep(FADE_START + 0.2, END, t), 0.001))
 

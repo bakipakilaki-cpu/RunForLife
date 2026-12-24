@@ -25,6 +25,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_stage()
 	var shade := ColorRect.new()
+	shade.name = "Shade"
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
@@ -32,7 +33,7 @@ func _ready() -> void:
 void fragment() {
 	float l = smoothstep(0.75, 0.0, UV.x);
 	float v = smoothstep(0.4, 0.95, length(UV - vec2(0.55, 0.5)));
-	COLOR = vec4(0.015, 0.02, 0.025, clamp(l * 0.85 + v * 0.6, 0.0, 0.95));
+	COLOR = vec4(0.015, 0.02, 0.025, clamp(l * 0.78 + v * 0.35, 0.0, 0.9));
 }"""
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
@@ -42,6 +43,9 @@ void fragment() {
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root_box)
 	show_main()
+	Online.changed.connect(func():
+		if _screen == "main":
+			show_main())
 
 # ------------------------------------------------------------------ 3D lobby
 func _build_stage() -> void:
@@ -78,7 +82,7 @@ func _build_stage() -> void:
 	env.background_color = Color.BLACK
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.3, 0.34, 0.4)
-	env.ambient_light_energy = 0.08
+	env.ambient_light_energy = 0.28
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -98,6 +102,7 @@ func _build_stage() -> void:
 	Props.hanging_lantern(stage, Vector3(-3.2, 3.0, -2.0))
 	Props.mine_frame(stage, Vector3(-1.2, 0, -7.5), Vector3(1, 0, 0), Vector3(0, 0, -1), 4.0, 5.0)
 	Props.dust_motes(stage, Vector3(0, 1.5, 0), Vector3(4, 1.5, 4))
+	_light_stage()
 	Props.model(stage, "wooden_crate_01", Vector3(2.8, 0, -1.5), 0.4, 1.0)
 	Props.model(stage, "barrel_03", Vector3(3.4, 0, -0.6), 0.0, 1.0)
 	Props.bones_pile(stage, Vector3(-3.5, 0, 1.5), 4)
@@ -117,6 +122,31 @@ func _build_stage() -> void:
 	view.add_child(cam)
 	cam.position = _cam_pos
 	cam.look_at(_cam_target)
+
+## The lobby is a cave, but nobody should sit in the dark: the fire lights the faces, cold light from the
+## tunnel draws the outline of the father and Luka, and the lantern shows the rock behind them.
+func _light_stage() -> void:
+	var face := OmniLight3D.new()
+	face.light_color = Color(1.0, 0.66, 0.36)
+	face.light_energy = 2.6
+	face.omni_range = 9.0
+	face.position = Vector3(0.1, 1.5, 2.6)
+	stage.add_child(face)
+	var cold := SpotLight3D.new()
+	cold.light_color = Color(0.5, 0.72, 1.0)
+	cold.light_energy = 14.0
+	cold.spot_range = 14.0
+	cold.spot_angle = 48.0
+	cold.light_volumetric_fog_energy = 1.3
+	cold.position = Vector3(-1.6, 3.6, -6.5)
+	stage.add_child(cold)
+	cold.look_at(Vector3(-0.4, 0.9, 0.0))
+	var rock := OmniLight3D.new()
+	rock.light_color = Color(1.0, 0.6, 0.3)
+	rock.light_energy = 1.7
+	rock.omni_range = 9.0
+	rock.position = Vector3(3.2, 2.6, -2.6)
+	stage.add_child(rock)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -210,9 +240,12 @@ func show_main() -> void:
 		first = ng
 	v.add_child(UIKit.button("Load Game", func(): show_settings(4), 24))
 	v.add_child(UIKit.button("Stories & Notes", func(): show_settings(5), 24))
+	v.add_child(UIKit.button("Credit Shop", show_credit_shop, 24))
 	v.add_child(UIKit.button("Settings", func(): show_settings(0), 24))
 	v.add_child(UIKit.button("Quit", func(): get_tree().quit(), 24))
 	v.add_child(UIKit.spacer(30))
+	if Online.linked:
+		v.add_child(UIKit.label("@%s   ·   %s" % [Online.username, tr("%s in credits") % Online.money(Online.credits)], 14, UIKit.AMBER_L))
 	v.add_child(UIKit.label(_pads_text(), 13, UIKit.MUTED))
 	_first = first
 	first.call_deferred("grab_focus")
@@ -337,6 +370,15 @@ func show_settings(tab := 0) -> void:
 	sp.load_requested.connect(_load_and_start)
 	await get_tree().process_frame
 	sp.tabs.current_tab = tab
+
+func show_credit_shop() -> void:
+	_clear()
+	_screen = "shop"
+	_first = null
+	_focus_hero = "stefan"
+	var s: Control = load("res://scripts/ui/credit_shop.gd").new()
+	root_box.add_child(s)
+	s.closed.connect(show_main)
 
 func show_credits() -> void:
 	_clear()

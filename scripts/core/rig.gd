@@ -13,6 +13,7 @@ var model: Node3D
 var pivot: Node3D
 var skel: Skeleton3D
 var anim: ProcAnim
+var hero := false             # the father or Luka: they may wear looks from the credit shop
 var kind := "human"          # human, crawler, floater, brute, tall
 var weapon_name := ""
 var weapon: Node3D
@@ -45,6 +46,10 @@ func setup(char_name: String, p_kind := "human", p_weapon := "", p_height := 1.8
 	model.rotation_degrees.y = 180.0
 	model.position.y = -height * 0.5
 	Mats.dress(model)
+	hero = char_name in ["stefan", "luka"]
+	if hero:
+		Skins.dress(model)
+		add_to_group("rigs")
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	anim = ProcAnim.new(skel, kind)
 	if p_weapon != "":
@@ -79,17 +84,31 @@ func give_weapon(w: String) -> void:
 	weapon.position = g.pos
 	weapon.scale = Vector3.ONE * g.scale
 	Mats.dress(weapon)
+	if hero:
+		Skins.dress(weapon)
 	weapon_tip = Node3D.new()
 	weapon.add_child(weapon_tip)
 	weapon_tip.position = Vector3(0, 0.75 if w != "pickaxe" else 0.9, 0)
 	if w == "sword":
 		var l := OmniLight3D.new()
-		l.light_color = Color(0.55, 0.85, 1.0)
+		l.name = "BladeLight"
+		l.light_color = Skins.sword_light(Color(0.55, 0.85, 1.0))
 		l.light_energy = 1.4
 		l.omni_range = 5.0
 		l.shadow_enabled = false
 		l.position = Vector3(0, 0.5, 0)
 		weapon.add_child(l)
+
+## A look was put on or taken off in the credit shop.
+func refresh_look() -> void:
+	Mats.dress(model)
+	Skins.dress(model)
+	if weapon:
+		Mats.dress(weapon)
+		Skins.dress(weapon)
+		var l := weapon.get_node_or_null("BladeLight") as OmniLight3D
+		if l:
+			l.light_color = Skins.sword_light(Color(0.55, 0.85, 1.0))
 
 func bone_global(bone: String) -> Vector3:
 	var i := skel.find_bone(bone)

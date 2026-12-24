@@ -397,6 +397,10 @@ func _anti_spam(dmg: float, from: Node3D, heavy: bool) -> float:
 func take_hit(dmg: float, from: Node3D, hit_pos: Vector3, heavy: bool, light: bool) -> void:
 	if state == "dead" or state == "burrowed":
 		return
+	if from is Hero and Game.cheat("onehit"):
+		dmg = 99999.0
+		light = true
+		guard_t = 0.0
 	if not boss and from:
 		dmg = _anti_spam(dmg, from, heavy)
 	if cfg.get("light_only", false) and not light:

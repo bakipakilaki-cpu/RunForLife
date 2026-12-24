@@ -25,12 +25,14 @@ const NOW = { '.sv': 'timestamp' };
 
 function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus }) {
   const AUTH = emulators ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1' : 'https://identitytoolkit.googleapis.com/v1';
+  const AUTH2 = AUTH.replace(/v1$/, 'v2'); // the second sign-in step lives in v2
   const TOKEN = emulators ? 'http://127.0.0.1:9099/securetoken.googleapis.com/v1/token' : 'https://securetoken.googleapis.com/v1/token';
   const DB = emulators ? 'http://127.0.0.1:9123' : 'https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app';
 
   let session = null;            // { uid, email, refreshToken, idToken, expiresAt, cache }
   let info = { status: 'loading' };
   let googleCancel = null;
+  let second = null;             // { cred, id } while the player types the code from their authenticator app
 
   /* ---------- errors ---------- */
   const fail = (code) => Object.assign(new Error(code), { code });
@@ -55,6 +57,10 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       'verify-first': T('Verify your email first.', 'Prvo potvrdi svoj email.'),
       'already-friends': T('You are already friends.', 'Već ste prijatelji.'),
       'google-timeout': T('Google sign-in took too long. Try again.', 'Google prijava je trajala predugo. Probaj ponovo.'),
+      INVALID_CODE: T('That code is not right. Type the newest 6 digits from your app.', 'Kod nije tačan. Upiši najnovijih 6 cifara iz aplikacije.'),
+      'code-missing': T('Type the 6 digits from your app.', 'Upiši 6 cifara iz aplikacije.'),
+      INVALID_MFA_PENDING_CREDENTIAL: T('That took too long. Sign in again.', 'Trajalo je predugo. Prijavi se ponovo.'),
+      SESSION_EXPIRED: T('That took too long. Sign in again.', 'Trajalo je predugo. Prijavi se ponovo.'),
       'no-connection': T('No connection. Check your internet and try again.', 'Nema veze. Proveri internet i probaj ponovo.'),
       denied: T('That was not allowed. Try again.', 'To nije dozvoljeno. Probaj ponovo.'),
       cancelled: '',
@@ -109,6 +115,15 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
     };
     save();
   }
+  // The first step was right. With two-step sign-in on, Google answers with a ticket instead of a login,
+  // and the window asks for the 6 digits.
+  async function signedIn(r) {
+    if (!r.mfaPendingCredential) { second = null; setSession(r); return load(); }
+    const f = (r.mfaInfo || []).find((x) => x.totpInfo) || (r.mfaInfo || [])[0];
+    if (!f) throw fail('MFA');
+    second = { cred: r.mfaPendingCredential, id: f.mfaEnrollmentId, email: r.email || '' };
+    set({ status: 'needsCode' });
+  }
   async function token(force = false) {
     if (!session) throw fail('denied');
     if (!force && session.idToken && session.expiresAt - 60000 > Date.now()) return session.idToken;
@@ -149,7 +164,7 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       const u = (await post('accounts:lookup', { idToken: tok })).users[0];
       if (u.emailVerified && !claims(tok).email_verified) tok = await token(true); // rules need the fresh "verified"
       const uid = session.uid;
-      const [profile, avatar, wallet] = await Promise.all([dbGet(`profiles/${uid}`), dbGet(`avatars/${uid}`, false), dbGet(`wallets/${uid}`)]);
+      const [profile, avatar, wallet, verified] = await Promise.all([dbGet(`profiles/${uid}`), dbGet(`avatars/${uid}`, false), dbGet(`wallets/${uid}`), dbGet(`verified/${uid}`, false).catch(() => null)]);
       const providers = (u.providerUserInfo || []).map((p) => p.providerId);
       const base = { uid, email: u.email || '', emailVerified: !!u.emailVerified, google: providers.includes('google.com'), password: providers.includes('password') };
       if (!profile) {
@@ -164,7 +179,7 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
           onBonus();
         } catch (e) { console.warn('[account] bonus', e.code || e.message); }
       }
-      session.cache = { username: profile.username, displayName: profile.displayName || '', avatar: avatar || '', credits, ...base };
+      session.cache = { username: profile.username, displayName: profile.displayName || '', avatar: avatar || '', credits, verified: !!verified, ...base };
       save();
       set({ status: 'signedIn', ...session.cache, bonusPending: !u.emailVerified });
     } catch (e) {
@@ -239,9 +254,23 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       await load();
     },
     signIn: wrap(async (email, password) => {
-      setSession(await post('accounts:signInWithPassword', { email: String(email || '').trim(), password: String(password || ''), returnSecureToken: true }));
-      await load();
+      await signedIn(await post('accounts:signInWithPassword', { email: String(email || '').trim(), password: String(password || ''), returnSecureToken: true }));
     }),
+    code: wrap(async (code) => {
+      const digits = String(code || '').replace(/\D/g, '');
+      if (!second) throw fail('SESSION_EXPIRED');
+      if (digits.length !== 6) throw fail('code-missing');
+      let r;
+      try {
+        r = await call(`${AUTH2}/accounts/mfaSignIn:finalize?key=${API_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mfaPendingCredential: second.cred, mfaEnrollmentId: second.id, totpVerificationInfo: { verificationCode: digits } }) });
+      } catch (e) {
+        if (['INVALID_MFA_PENDING_CREDENTIAL', 'SESSION_EXPIRED'].includes(e.code)) { second = null; set({ status: 'signedOut' }); }
+        throw e;
+      }
+      await signedIn({ ...r, localId: claims(r.idToken).user_id, email: second.email });
+    }),
+    cancelCode: () => { second = null; set({ status: 'signedOut' }); },
     signUp: wrap(async (username, email, password, password2) => {
       username = String(username || '').trim();
       if (!USERNAME.test(username)) throw fail('username-bad');
@@ -255,11 +284,12 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
     google: wrap(async (lang) => {
       if (googleCancel) googleCancel();
       set({ ...info, waitingGoogle: true });
+      let res;
       try {
         const g = await googleToken(lang);
-        setSession(await post('accounts:signInWithIdp', { postBody: `id_token=${encodeURIComponent(g)}&providerId=google.com`, requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true }));
+        res = await post('accounts:signInWithIdp', { postBody: `id_token=${encodeURIComponent(g)}&providerId=google.com`, requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true });
       } finally { if (info.waitingGoogle) set({ ...info, waitingGoogle: false }); }
-      await load();
+      await signedIn(res);
     }),
     cancelGoogle: () => { if (googleCancel) googleCancel(); },
     reset: wrap(async (email) => {
@@ -284,18 +314,64 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       watchCredits();
     }),
 
+    /* ---------- for a running game (lib/gamelink.js) ---------- */
+    gameInfo: async (slug) => {
+      if (!session || info.status !== 'signedIn') throw fail('denied');
+      const uid = session.uid;
+      const [items, mine, wallet, extra, badge] = await Promise.all([
+        dbGet(`shop/${slug}`, false), dbGet(`purchases/${uid}/${slug}`), dbGet(`wallets/${uid}`),
+        dbGet(`admins/${uid}`).catch(() => null), // only an admin may read this
+        dbGet(`verified/${uid}`, false),
+      ]);
+      const bought = Object.entries(mine || {});
+      const isPack = (p) => p.includes('~');
+      return {
+        username: session.cache ? session.cache.username : '', credits: (wallet && wallet.balance) || 0,
+        admin: extra === true || (session.email === ADMIN_EMAIL && info.emailVerified === true), verified: !!badge,
+        shop: Object.fromEntries(Object.entries(items || {}).filter(([, i]) => i.published).map(([id, i]) => [id, { priceCents: i.priceCents, kind: i.kind }])),
+        owned: bought.filter(([id]) => !isPack(id)).map(([, p]) => p.itemId),
+        packs: bought.filter(([id, p]) => isPack(id) && !p.usedAt).map(([id, p]) => ({ id, item: p.itemId })),
+      };
+    },
+    buyItem: async (slug, item, seen) => {
+      if (!session || info.status !== 'signedIn') throw fail('denied');
+      if (!/^[a-z0-9_-]{1,40}$/.test(item)) throw fail('denied');
+      const uid = session.uid;
+      const [it, balance] = await Promise.all([dbGet(`shop/${slug}/${item}`, false), dbGet(`wallets/${uid}/balance`)]);
+      if (!it || !it.published) throw fail('denied');
+      if (it.priceCents !== seen) throw fail('price');
+      if ((balance || 0) < it.priceCents) throw fail('credits');
+      const id = it.kind === 'pack' ? `${item}~${Date.now().toString(36)}${crypto.randomBytes(5).toString('hex')}` : item;
+      if (it.kind === 'once' && await dbGet(`purchases/${uid}/${slug}/${id}`)) throw fail('owned');
+      await dbPatch('', {
+        [`wallets/${uid}/balance`]: balance - it.priceCents,
+        [`wallets/${uid}/lastSpend`]: { gameId: slug, itemId: item, purchaseId: id, at: NOW },
+        [`purchases/${uid}/${slug}/${id}`]: { itemId: item, priceCents: it.priceCents, at: NOW },
+      });
+      load().catch(() => {}); // the balance in the window
+      return api.gameInfo(slug);
+    },
+    collectPack: async (slug, id) => {
+      if (!session || !/^[a-z0-9_-]{1,40}~[a-z0-9]{1,40}$/.test(id)) throw fail('denied');
+      const p = await dbGet(`purchases/${session.uid}/${slug}/${id}`);
+      if (!p || p.usedAt) throw fail('denied');
+      await dbPut(`purchases/${session.uid}/${slug}/${id}/usedAt`, NOW);
+      return { ok: true };
+    },
+
     /* ---------- friends ---------- */
     friends: wrap(async () => {
       if (!session) return { friends: [], incoming: [], outgoing: [] };
       const uid = session.uid;
       const [mine, incoming, sent] = await Promise.all([dbGet(`friends/${uid}`), dbGet(`friendRequests/${uid}`), dbGet(`sentRequests/${uid}`)]);
       const person = async (id, extra = {}) => {
-        const [p, a, s] = await Promise.all([
+        const [p, a, s, v] = await Promise.all([
           dbGet(`profiles/${id}`, false).catch(() => null), dbGet(`avatars/${id}`, false).catch(() => null),
           extra.status ? dbGet(`status/${id}`).catch(() => null) : null,
+          dbGet(`verified/${id}`, false).catch(() => null),
         ]);
         const fresh = s && s.state !== 'offline' && Date.now() - (s.lastChanged || 0) < 11 * 60 * 1000;
-        return { uid: id, username: (p && p.username) || extra.username || '?', displayName: (p && p.displayName) || '', avatar: a || '',
+        return { uid: id, username: (p && p.username) || extra.username || '?', displayName: (p && p.displayName) || '', avatar: a || '', verified: !!v,
           state: fresh ? s.state : 'offline', game: (fresh && s.game) || '', at: extra.at || 0 };
       };
       return {

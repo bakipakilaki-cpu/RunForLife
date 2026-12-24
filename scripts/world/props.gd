@@ -240,7 +240,7 @@ static func bones_pile(parent: Node, pos: Vector3, n := 6) -> void:
 			else:
 				kids[k].position = Vector3.ZERO
 		b.global_position = pos + Vector3(randf_range(-0.9, 0.9), 0.0, randf_range(-0.9, 0.9))
-		b.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-1.4, 1.4) if keep == 1 else randf_range(-0.3, 0.3))
+		b.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, [-1.0, 1.0].pick_random() * randf_range(1.38, 1.55) if keep == 1 else randf_range(-0.3, 0.3))
 
 # ------------------------------------------------------------------ fx
 static var _dot: Texture2D

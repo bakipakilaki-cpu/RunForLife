@@ -2,7 +2,6 @@
   "hosting": {
     "site": "pbstudios",
     "public": "dist",
-    "cleanUrls": true,
     "trailingSlash": true,
     "ignore": ["firebase.json", "**/.*"],
     "headers": [

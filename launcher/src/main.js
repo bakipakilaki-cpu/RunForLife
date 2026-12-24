@@ -1,5 +1,5 @@
 /* PB Studios App: main process. Window and themes, the game catalog, installs, updates. */
-const { app, BrowserWindow, ipcMain, nativeTheme, shell, dialog, Menu, systemPreferences, Notification, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, shell, dialog, Menu, systemPreferences, Notification, powerSaveBlocker, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { PLATFORM, readJSON, writeJSON, cmpVer, defaultLibraryDir, getJSON } = require('./lib/util');
@@ -7,6 +7,7 @@ const games = require('./lib/games');
 const selfupdate = require('./lib/selfupdate');
 const trophies = require('./lib/trophies');
 const accountLib = require('./lib/account');
+const gamelink = require('./lib/gamelink');
 
 const SITE = 'https://pbstudios.web.app';
 const CATALOG_URL = process.env.PBS_CATALOG || `${SITE}/api/catalog.json`;
@@ -20,6 +21,7 @@ const ACCOUNT_SITE = (!app.isPackaged && process.env.PBS_SITE) || SITE;
 /* ---------- single instance + deep links (pbstudios://install/<slug>?version=1.1.0) ---------- */
 // Developer aid: PBS_DATA=<folder> runs a second, separate copy with its own data (used for screenshots).
 if (process.env.PBS_DATA && !app.isPackaged) app.setPath('userData', process.env.PBS_DATA);
+if (process.env.PBS_SHOT && !app.isPackaged) app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
 else app.setAsDefaultProtocolClient(PROTOCOL);
@@ -36,7 +38,7 @@ const DATA = app.getPath('userData');
 const F = { trophies: path.join(DATA, 'trophies.json'), settings: path.join(DATA, 'settings.json'), installs: path.join(DATA, 'installs.json'), cache: path.join(DATA, 'catalog-cache.json'), rel: path.join(DATA, 'releases-cache.json') };
 const sysLang = () => (/^(sr|hr|bs|sh|cnr)/i.test(app.getPreferredSystemLanguages()[0] || app.getLocale()) ? 'sr' : 'en');
 const settings = Object.assign({
-  language: '', theme: 'system', glass: 'clear', backdrop: 'mica', accent: 'system', libraryDir: defaultLibraryDir(),
+  language: '', theme: 'system', glass: 'clear', backdrop: 'mica', accent: 'brand', libraryDir: defaultLibraryDir(),
   autoUpdateGames: true, desktopShortcut: true, menuShortcut: true, hideWhilePlaying: true,
 }, readJSON(F.settings, {}));
 if (!settings.language) settings.language = sysLang();
@@ -248,9 +250,9 @@ function handleLink(url) {
 
 /* ---------- window, themes and the OS look ---------- */
 function accentColor() {
-  if (settings.accent !== 'system') return '#ff8a2a';
+  if (settings.accent !== 'system') return '#f0561d';
   try { const c = systemPreferences.getAccentColor(); if (c) return '#' + c.slice(0, 6); } catch { /* linux */ }
-  return '#ff8a2a';
+  return '#f0561d';
 }
 
 function applyTheme() {
@@ -274,18 +276,25 @@ function createWindow() {
   };
   if (PLATFORM === 'macos') Object.assign(opts, { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 20 }, vibrancy: settings.glass === 'solid' ? undefined : 'under-window', visualEffectState: 'followWindow', transparent: false, roundedCorners: true });
   if (PLATFORM === 'windows') Object.assign(opts, { titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 44 }, backgroundMaterial: settings.backdrop === 'solid' ? 'none' : settings.backdrop });
-  if (PLATFORM === 'linux') Object.assign(opts, { backgroundColor: '#1d1d20', autoHideMenuBar: true });
+  if (PLATFORM === 'linux') Object.assign(opts, { backgroundColor: '#1a0e0a', autoHideMenuBar: true });
   win = new BrowserWindow(opts);
   if (PLATFORM === 'macos') win.setWindowButtonVisibility(false); // hidden while the intro plays
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => { win.show(); applyTheme(); });
+  // Development only: with PBS_SITE the art comes from the local website, so new pictures show before they are published.
+  if (ACCOUNT_SITE !== SITE && !win.localArt) {
+    win.localArt = true;
+    try { win.webContents.session.protocol.handle('https', (r) => net.fetch(r.url.startsWith(SITE) ? ACCOUNT_SITE + r.url.slice(SITE.length) : r.url, { bypassCustomProtocolHandlers: true })); } catch {}
+  }
   // Developer aid: PBS_SHOT=file.png [PBS_VIEW=settings|game:<slug>] saves a picture of the window and quits.
   if (process.env.PBS_SHOT && !app.isPackaged) {
     win.webContents.setAudioMuted(true);
+    win.webContents.setBackgroundThrottling(false);
     win.setOpacity(0); win.setIgnoreMouseEvents(true);   // stays out of the way; the page is still painted
     win.webContents.on('console-message', (e) => console.log('[page]', e.level, e.message, e.sourceId + ':' + e.lineNumber));
     setTimeout(() => {
       const [view, slug] = (process.env.PBS_VIEW || 'store').split(':');
+      win.webContents.executeJavaScript("document.querySelector('#intro')?.remove(); document.body.classList.add('ready')").catch(() => {});
       win.webContents.send('navigate', { view, slug });
       setTimeout(async () => {
         try {
@@ -293,7 +302,7 @@ function createWindow() {
           fs.writeFileSync(process.env.PBS_SHOT.replace(/\.png$/, '-page.png'), img.toPNG());
           app.exit(0);
         } catch (e) { console.error(e); app.exit(1); }
-      }, 1800);
+      }, 3000);
     }, Number(process.env.PBS_WAIT || 9000));
   }
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -414,13 +423,15 @@ H('uninstall', async (slug) => {
   saveInstalls();
   notify('ok', T(`${title} was uninstalled.`, `${title} je deinstalirana.`), slug);
 });
-H('play', (slug) => {
+H('play', async (slug) => {
   needGame(slug);
   if (!signedIn()) throw new Error(T('Sign in first.', 'Prvo se prijavi.'));
   const rec = installs[slug];
   if (!rec || running[slug]) return;
   if (!games.verify(rec)) throw new Error(T('The game files are missing. Use Repair to install them again.', 'Fajlovi igre nedostaju. Izaberi Popravi da ih ponovo instaliraš.'));
   running[slug] = true;
+  // Credits and the shop inside the game. Without it the game still starts, only its shop is closed.
+  const link = await gamelink.open({ slug, account }).catch((e) => { console.warn('[gamelink]', e.message); return null; });
   account.setStatus('in-game', slug);
   rec.lastPlayed = new Date().toISOString();
   saveInstalls();
@@ -428,6 +439,7 @@ H('play', (slug) => {
   const poll = setInterval(() => checkTrophies(false), 15000);
   games.launch(rec, (secs, err) => {
     clearInterval(poll);
+    if (link) link.close();
     setTimeout(() => checkTrophies(false), 1500);
     delete running[slug];
     account.setStatus('online');
@@ -436,7 +448,7 @@ H('play', (slug) => {
     if (settings.hideWhilePlaying && win && !win.isVisible()) win.show();
     push();
     autoUpdate();
-  });
+  }, link && link.env);
   if (settings.hideWhilePlaying && win) setTimeout(() => { if (running[slug] && win) win.hide(); }, 1500);
 });
 H('open-folder', (slug) => { const rec = installs[needGame(slug)]; if (rec) shell.showItemInFolder(path.join(rec.dir, rec.entry)); });
@@ -471,6 +483,8 @@ H('open-external', (url) => { if (/^https:\/\/(pbstudios\.web\.app|github\.com|k
 const str = (v) => String(v ?? '').slice(0, 200);
 H('acct-signin', (email, password) => account.signIn(str(email), str(password)));
 H('acct-signup', (username, email, password, password2) => account.signUp(str(username), str(email), str(password), str(password2)));
+H('acct-code', (code) => account.code(str(code)));
+H('acct-code-cancel', () => account.cancelCode());
 H('acct-google', () => account.google(settings.language));
 H('acct-google-cancel', () => account.cancelGoogle());
 H('acct-reset', (email) => account.reset(str(email)));

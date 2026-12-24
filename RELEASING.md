@@ -1,17 +1,22 @@
 # Releasing Run For Life I
 
-The game is **not on GitHub yet**: it gets pushed only when it is finished.
-Everything is ready for that day:
+The game is on GitHub and every version is released from there. For a new version:
+
+1. Set the version in `export_presets.cfg` (three places) and `website/src/data/games.json`, and add a post to
+   `website/src/data/news.json` (Serbian text goes into `sr.json`).
+2. If the database rules or the shop changed, publish those **first** (see `accounts/README.md`).
+3. Commit, push, tag `vX.Y.Z` (game) or `app-vX.Y.Z` (app) and push the tag. GitHub builds everything.
+4. When the release is there: `cd website && npm run deploy`, then commit `launcher/src/catalog.fallback.json`.
 
 | What | Where |
 |---|---|
-| GitHub repository (empty until release) | https://github.com/bakipakilaki-cpu/RunForLife |
+| GitHub repository | https://github.com/bakipakilaki-cpu/RunForLife |
 | Website | https://pbstudios.web.app (Firebase project **forpater**, id `forpater-game`, site `pbstudios`) |
 | Game page | https://pbstudios.web.app/games/run-for-life/ |
 | Build presets | `export_presets.cfg` (Windows, Linux, macOS) |
 | Build + release robot | `.github/workflows/release.yml` |
 
-## When the game is finished
+## The first release, for reference
 
 1. Update the version in `export_presets.cfg` (`application/file_version`, `application/product_version`,
    `application/short_version`) if you want it shown in the files.
