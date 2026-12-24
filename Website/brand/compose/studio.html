@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<!-- PB Studios pictures: ?kind=app (ad for the app), banner (YouTube 2560x1440) or avatar (profile picture). a = headline, b = line, cta = button -->
+<style>@import url('https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;800&family=Big+Shoulders+Display:wght@800&display=block');
+body{margin:0;background:#1a0e0a;color:#fbeedb;font-family:'Alegreya Sans',sans-serif;overflow:hidden}.x{position:absolute;inset:0;overflow:hidden}
+h1{font:800 var(--h)/1 'Big Shoulders Display';margin:0;text-wrap:balance}p{font-weight:500;font-size:calc(var(--h)*.42);line-height:1.25;margin:0;color:#e2cbb3;text-wrap:balance}
+.m{display:flex;align-items:center;gap:.35em;font:800 calc(var(--h)*.42)/1 'Alegreya Sans';letter-spacing:.06em}.m img{height:1.7em}
+.c{font:800 calc(var(--h)*.4)/1 'Alegreya Sans';background:#fbeedb;color:#1a0e0a;padding:.62em 1.05em;border-radius:3px;white-space:nowrap;align-self:var(--al)}
+.t{position:absolute;display:flex;flex-direction:column;gap:calc(var(--h)*.32);align-items:var(--al)}.w{position:absolute;border-radius:14px;box-shadow:0 0 0 1px #5b3626,0 30px 80px rgba(0,0,0,.6)}</style></head><body><div class="x" id="x"></div><script>
+const q=new URLSearchParams(location.search),k=q.get('kind'),W=innerWidth,H=innerHeight,x=document.getElementById('x'),s=document.body.style,mark='../../src/assets/brand/pb-mark.svg',m=`<div class="m"><img src="${mark}">PB STUDIOS</div>`;
+if(k==='avatar'){x.innerHTML=`<img src="${mark}" style="position:absolute;inset:0;margin:auto;width:62%">`}
+if(k==='banner'){s.setProperty('--h','128px');s.setProperty('--al','flex-start');x.innerHTML=`<div style="position:absolute;inset:0;background:url(img/camp.jpg) 340px 0/2816px auto no-repeat;-webkit-mask:linear-gradient(90deg,transparent 340px,#000 1350px)"></div><div class="t" style="left:540px;top:720px;transform:translateY(-50%);width:820px;gap:30px"><div class="m" style="font-size:62px"><img src="${mark}">PB STUDIOS</div><h1>${q.get('a')}</h1><p style="font-size:46px">${q.get('b')}</p></div>`}
+if(k==='app'){const wide=W>H*1.3;s.setProperty('--h',(wide?H*.125:H>W*1.5?W*.092:W*.076)+'px');s.setProperty('--al',wide?'flex-start':'center');const t=`${m}<h1>${q.get('a')}</h1><p>${q.get('b')}</p><div class="c">${q.get('cta')}</div>`;
+x.innerHTML=wide?`<img class="w" src="img/app-window.jpg" style="width:${W*.66}px;left:${W*.47}px;top:50%;transform:translateY(-50%)"><div class="t" style="left:${W*.045}px;top:50%;transform:translateY(-50%);width:${W*.385}px">${t}</div>`:`<div class="t" style="left:7%;right:7%;top:${H>W*1.5?H*.13:H*.05}px;text-align:center">${t}</div><img class="w" src="img/app-window.jpg" style="width:${W*1.18}px;left:${W*.07}px;bottom:${H>W*1.5?H*.16:-H*.18}px">`}
+</script></body></html>

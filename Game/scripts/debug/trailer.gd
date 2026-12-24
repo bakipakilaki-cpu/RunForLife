@@ -8,6 +8,7 @@ var main: Node
 
 func _ready() -> void:
 	main = get_parent()
+	Inputs.frozen = true         # keys and clicks on this computer meanwhile must not pause the film
 	_run()
 
 func _run() -> void:
@@ -19,6 +20,8 @@ func _run() -> void:
 	var dad := level.dad
 	dad.invuln = 1e6
 	level.son.invuln = 1e6
+	if opt.has("coop"):
+		level.son.set_bot(true)      # two players on screen, both played by the game
 	if opt.has("boss"):
 		var kind: String = opt.boss
 		level.place_heroes(level.floor_at(level.at(kind, -2)), level.yaw_at(level.M(kind)))
@@ -59,6 +62,8 @@ func _run() -> void:
 					next = t + 0.55
 					d["j_heavy" if beat % 3 == 0 else "j_attack"] = true
 			var cam: FollowCam = main.cams[0]
+			if opt.has("coop"):
+				main.cams[1].yaw = lerp_angle(main.cams[1].yaw, atan2(-to.x, -to.z) - 0.5, 0.06)
 			cam.yaw = lerp_angle(cam.yaw, atan2(-to.x, -to.z) + float(opt.get("yaw", "0.8")), 0.06)
 			cam.pitch = float(opt.get("pitch", "-0.12"))
 		dad._bot_in = d

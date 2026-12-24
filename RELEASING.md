@@ -16,6 +16,8 @@ The game is on GitHub and every version is released from there. For a new versio
 | Build presets | `Game/export_presets.cfg` (Windows, Linux, macOS) |
 | Build + release robot | `.github/workflows/release.yml` |
 
+**Firebase stays free.** Both projects are on the Spark plan. Never add a card or upgrade to Blaze.
+
 ## The first release, for reference
 
 1. Update the version in `Game/export_presets.cfg` (`application/file_version`, `application/product_version`,

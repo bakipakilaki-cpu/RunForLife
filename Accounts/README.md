@@ -1,5 +1,7 @@
 # PB Studios accounts database
 
+> **We do not pay for Firebase.** This project stays on the free Spark plan: no card, no Blaze.
+
 Firebase project **Pb Studios** (`pb-studios`), Realtime Database
 `https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app` (europe-west1).
 Website and app logins use Firebase Authentication in this same project.
