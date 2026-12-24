@@ -1,24 +1,24 @@
-# Releasing Run For Life I
+# Releasing
 
 The game is on GitHub and every version is released from there. For a new version:
 
-1. Set the version in `export_presets.cfg` (three places) and `website/src/data/games.json`, and add a post to
-   `website/src/data/news.json` (Serbian text goes into `sr.json`).
-2. If the database rules or the shop changed, publish those **first** (see `accounts/README.md`).
+1. Set the version in `Game/export_presets.cfg` (three places) and `Website/src/data/games.json`, and add a post to
+   `Website/src/data/news.json` (Serbian text goes into `sr.json`).
+2. If the database rules or the shop changed, publish those **first** (see `Accounts/README.md`).
 3. Commit, push, tag `vX.Y.Z` (game) or `app-vX.Y.Z` (app) and push the tag. GitHub builds everything.
-4. When the release is there: `cd website && npm run deploy`, then commit `launcher/src/catalog.fallback.json`.
+4. When the release is there: `cd Website && npm run deploy`, then commit `App/src/catalog.fallback.json`.
 
 | What | Where |
 |---|---|
 | GitHub repository | https://github.com/bakipakilaki-cpu/RunForLife |
 | Website | https://pbstudios.web.app (Firebase project **forpater**, id `forpater-game`, site `pbstudios`) |
 | Game page | https://pbstudios.web.app/games/run-for-life/ |
-| Build presets | `export_presets.cfg` (Windows, Linux, macOS) |
+| Build presets | `Game/export_presets.cfg` (Windows, Linux, macOS) |
 | Build + release robot | `.github/workflows/release.yml` |
 
 ## The first release, for reference
 
-1. Update the version in `export_presets.cfg` (`application/file_version`, `application/product_version`,
+1. Update the version in `Game/export_presets.cfg` (`application/file_version`, `application/product_version`,
    `application/short_version`) if you want it shown in the files.
 2. Commit and push the game for the first time:
 
@@ -41,7 +41,7 @@ The game is on GitHub and every version is released from there. For a new versio
 
 4. The website's download buttons switch on by themselves as soon as the release exists
    (they link to `releases/latest/download/...`). To also update the text search engines see, edit
-   `website/src/data/games.json`:
+   `Website/src/data/games.json`:
 
    ```json
    "status": "released",
@@ -52,7 +52,7 @@ The game is on GitHub and every version is released from there. For a new versio
    and publish the site:
 
    ```bash
-   cd website && npm run deploy
+   cd Website && npm run deploy
    ```
 
 ## Later versions
@@ -66,15 +66,15 @@ every time, so the website always offers the newest one.
   Windows SmartScreen may ask players to click **More info → Run anyway**. The game page explains both.
 * The workflow turns on *Import ETC2 ASTC* in `project.godot` only inside the build (needed for Apple
   silicon Macs). You can also turn it on in **Project Settings → Rendering → Textures** to build Macs locally.
-* `assets/source/` (Blender base meshes, ~95 MB) is in `.gitignore`; it is only needed by `tools/build_characters.py`.
+* `Game/assets/source/` (Blender base meshes, ~95 MB) is in `.gitignore`; it is only needed by `tools/build_characters.py`.
 
 ## The PB Studios app
 
-The desktop app (store, installer, updater and trophies for every PB Studios game) lives in `launcher/`
+The desktop app (store, installer, updater and trophies for every PB Studios game) lives in `App/`
 (Electron). It is released from the same repository with its own tags, `app-vX.Y.Z`, so it never
 replaces the game as the "Latest" release.
 
-1. Raise `"version"` in `launcher/package.json` (for example `1.0.1`) and commit.
+1. Raise `"version"` in `App/package.json` (for example `1.0.1`) and commit.
 2. Tag and push:
 
    ```bash
@@ -86,24 +86,24 @@ replaces the game as the "Latest" release.
    `PB-Studios-macOS.dmg`, `PB-Studios-macOS.zip`, `PB-Studios-Windows-Setup.exe`,
    `PB-Studios-Linux.AppImage` and `PB-Studios-Linux.deb` (about 10 minutes).
 3. Every copy of the app sees the new release and shows **Update and restart**.
-4. Publish the site so its /app/ page and `api/catalog.json` show the new version: `cd website && npm run deploy`.
+4. Publish the site so its /app/ page and `api/catalog.json` show the new version: `cd Website && npm run deploy`.
 
 New games, versions and trophies need no app release: the app reads `https://pbstudios.web.app/api/catalog.json`
-(built from `website/src/data/games.json`) and each game's GitHub releases. Trophies are rules over the
+(built from `Website/src/data/games.json`) and each game's GitHub releases. Trophies are rules over the
 game's save files, listed under `"trophies"` in `games.json`.
 
-Try the app locally with `cd launcher && npm install && npm start`.
+Try the app locally with `cd App && npm install && npm start`.
 
 ### Signing the app (no more warnings)
 
 Without certificates the app is signed ad hoc: macOS says it cannot check the app for malicious software and
 Windows SmartScreen asks people to click *More info → Run anyway*. Until it is signed, the website offers
-one-command installs that skip those warnings (`website/src/install/install.sh` and `install.ps1`, served at
+one-command installs that skip those warnings (`Website/src/install/install.sh` and `install.ps1`, served at
 `pbstudios.web.app/install.sh` and `/install.ps1`). They download the newest app from GitHub and check its SHA-256.
 
 **macOS** (Apple Developer Program, 99 USD a year). Add these repository secrets under
 *Settings → Secrets and variables → Actions*. The next `app-v*` build then signs with Developer ID, notarizes the
-app and the .dmg with Apple and staples the tickets (`launcher/scripts/build-mac.sh`):
+app and the .dmg with Apple and staples the tickets (`App/scripts/build-mac.sh`):
 
 | Secret | What |
 |---|---|

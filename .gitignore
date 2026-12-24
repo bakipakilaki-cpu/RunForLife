@@ -1,5 +1,5 @@
 # Godot cache (rebuilt on import)
-.godot/
+Game/.godot/
 .import/
 *.translation
 
@@ -10,20 +10,20 @@ dist/
 *.pck
 
 # Big source files for the asset tools (re-downloadable, not needed to play)
-assets/source/
+Game/assets/source/
 
 # Website build output and local tooling
-website/dist/
-website/brand/out/
-website/.cache/
+Website/dist/
+Website/brand/out/
+Website/.cache/
 
 # PB Studios App build output
-launcher/node_modules/
-launcher/dist/
-!launcher/build/
-website/node_modules/
-website/.firebase/
-website/firebase-debug.log
+App/node_modules/
+App/dist/
+!App/build/
+Website/node_modules/
+Website/.firebase/
+Website/firebase-debug.log
 
 # Local / OS / editor
 .claude/
@@ -38,6 +38,9 @@ Thumbs.db
 __pycache__/
 
 # PB Studios accounts (rules tests)
-accounts/node_modules/
-accounts/firebase-debug.log
-accounts/database-debug.log
+Accounts/node_modules/
+Accounts/firebase-debug.log
+Accounts/database-debug.log
+
+# Ads and files to upload by hand (only on this computer)
+Upload/

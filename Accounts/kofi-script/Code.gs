@@ -1,5 +1,5 @@
 // PB Studios: adds credits to a player's account after a Ko-fi payment. Free Google Apps Script web app.
-// Ko-fi calls it after every payment (Ko-fi > More > API > Webhook URL). Setup steps: accounts/README.md.
+// Ko-fi calls it after every payment (Ko-fi > More > API > Webhook URL). Setup steps: Accounts/README.md.
 // The Ko-fi verification token is kept in Project Settings > Script properties > KOFI_TOKEN. Never put it in this file.
 
 var PROJECT = 'pb-studios';

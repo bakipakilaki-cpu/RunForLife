@@ -35,20 +35,20 @@ jobs:
           - os: macos-latest
             cmd: bash scripts/build-mac.sh
             files: |
-              launcher/dist/PB-Studios-macOS.dmg
-              launcher/dist/PB-Studios-macOS.zip
+              App/dist/PB-Studios-macOS.dmg
+              App/dist/PB-Studios-macOS.zip
           - os: windows-latest
             cmd: npm run dist:win
             files: |
-              launcher/dist/PB-Studios-Windows-Setup.exe
+              App/dist/PB-Studios-Windows-Setup.exe
           - os: ubuntu-latest
             cmd: npm run dist:linux
             files: |
-              launcher/dist/PB-Studios-Linux.AppImage
-              launcher/dist/PB-Studios-Linux.deb
+              App/dist/PB-Studios-Linux.AppImage
+              App/dist/PB-Studios-Linux.deb
     defaults:
       run:
-        working-directory: launcher
+        working-directory: App
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: launcher/package-lock.json
+          cache-dependency-path: App/package-lock.json
 
       - name: Check the tag matches package.json
         shell: bash
@@ -68,7 +68,7 @@ jobs:
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           WANT="app-v$(node -p "require('./package.json').version")"
           if [ "$TAG" != "$WANT" ]; then
-            echo "::error::Tag $TAG does not match launcher/package.json ($WANT)"
+            echo "::error::Tag $TAG does not match App/package.json ($WANT)"
             exit 1
           fi
 

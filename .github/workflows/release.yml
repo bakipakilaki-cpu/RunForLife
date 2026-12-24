@@ -33,6 +33,9 @@ jobs:
     name: Export and publish
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: Game
     steps:
       - name: Check out
         uses: actions/checkout@v4

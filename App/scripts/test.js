@@ -38,7 +38,7 @@ async function player(name, email) {
 
 (async () => {
   await seed('catalog/run-for-life', { title: 'Run For Life I', priceCents: 0, published: true });
-  await seed('shop/run-for-life', require('../../accounts/shop.json')['run-for-life']);
+  await seed('shop/run-for-life', require('../../Accounts/shop.json')['run-for-life']);
   const { acc, uid } = await player('Tester', 'tester@example.com');
   ok('sign up gives a player with the app bonus', acc.info().status === 'signedIn' && acc.info().credits === 100, `${acc.info().status} ${acc.info().credits}`);
   await seed(`wallets/${uid}/balance`, 1000);

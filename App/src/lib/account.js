@@ -2,7 +2,7 @@
    The login is kept on this computer, encrypted with the system keychain when one is available.
    Google sign-in happens on the website: the app opens /login/?app=<port>&state=<random> in the browser and
    listens once on 127.0.0.1:<port> for the Google token the page sends back.
-   Development only: PBS_EMULATORS=1 uses the local Firebase emulators (see accounts/README.md). */
+   Development only: PBS_EMULATORS=1 uses the local Firebase emulators (see Accounts/README.md). */
 const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
@@ -12,7 +12,7 @@ const API_KEY = 'AIzaSyBtMpG5Iqhhkvlykt2NebCHgZGd6iv8SaI';
 const NS = 'pb-studios-default-rtdb';
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
 const BONUS_CENTS = 100;
-// Credit packs (euro cents) and their Ko-fi shop items. Must match CREDIT_PACKS in accounts/rules/build-rules.mjs.
+// Credit packs (euro cents) and their Ko-fi shop items. Must match CREDIT_PACKS in Accounts/rules/build-rules.mjs.
 const PACKS = {
   500: 'https://ko-fi.com/s/d263972bb8',
   1000: 'https://ko-fi.com/s/d74f9aea37',
@@ -191,7 +191,7 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
   }
 
   async function usernameFree(name, uid) {
-    // Same reserved names as the database rules (accounts/rules/build-rules.mjs); only the admin may take them.
+    // Same reserved names as the database rules (Accounts/rules/build-rules.mjs); only the admin may take them.
     if (RESERVED.includes(name.toLowerCase()) && !(session && session.email === ADMIN_EMAIL)) return false;
     const v = await dbGet(`usernames/${name.toLowerCase()}`, false);
     return v === null || v === uid;

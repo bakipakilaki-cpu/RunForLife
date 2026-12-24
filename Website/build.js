@@ -45,7 +45,7 @@ const semverCmp = (a, b) => {
    site.app.repo with tags app-vX.Y.Z. They are read at build time (cached in .cache/ for offline
    builds); site.js and the app read them again live, so a new release shows up without a deploy. */
 const CACHE = path.join(ROOT, '.cache');
-const LAUNCHER = path.join(ROOT, '..', 'launcher');
+const LAUNCHER = path.join(ROOT, '..', 'App');
 const RELEASES = {};
 async function fetchReleases(repo) {
   const file = path.join(CACHE, 'releases-' + repo.replace(/\W+/g, '_') + '.json');

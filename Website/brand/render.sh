@@ -1,7 +1,7 @@
 #!/bin/bash
 # Renders every brand image (logos, banners, social images, icons) from brand/compose/*.html
 # with headless Chrome, then converts them to WebP / JPEG for the site.
-# Usage: website/brand/render.sh
+# Usage: Website/brand/render.sh
 set -e
 cd "$(dirname "$0")"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -49,7 +49,7 @@ sips -s format jpeg -s formatOptions 88 "$OUT/og-rfl.png" --out "$G/og.jpg" >/de
 cp "$OUT/icon-32-raw.png" "$B/favicon-32.png"; cp "$OUT/icon-48-raw.png" "$B/favicon-48.png"
 cp "$OUT/icon-180.png" "$B/apple-touch-icon.png"; cp "$OUT/icon-192.png" "$B/icon-192.png"; cp "$OUT/icon-512.png" "$B/icon-512.png"
 # In-game screenshots: full size + thumbnails
-S=../../screenshots
+S=../../Game/screenshots
 for pair in "lobby:camp" "first_playable_black_mine:black-mine" "new_game:father-and-son" "shrine_shop:shrine"; do
   src="${pair%%:*}"; dst="${pair##*:}"
   cwebp -quiet -q 80 -resize 1920 0 "$S/$src.png" -o "$G/screens/$dst.webp"
