@@ -501,6 +501,52 @@ a.free-card:hover .free-img img { transform: scale(1.03); }
 .secure { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .secure svg { width: 16px; height: 16px; flex: none; color: #3ccf6a; }
 
+/* credits arriving after a Ko-fi payment */
+.paid-box { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin: 0 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; }
+.paid-box[hidden] { display: none; }
+.paid-box i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: paid-spin .8s linear infinite; }
+.paid-box.ok { color: #7fe3a0; border-color: rgba(60, 207, 106, .4); }
+.paid-box.ok i, .paid-box.late i { display: none; }
+.paid-box.late { font-weight: 500; }
+@keyframes paid-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .paid-box i { animation: none; } }
+
+/* admin */
+.admin .acct-head { margin-bottom: 18px; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat { padding: 16px 18px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+.stat b { display: block; font-size: 26px; font-weight: 900; line-height: 1.1; }
+.stat span { color: var(--dim); font-size: 13px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.tab { padding: 10px 16px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.on { color: var(--text); border-bottom-color: var(--accent); }
+.admin-search { width: 100%; max-width: 360px; min-height: 42px; padding: 0 14px; margin-bottom: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); font-weight: 800; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.admin-table tr:last-child td { border-bottom: 0; }
+.admin-table td.empty { color: var(--dim); text-align: center; padding: 26px; }
+.admin-table .who b { display: block; }
+.admin-table .who span, .admin-table .sub { color: var(--dim); font-size: 12.5px; }
+.admin-table .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.admin-table input[type=text], .admin-table input[type=number], .admin-table input[type=url], .admin-table select, .admin-form input, .admin-form select {
+  min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.admin-table input[type=number] { width: 90px; }
+.admin-table input[type=url] { width: 220px; }
+.admin-table code { font-size: 13px; letter-spacing: .04em; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--surface-2); color: var(--muted); }
+.tag.ok { background: rgba(60, 207, 106, .14); color: #7fe3a0; }
+.tag.warn { background: rgba(255, 194, 77, .14); color: #ffd27a; }
+.tag.bad { background: rgba(242, 80, 28, .16); color: #ffab8a; }
+.admin-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 6px 0 16px; }
+.admin-form .field { flex: 1; min-width: 150px; }
+.new-codes { margin-bottom: 16px; }
+.new-codes h3 { font-size: 15px; margin: 0 0 8px; }
+.new-codes textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 14px/1.6 ui-monospace, Menlo, monospace; }
+.admin h3 { font-size: 16px; margin: 24px 0 8px; }
+@media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 @media (max-width: 1180px) {
   .topbar-in { gap: 20px; }
   .topbar .search { min-width: 120px; }

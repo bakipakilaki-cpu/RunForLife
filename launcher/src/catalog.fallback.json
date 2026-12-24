@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-20T20:07:43.799Z",
+ "generated": "2026-12-24T19:15:10.038Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -12,7 +12,7 @@
    "linuxDeb": "PB-Studios-Linux.deb",
    "macosZip": "PB-Studios-macOS.zip"
   },
-  "latest": "1.0.0",
+  "latest": "1.1.1",
   "page": "https://pbstudios.web.app/app/"
  },
  "games": [

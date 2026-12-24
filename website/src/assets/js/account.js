@@ -8,6 +8,7 @@ import {
   reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
+  increment, onValue, query, orderByChild, limitToLast,
   getDatabase, connectDatabaseEmulator, ref, get, set, push, update, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 
@@ -71,6 +72,7 @@ function errText(e) {
     'password-mismatch': t('The passwords do not match.', 'Lozinke se ne poklapaju.'),
     'user-not-found': t('No player has that username.', 'Nijedan igrač nema to korisničko ime.'),
     self: t('That is your own username.', 'To je tvoje korisničko ime.'),
+    'order-not-pending': t('This one was already handled. The list is refreshed.', 'Ovo je već rešeno. Lista je osvežena.'),
     'already-friends': t('You are already friends.', 'Već ste prijatelji.'),
     'image-bad': t('Use a PNG, JPG or WebP picture.', 'Izaberi PNG, JPG ili WebP sliku.'),
     'image-big': t('That picture is too big. Try a smaller one.', 'Slika je prevelika. Probaj manju.'),
@@ -256,8 +258,13 @@ function initReset() {
 
 /* ---------- account page ---------- */
 // Credit packs (euro cents) and their Ko-fi shop items. Must match CREDIT_PACKS in accounts/rules/build-rules.mjs.
-const KOFI_SHOP = 'https://ko-fi.com/pb_studios/shop';
-const PACKS = { 500: KOFI_SHOP, 1000: KOFI_SHOP, 2000: KOFI_SHOP };
+const PACKS = {
+  500: 'https://ko-fi.com/s/d263972bb8',
+  1000: 'https://ko-fi.com/s/d74f9aea37',
+  2000: 'https://ko-fi.com/s/bd93100316',
+};
+// The "choose your amount" product. Empty hides the button. Its code is also CUSTOM in accounts/kofi-script/Code.gs.
+const CUSTOM = 'https://ko-fi.com/s/bf57c9c492';
 const money = (cents) => new Intl.NumberFormat(SRB ? 'sr-Latn-RS' : 'en-IE', { style: 'currency', currency: 'EUR' }).format((cents || 0) / 100);
 const SOURCE = {
   free: t('Free', 'Besplatno'), code: t('Gift code', 'Poklon kod'), credits: t('Bought with credits', 'Kupljeno kreditima'),
@@ -294,6 +301,46 @@ function initAccount() {
   const main = views.main;
   let user = null;
   let profile = null;
+  let watching = '';
+
+  // Shows credits the moment a Ko-fi payment arrives. Ko-fi sends buyers back to /account/?paid=1. That link itself
+  // gives nothing: the credits come from Ko-fi's own message to the payment script (accounts/kofi-script).
+  function watchCredits(uid) {
+    if (watching === uid) return;
+    watching = uid;
+    const box = $('[data-paid-box]', root);
+    const text = $('[data-paid-text]', root);
+    const back = params.get('paid') === '1';
+    const KEY = 'pbs-seen-payments';
+    const seen = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+    let done = false;
+    if (back) {
+      box.hidden = false;
+      text.textContent = t('Thank you! Adding your credits…', 'Hvala! Dodajemo tvoje kredite…');
+      history.replaceState(null, '', location.pathname);
+      setTimeout(() => {
+        if (done) return;
+        box.classList.add('late');
+        text.textContent = t(
+          `Your credits are not here yet. If you paid with ${user.email}, they will show up on this page by themselves. If you paid with a different email, we match the payment by hand.`,
+          `Krediti još nisu stigli. Ako si platio/la sa ${user.email}, pojaviće se na ovoj stranici sami. Ako si platio/la drugim emailom, uplatu povezujemo ručno.`);
+      }, 60000);
+    }
+    const quiet = (e) => console.warn(e);
+    onValue(ref(db, `wallets/${uid}/balance`), (x) => { $('[data-credits]', root).textContent = money(x.val() || 0); }, quiet);
+    onValue(query(ref(db, `orders/${uid}`), orderByChild('createdAt'), limitToLast(20)), (x) => {
+      const old = seen();
+      const fresh = Object.entries(x.val() || {}).filter(([id, o]) => o.status === 'paid' && o.pack && Date.now() - o.paidAt < 30 * 60 * 1000 && !old.includes(id));
+      if (!fresh.length) return;
+      done = true;
+      try { localStorage.setItem(KEY, JSON.stringify([...old, ...fresh.map(([id]) => id)].slice(-50))); } catch { /* private mode */ }
+      const sum = fresh.reduce((n, [, o]) => n + o.pack, 0);
+      box.hidden = false;
+      box.classList.remove('late');
+      box.classList.add('ok');
+      text.textContent = t(`${money(sum)} of credits added. Enjoy!`, `Dodato ${money(sum)} kredita. Uživaj!`);
+    }, quiet);
+  }
 
   // Username step (new Google accounts, or a sign-up whose name was taken meanwhile).
   const uform = $('[data-form="username"]', root);
@@ -334,6 +381,7 @@ function initAccount() {
     $('[data-email-line]', root).textContent = `@${profile.username} · ${user.email || ''} · ${user.emailVerified ? t('verified', 'potvrđen') : t('not verified', 'nije potvrđen')}`;
     $$('[data-email]', root).forEach((el) => (el.textContent = user.email || ''));
     $('[data-verify]', root).hidden = user.emailVerified || !password;
+    amAdmin(user).then((yes) => { const a = $('[data-admin-link]', root); if (a) a.hidden = !yes; });
     paintAvatar(av.exists() ? av.val() : '', profile.username);
 
     const pf = $('[data-form="profile"]', root);
@@ -356,6 +404,7 @@ function initAccount() {
     $('[data-library-empty]', root).hidden = owned.length > 0;
     $('[data-credits]', root).textContent = money(wallet.exists() ? wallet.val().balance : 0);
     $('[data-buy]', root).hidden = !user.emailVerified;
+    watchCredits(uid);
 
     $('[data-google-note]', root).hidden = password;
     $('[data-pw-email]', root).hidden = !password || !user.emailVerified;
@@ -447,6 +496,10 @@ function initAccount() {
     });
   });
 
+  const own = $('[data-own-amount]', root);
+  own.hidden = !CUSTOM;
+  if (CUSTOM) own.href = CUSTOM;
+
   // Buy credits: note the order (so we can match the Ko-fi payment to this account), then open Ko-fi.
   $$('[data-pack]', root).forEach((b) => b.addEventListener('click', () => {
     const cents = Number(b.dataset.pack);
@@ -456,14 +509,14 @@ function initAccount() {
         await set(push(ref(db, `orders/${user.uid}`)), { pack: cents, priceCents: cents, status: 'pending', createdAt: serverTimestamp(), email: (user.email || '').slice(0, 200) });
       } catch (e) { if (tab) tab.close(); throw e; }
       if (tab) { tab.opener = null; tab.location.href = PACKS[cents]; } else location.href = PACKS[cents];
-      say(main, t('Ko-fi opened in a new tab. Finish paying there; your credits arrive within 24 hours.', 'Ko-fi je otvoren u novoj kartici. Završi plaćanje tamo; krediti stižu u roku od 24 sata.'), 'ok');
+      say(main, t('Ko-fi opened in a new tab. Finish paying there; your credits then appear here by themselves.', 'Ko-fi je otvoren u novoj kartici. Završi plaćanje tamo; krediti se zatim sami pojave ovde.'), 'ok');
     });
   }));
 
   onAuthStateChanged(auth, (u) => {
     if (!u) {
       setChip(null);
-      location.replace(`${BASE}/login/?next=${encodeURIComponent(location.pathname)}`);
+      location.replace(`${BASE}/login/?next=${encodeURIComponent(location.pathname + (params.get('paid') === '1' ? '?paid=1' : ''))}`);
       return;
     }
     user = u;
@@ -573,12 +626,269 @@ function initFriends() {
   });
 }
 
+/* ---------- admin ---------- */
+// Everything here is enforced by the database rules too: only bakipakilaki@gmail.com (verified) or admins/<uid> can do it.
+const ADMIN_EMAIL = 'bakipakilaki@gmail.com';
+async function amAdmin(u) {
+  if (u.email === ADMIN_EMAIL && u.emailVerified) return true;
+  try { return (await get(ref(db, `admins/${u.uid}`))).val() === true; } catch { return false; }
+}
+function initAdmin() {
+  const views = Object.fromEntries($$('[data-view]', root).map((v) => [v.dataset.view, v]));
+  const show = (name) => Object.entries(views).forEach(([k, v]) => (v.hidden = k !== name));
+  const main = views.main;
+  const E = escHtml;
+  let D = {};
+  let query = '';
+
+  const read = async (p) => { const s = await get(ref(db, p)); return s.exists() ? s.val() : null; };
+  const when = (ms) => (ms ? new Date(ms).toLocaleString(SRB ? 'sr-Latn-RS' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+  const day = (ms) => (ms ? new Date(ms).toLocaleDateString(SRB ? 'sr-Latn-RS' : 'en-GB', { dateStyle: 'medium' }) : '—');
+  const nameOf = (uid) => (D.profiles[uid] && D.profiles[uid].username) || uid.slice(0, 8);
+  const gameTitle = (id) => (D.catalog[id] && D.catalog[id].title) || id;
+  const online = (uid) => { const s = D.status[uid]; return s && s.state !== 'offline' && Date.now() - (s.lastChanged || 0) < 11 * 60 * 1000 ? s : null; };
+  const empty = (cols, text) => `<tr><td class="empty" colspan="${cols}">${E(text)}</td></tr>`;
+  const btn = (attrs, label, cls = 'btn-ghost') => `<button class="btn ${cls} btn-sm" type="button" ${attrs}>${E(label)}</button>`;
+
+  async function load() {
+    const keys = ['profiles', 'wallets', 'library', 'status', 'orders', 'giftCodes', 'catalog', 'bans', 'downloads', 'payments'];
+    const vals = await Promise.all(keys.map(read));
+    D = Object.fromEntries(keys.map((k, i) => [k, vals[i] || {}]));
+    render();
+  }
+
+  function render() {
+    const uids = Object.keys(D.profiles);
+    const orders = Object.entries(D.orders).flatMap(([uid, list]) => Object.entries(list || {}).map(([id, o]) => ({ uid, id, ...o })))
+      .sort((a, b) => (b.status === 'pending') - (a.status === 'pending') || (b.createdAt || 0) - (a.createdAt || 0));
+    const pending = orders.filter((o) => o.status === 'pending').length;
+    const credits = Object.values(D.wallets).reduce((n, w) => n + ((w && w.balance) || 0), 0);
+    const codes = Object.entries(D.giftCodes);
+    const live = codes.filter(([, c]) => c.active !== false && c.uses < c.maxUses).length;
+    $('[data-stats]', root).innerHTML = [
+      [uids.length, t('accounts', 'naloga')], [uids.filter(online).length, t('online now', 'na mreži sada')],
+      [pending, t('orders waiting', 'porudžbina čeka')], [money(credits), t('credits held', 'kredita kod igrača')], [live, t('gift codes left', 'poklon kodova')],
+    ].map(([n, l]) => `<div class="stat"><b>${E(n)}</b><span>${E(l)}</span></div>`).join('');
+
+    // Accounts
+    const q = query.trim().toLowerCase();
+    const list = uids.filter((u) => !q || nameOf(u).toLowerCase().includes(q) || (D.profiles[u].displayName || '').toLowerCase().includes(q))
+      .sort((a, b) => (D.profiles[b].createdAt || 0) - (D.profiles[a].createdAt || 0));
+    const gameOpts = (uid) => Object.keys(D.catalog).filter((g) => !(D.library[uid] || {})[g]).map((g) => `<option value="${E(g)}">${E(gameTitle(g))}</option>`).join('');
+    $('[data-accounts]', root).innerHTML = `<thead><tr><th>${E(t('Player', 'Igrač'))}</th><th>${E(t('Joined', 'Od'))}</th><th>${E(t('Status', 'Status'))}</th><th>${E(t('Credits', 'Krediti'))}</th><th>${E(t('Games', 'Igre'))}</th><th></th></tr></thead><tbody>${
+      list.length ? list.map((uid) => {
+        const p = D.profiles[uid];
+        const ban = D.bans[uid];
+        const st = online(uid);
+        const owned = Object.keys(D.library[uid] || {});
+        const opts = gameOpts(uid);
+        return `<tr>
+          <td class="who"><b>${E(p.displayName || p.username)}</b><span>@${E(p.username)} · ${E(uid.slice(0, 8))}</span></td>
+          <td>${E(day(p.createdAt))}</td>
+          <td>${ban ? `<span class="tag bad">${E(t('Banned', 'Banovan'))}</span>` : st ? `<span class="tag ok">${E(st.state === 'in-game' ? t('Playing', 'Igra') + ' ' + gameTitle(st.game) : t('Online', 'Na mreži'))}</span>` : `<span class="tag">${E(t('Offline', 'Van mreže'))}</span>`}</td>
+          <td>${E(money((D.wallets[uid] || {}).balance))}</td>
+          <td class="sub">${owned.length ? owned.map((g) => E(gameTitle(g))).join(', ') : '—'}</td>
+          <td><div class="acts">
+            ${btn(`data-credits="${E(uid)}"`, t('Credits…', 'Krediti…'))}
+            ${opts ? `<select data-give-select="${E(uid)}" aria-label="${E(t('Game to give', 'Igra za poklon'))}">${opts}</select>${btn(`data-give="${E(uid)}"`, t('Give game', 'Daj igru'))}` : ''}
+            ${ban ? btn(`data-unban="${E(uid)}"`, t('Unban', 'Skini ban')) : btn(`data-ban="${E(uid)}"`, t('Ban', 'Banuj'))}
+          </div></td></tr>`;
+      }).join('') : empty(6, t('No accounts found.', 'Nema naloga.'))}</tbody>`;
+
+    // Orders
+    const tagFor = (s) => ({ pending: 'warn', paid: 'ok', cancelled: '', failed: 'bad', refunded: 'bad' }[s] || '');
+    const statusText = (s) => ({ pending: t('Waiting', 'Čeka'), paid: t('Paid', 'Plaćeno'), cancelled: t('Cancelled', 'Otkazano'), failed: t('Failed', 'Neuspelo'), refunded: t('Refunded', 'Vraćeno') }[s] || s);
+    $('[data-orders]', root).innerHTML = `<thead><tr><th>${E(t('Date', 'Datum'))}</th><th>${E(t('Player', 'Igrač'))}</th><th>${E(t('Email', 'Email'))}</th><th>${E(t('Item', 'Stavka'))}</th><th>${E(t('Price', 'Cena'))}</th><th>${E(t('Status', 'Status'))}</th><th></th></tr></thead><tbody>${
+      orders.length ? orders.map((o) => `<tr>
+        <td>${E(when(o.createdAt))}</td>
+        <td class="who"><b>${E(nameOf(o.uid))}</b></td>
+        <td class="sub">${E(o.email || '—')}</td>
+        <td>${E(o.pack ? t(`${o.pack / 100} credits`, `${o.pack / 100} kredita`) : gameTitle(o.gameId))}</td>
+        <td>${E(money(o.priceCents))}</td>
+        <td><span class="tag ${tagFor(o.status)}">${E(statusText(o.status))}</span>${o.paidAt ? `<div class="sub">${E(when(o.paidAt))}</div>` : ''}</td>
+        <td><div class="acts">${o.status === 'pending' ? btn(`data-paid="${E(o.uid)}/${E(o.id)}"`, t('Mark paid', 'Plaćeno'), 'btn-primary') + btn(`data-cancel-order="${E(o.uid)}/${E(o.id)}"`, t('Cancel', 'Otkaži')) : ''}</div></td></tr>`).join('')
+      : empty(7, t('No orders yet.', 'Još nema porudžbina.'))}</tbody>`;
+
+    // Ko-fi payments whose email is not a verified account
+    const lost = Object.entries(D.payments).filter(([, x]) => x.status === 'unmatched').sort((a, b) => b[1].at - a[1].at);
+    $('[data-unmatched]', root).hidden = !lost.length;
+    $('[data-payments]', root).innerHTML = `<tbody>${lost.map(([tx, x]) => `<tr><td>${E(when(x.at))}</td><td>${E(x.email || '—')}</td><td>${E(money(x.cents))}</td><td class="sub">${E(tx)}</td><td><div class="acts">${btn(`data-assign="${E(tx)}"`, t('Give to player…', 'Daj igraču…'), 'btn-primary')}</div></td></tr>`).join('')}</tbody>`;
+
+    // Gift codes
+    $('[data-game-select]', root).innerHTML = Object.keys(D.catalog).map((g) => `<option value="${E(g)}">${E(gameTitle(g))}</option>`).join('');
+    codes.sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    $('[data-codes]', root).innerHTML = `<thead><tr><th>${E(t('Code', 'Kod'))}</th><th>${E(t('Game', 'Igra'))}</th><th>${E(t('Used', 'Iskorišćeno'))}</th><th>${E(t('Note', 'Napomena'))}</th><th>${E(t('Made', 'Napravljen'))}</th><th></th></tr></thead><tbody>${
+      codes.length ? codes.map(([code, c]) => `<tr>
+        <td><code>${E(code)}</code> ${c.active === false ? `<span class="tag">${E(t('Off', 'Isključen'))}</span>` : c.uses >= c.maxUses ? `<span class="tag">${E(t('Used up', 'Potrošen'))}</span>` : `<span class="tag ok">${E(t('Active', 'Aktivan'))}</span>`}</td>
+        <td>${E(gameTitle(c.gameId))}</td>
+        <td>${E(c.uses)} / ${E(c.maxUses)}</td>
+        <td class="sub">${E(c.note || c.event || '—')}</td>
+        <td>${E(day(c.createdAt))}</td>
+        <td><div class="acts">${c.active === false ? btn(`data-code-on="${E(code)}"`, t('Turn on', 'Uključi')) : btn(`data-code-off="${E(code)}"`, t('Turn off', 'Isključi'))}${c.uses === 0 ? btn(`data-code-del="${E(code)}"`, t('Delete', 'Obriši')) : ''}</div></td></tr>`).join('')
+      : empty(6, t('No gift codes yet.', 'Još nema poklon kodova.'))}</tbody>`;
+
+    // Games
+    const games = Object.entries(D.catalog);
+    $('[data-games]', root).innerHTML = `<thead><tr><th>${E(t('Game', 'Igra'))}</th><th>${E(t('Title', 'Naziv'))}</th><th>${E(t('Price (€)', 'Cena (€)'))}</th><th>${E(t('In store', 'U prodavnici'))}</th><th>${E(t('Hidden download link', 'Skriveni link za preuzimanje'))}</th><th>${E(t('Owners', 'Vlasnici'))}</th><th></th></tr></thead><tbody>${
+      games.length ? games.map(([id, g]) => `<tr data-game-row="${E(id)}">
+        <td><code>${E(id)}</code></td>
+        <td><input type="text" name="title" maxlength="100" value="${E(g.title)}"></td>
+        <td><input type="number" name="price" min="0" step="0.01" value="${E(((g.priceCents || 0) / 100).toFixed(2))}"></td>
+        <td><input type="checkbox" name="published" ${g.published ? 'checked' : ''} aria-label="${E(t('In store', 'U prodavnici'))}"></td>
+        <td><input type="url" name="url" placeholder="https://…" value="${E((D.downloads[id] || {}).url || '')}"></td>
+        <td>${E(uids.filter((u) => (D.library[u] || {})[id]).length)}</td>
+        <td><div class="acts">${btn(`data-save-game="${E(id)}"`, t('Save', 'Sačuvaj'), 'btn-primary')}</div></td></tr>`).join('')
+      : empty(7, t('No games yet.', 'Još nema igara.'))}</tbody>`;
+  }
+
+  /* ---------- actions ---------- */
+  const run = (b, fn, okText) => act(b, main, async () => { await fn(); await load(); if (okText) say(main, okText, 'ok'); });
+
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const newCode = () => {
+    const r = crypto.getRandomValues(new Uint8Array(12));
+    const c = Array.from(r, (x) => ALPHA[x % ALPHA.length]).join('');
+    return `PB-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}`;
+  };
+
+  root.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) {
+      $$('[data-tab]', root).forEach((x) => { x.classList.toggle('on', x === tabBtn); x.setAttribute('aria-selected', x === tabBtn); });
+      $$('[data-panel]', root).forEach((p) => (p.hidden = p.dataset.panel !== tabBtn.dataset.tab));
+      return;
+    }
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.refresh !== undefined) run(b, async () => {});
+    else if (d.credits) {
+      const now = ((D.wallets[d.credits] || {}).balance || 0) / 100;
+      const v = prompt(t(`New credit balance for ${nameOf(d.credits)} in € (now ${now.toFixed(2)}):`, `Novo stanje kredita za ${nameOf(d.credits)} u € (sada ${now.toFixed(2)}):`), now.toFixed(2));
+      if (v === null) return;
+      const cents = Math.round(parseFloat(String(v).replace(',', '.')) * 100);
+      if (!Number.isFinite(cents) || cents < 0) { say(main, t('Enter an amount like 5 or 2.50.', 'Unesi iznos, npr. 5 ili 2,50.')); return; }
+      run(b, () => update(ref(db), { [`wallets/${d.credits}/balance`]: cents }), t('Credits saved.', 'Krediti sačuvani.'));
+    } else if (d.give) {
+      const game = $(`[data-give-select="${d.give}"]`, root).value;
+      if (!game || !confirm(t(`Give ${gameTitle(game)} to ${nameOf(d.give)}?`, `Dati ${gameTitle(game)} igraču ${nameOf(d.give)}?`))) return;
+      run(b, () => set(ref(db, `library/${d.give}/${game}`), { source: 'admin', at: serverTimestamp() }), t('Game given.', 'Igra je data.'));
+    } else if (d.ban) {
+      const reason = prompt(t(`Ban ${nameOf(d.ban)}? They can no longer use their account. Reason (optional):`, `Banovati ${nameOf(d.ban)}? Više neće moći da koristi nalog. Razlog (nije obavezno):`), '');
+      if (reason === null) return;
+      run(b, () => set(ref(db, `bans/${d.ban}`), { at: serverTimestamp(), ...(reason.trim() ? { reason: reason.trim().slice(0, 200) } : {}) }), t('Account banned.', 'Nalog je banovan.'));
+    } else if (d.unban) {
+      run(b, () => set(ref(db, `bans/${d.unban}`), null), t('Ban removed.', 'Ban je skinut.'));
+    } else if (d.paid) {
+      const [uid, id] = d.paid.split('/');
+      const o = D.orders[uid][id];
+      const what = o.pack ? t(`${money(o.pack)} of credits`, `${money(o.pack)} kredita`) : gameTitle(o.gameId);
+      if (!confirm(t(`Mark ${money(o.priceCents)} from ${nameOf(uid)} as paid on Ko-fi and give them ${what}?`, `Označiti ${money(o.priceCents)} od ${nameOf(uid)} kao plaćeno na Ko-fi i dati ${what}?`))) return;
+      run(b, async () => {
+        // Ko-fi may have paid it automatically since this page loaded.
+        const now = await read(`orders/${uid}/${id}/status`);
+        if (now !== 'pending') { await load(); throw fail('order-not-pending'); }
+        const changes = { [`orders/${uid}/${id}/status`]: 'paid', [`orders/${uid}/${id}/paidAt`]: serverTimestamp(), [`orders/${uid}/${id}/method`]: 'kofi' };
+        if (o.pack) {
+          changes[`wallets/${uid}/balance`] = increment(o.pack);
+          changes[`wallets/${uid}/paidCents`] = increment(o.pack);
+        } else {
+          changes[`library/${uid}/${o.gameId}`] = { source: 'purchase', at: serverTimestamp(), orderId: id };
+        }
+        await update(ref(db), changes);
+      }, t('Marked paid.', 'Označeno kao plaćeno.'));
+    } else if (d.assign) {
+      const pay = D.payments[d.assign];
+      const name = prompt(t(`Username of the player who paid ${money(pay.cents)} (${pay.email}):`, `Korisničko ime igrača koji je platio ${money(pay.cents)} (${pay.email}):`), '');
+      if (!name || !name.trim()) return;
+      const uid = Object.keys(D.profiles).find((u) => nameOf(u).toLowerCase() === name.trim().toLowerCase());
+      if (!uid) { say(main, t('No player with that username.', 'Nema igrača sa tim korisničkim imenom.')); return; }
+      if (!confirm(t(`Give ${money(pay.cents)} of credits to ${nameOf(uid)}?`, `Dati ${money(pay.cents)} kredita igraču ${nameOf(uid)}?`))) return;
+      run(b, async () => {
+        if ((await read(`payments/${d.assign}/status`)) !== 'unmatched') { await load(); throw fail('order-not-pending'); }
+        await update(ref(db), {
+          [`payments/${d.assign}/status`]: 'credited', [`payments/${d.assign}/uid`]: uid,
+          [`wallets/${uid}/balance`]: increment(pay.cents), [`wallets/${uid}/paidCents`]: increment(pay.cents),
+        });
+      }, t('Credits given.', 'Krediti su dati.'));
+    } else if (d.cancelOrder) {
+      const [uid, id] = d.cancelOrder.split('/');
+      if (!confirm(t('Cancel this order?', 'Otkazati ovu porudžbinu?'))) return;
+      run(b, () => update(ref(db), { [`orders/${uid}/${id}/status`]: 'cancelled' }));
+    } else if (d.codeOff || d.codeOn) {
+      const code = d.codeOff || d.codeOn;
+      run(b, () => update(ref(db), { [`giftCodes/${code}/active`]: !!d.codeOn }));
+    } else if (d.codeDel) {
+      if (!confirm(t(`Delete code ${d.codeDel}?`, `Obrisati kod ${d.codeDel}?`))) return;
+      run(b, () => set(ref(db, `giftCodes/${d.codeDel}`), null));
+    } else if (d.saveGame) {
+      const row = $(`[data-game-row="${d.saveGame}"]`, root);
+      const title = row.querySelector('[name=title]').value.trim();
+      const cents = Math.round(parseFloat(row.querySelector('[name=price]').value || '0') * 100);
+      const url = row.querySelector('[name=url]').value.trim();
+      if (!title || !Number.isFinite(cents) || cents < 0) { say(main, t('Fill in a title and a price.', 'Upiši naziv i cenu.')); return; }
+      if (url && !/^https:\/\//.test(url)) { say(main, t('The download link must start with https://', 'Link za preuzimanje mora počinjati sa https://')); return; }
+      run(b, () => update(ref(db), {
+        [`catalog/${d.saveGame}/title`]: title, [`catalog/${d.saveGame}/priceCents`]: cents, [`catalog/${d.saveGame}/currency`]: 'EUR',
+        [`catalog/${d.saveGame}/published`]: row.querySelector('[name=published]').checked, [`downloads/${d.saveGame}`]: url ? { url } : null,
+      }), t('Game saved.', 'Igra sačuvana.'));
+    }
+  });
+
+  $('[data-search]', root).addEventListener('input', (e) => { query = e.target.value; render(); });
+
+  const codeForm = $('[data-form="codes"]', root);
+  codeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const game = codeForm.game.value;
+    const count = Math.min(50, Math.max(1, parseInt(codeForm.count.value, 10) || 1));
+    const uses = Math.min(1000, Math.max(1, parseInt(codeForm.uses.value, 10) || 1));
+    const note = codeForm.note.value.trim().slice(0, 100);
+    if (!game) return;
+    run($('button[type=submit]', codeForm), async () => {
+      const made = Array.from({ length: count }, newCode);
+      const changes = {};
+      for (const c of made) changes[`giftCodes/${c}`] = { gameId: game, maxUses: uses, uses: 0, active: true, createdAt: serverTimestamp(), ...(note ? { note } : {}) };
+      await update(ref(db), changes);
+      $('[data-new-codes]', root).hidden = false;
+      $('[data-new-codes-text]', root).value = made.join('\n');
+      codeForm.note.value = '';
+    }, t(`Made ${count} code(s). Copy them from the box below.`, `Napravljeno kodova: ${count}. Kopiraj ih iz polja ispod.`));
+  });
+
+  const gameForm = $('[data-form="game"]', root);
+  gameForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = gameForm.id.value.trim().toLowerCase();
+    const title = gameForm.title.value.trim();
+    const cents = Math.round(parseFloat(gameForm.price.value || '0') * 100);
+    if (!/^[a-z0-9_-]{1,40}$/.test(id) || !title || !Number.isFinite(cents) || cents < 0) { say(main, t('Game id: small letters, numbers, - or _. Fill in the title and price.', 'Id igre: mala slova, brojevi, - ili _. Upiši naziv i cenu.')); return; }
+    if (D.catalog[id]) { say(main, t('A game with that id already exists.', 'Igra sa tim id-om već postoji.')); return; }
+    run($('button[type=submit]', gameForm), async () => {
+      await set(ref(db, `catalog/${id}`), { title, priceCents: cents, currency: 'EUR', published: false });
+      gameForm.reset();
+    }, t('Game added. Tick "In store" when it should show.', 'Igra dodata. Štikliraj „U prodavnici" kad treba da se prikaže.'));
+  });
+
+  onAuthStateChanged(auth, async (u) => {
+    if (!u) { setChip(null); location.replace(`${BASE}/login/?next=${encodeURIComponent(location.pathname)}`); return; }
+    await u.reload().catch(() => {});
+    if (!(await amAdmin(u))) { show('denied'); return; }
+    await u.getIdToken(true).catch(() => {}); // the rules read email_verified from a fresh token
+    const p = await get(ref(db, `profiles/${u.uid}/username`)).catch(() => null);
+    if (p && p.exists()) setChip(p.val());
+    show('main');
+    try { await load(); } catch (e) { say(main, errText(e)); }
+  });
+}
+
 /* ---------- start ---------- */
 if (PAGE === 'login') initLogin();
 else if (PAGE === 'signup') initSignup();
 else if (PAGE === 'reset') initReset();
 else if (PAGE === 'account') initAccount();
 else if (PAGE === 'friends') initFriends();
+else if (PAGE === 'admin') initAdmin();
 
 // Keep the header button right on these pages too.
 if (PAGE !== 'account') {

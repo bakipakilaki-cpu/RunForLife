@@ -1034,8 +1034,9 @@ function pageAccount() {
         <h1 data-username></h1>
         <p class="small" data-email-line></p>
       </div>
-      <div class="row"><a class="btn btn-ghost" href="/friends/">${I.user}<span>Friends</span></a><button class="btn btn-ghost" type="button" data-signout>Sign out</button></div>
+      <div class="row"><a class="btn btn-ghost" href="/admin/" data-admin-link hidden>Admin</a><a class="btn btn-ghost" href="/friends/">${I.user}<span>Friends</span></a><button class="btn btn-ghost" type="button" data-signout>Sign out</button></div>
     </header>
+    <p class="paid-box" data-paid-box role="status" hidden><i aria-hidden="true"></i><span data-paid-text></span></p>
 
     <div class="notice" data-verify hidden>
       <div><b>Verify your email</b><p>We sent a link to <span data-email></span>. Open it to finish setting up your account.</p></div>
@@ -1076,7 +1077,8 @@ function pageAccount() {
             <button class="pack" type="button" data-pack="1000"><b>€10</b><span>10 credits</span></button>
             <button class="pack" type="button" data-pack="2000"><b>€20</b><span>20 credits</span></button>
           </div>
-          <p class="small">Pay with PayPal or a card on Ko-fi. At checkout, use your account email <b data-email></b> so we can find your payment. Credits arrive in your account within 24 hours.</p>
+          <a class="btn btn-ghost btn-sm" data-own-amount target="_blank" rel="noopener" hidden>Choose your own amount</a>
+          <p class="small">Pay with PayPal or a card on Ko-fi. At checkout, use your account email <b data-email></b> so we can find your payment. Your credits then appear in your account by themselves, usually within a minute.</p>
           <p class="secure">${I.lock}<span>Payment secured by Ko-fi and PayPal</span></p>
         </div>
       </section>
@@ -1104,6 +1106,68 @@ function pageAccount() {
         </form>
       </section>
     </div>
+  </div>
+</section>`);
+}
+
+function pageAdmin() {
+  const tab = (id, label, on) => `<button class="tab${on ? ' on' : ''}" type="button" role="tab" data-tab="${id}" aria-selected="${on}">${label}</button>`;
+  return authPage('/admin/', 'Admin', 'PB Studios admin.', `
+<section class="wrap account admin" data-auth="admin">
+  <p class="acct-loading" data-view="loading">Loading…</p>
+  <div class="auth-card" data-view="denied" hidden>
+    <h1>Admin only</h1>
+    <p class="auth-sub">This page is only for the PB Studios admin.</p>
+    <a class="btn btn-ghost" href="/account/">Back to your account</a>
+  </div>
+  <div data-view="main" hidden>
+    <header class="acct-head">
+      <div class="acct-who"><span class="kicker">PB Studios</span><h1>Admin</h1></div>
+      <button class="btn btn-ghost" type="button" data-refresh>Refresh</button>
+    </header>
+    ${msg}
+    <div class="stats" data-stats></div>
+    <nav class="tabs" role="tablist">${tab('accounts', 'Accounts', true)}${tab('orders', 'Orders')}${tab('codes', 'Gift codes')}${tab('games', 'Games')}</nav>
+
+    <section class="admin-panel" data-panel="accounts">
+      <input class="admin-search" type="search" data-search placeholder="Search by username" aria-label="Search by username">
+      <div class="table-wrap"><table class="admin-table" data-accounts></table></div>
+    </section>
+
+    <section class="admin-panel" data-panel="orders" hidden>
+      <p class="small">Ko-fi payments: find the payment in your Ko-fi account (same email), then press Mark paid. Credit packs add the credits; games go to the player's library.</p>
+      <div data-unmatched hidden>
+        <h3>Payments without an account</h3>
+        <p class="small">These buyers paid on Ko-fi with an email that has no verified PB Studios account. Ask them for their username, then give them the credits.</p>
+        <div class="table-wrap"><table class="admin-table" data-payments></table></div>
+        <h3>All orders</h3>
+      </div>
+      <div class="table-wrap"><table class="admin-table" data-orders></table></div>
+    </section>
+
+    <section class="admin-panel" data-panel="codes" hidden>
+      <form class="admin-form" data-form="codes" novalidate>
+        <label class="field"><span>Game</span><select name="game" data-game-select required></select></label>
+        <label class="field"><span>How many codes</span><input type="number" name="count" min="1" max="50" value="1" required></label>
+        <label class="field"><span>Uses per code</span><input type="number" name="uses" min="1" max="1000" value="1" required></label>
+        <label class="field"><span>Event or note</span><input type="text" name="note" maxlength="100" placeholder="Giveaway, stream, friend…"></label>
+        <button class="btn btn-primary" type="submit">Make codes</button>
+      </form>
+      <div class="new-codes" data-new-codes hidden><h3>New codes</h3><textarea readonly rows="4" data-new-codes-text></textarea></div>
+      <div class="table-wrap"><table class="admin-table" data-codes></table></div>
+    </section>
+
+    <section class="admin-panel" data-panel="games" hidden>
+      <div class="table-wrap"><table class="admin-table" data-games></table></div>
+      <h3>Add a game</h3>
+      <form class="admin-form" data-form="game" novalidate>
+        <label class="field"><span>Game id</span><input type="text" name="id" maxlength="40" pattern="[a-z0-9_-]+" placeholder="city-life" required></label>
+        <label class="field"><span>Title</span><input type="text" name="title" maxlength="100" required></label>
+        <label class="field"><span>Price (€)</span><input type="number" name="price" min="0" step="0.01" value="0" required></label>
+        <button class="btn btn-primary" type="submit">Add game</button>
+      </form>
+      <p class="small">New versions of a game come out through GitHub (a vX.Y.Z tag); the store and the PB Studios App pick them up by themselves. The download link is hidden: only players who own the game can read it.</p>
+    </section>
   </div>
 </section>`);
 }
@@ -1231,7 +1295,7 @@ for (const [p, html] of pages) {
   write('sr' + p + 'index.html', toSerbian(html, p));
 }
 write('404.html', page404());
-for (const [p, html] of [['/login/', pageLogin()], ['/signup/', pageSignup()], ['/reset/', pageReset()], ['/account/', pageAccount()], ['/friends/', pageFriends()]]) {
+for (const [p, html] of [['/login/', pageLogin()], ['/signup/', pageSignup()], ['/reset/', pageReset()], ['/account/', pageAccount()], ['/friends/', pageFriends()], ['/admin/', pageAdmin()]]) {
   write(p + 'index.html', html);
   write('sr' + p + 'index.html', toSerbian(html, p));
 }

@@ -15,7 +15,10 @@ const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios',
 // ---------- helpers ----------
 const signedIn = 'auth != null';
 const isAdmin = `(auth != null && ((auth.token.email == '${ADMIN_EMAIL}' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))`;
-const own = (v) => `(auth != null && auth.uid == ${v})`;
+// The Ko-fi payment server (kofi-script/Code.gs). Real players can never have this uid.
+const isServer = "(auth != null && auth.uid == 'service:kofi')";
+// A banned player (bans/<uid>, set by the admin) can no longer read or change their own data.
+const own = (v) => `(auth != null && auth.uid == ${v} && !root.child('bans').child(auth.uid).exists())`;
 const ownOrAdmin = (v) => `(${own(v)} || ${isAdmin})`;
 // The whole database as it will be after this write ("root" is the database before it).
 const newRoot = (depth) => 'newData' + '.parent()'.repeat(depth);
@@ -104,6 +107,18 @@ const rules = {
 
     // Extra admins by uid: set by hand in the Firebase console only.
     admins: { '.read': isAdmin, '.write': false },
+    // Banned accounts: only the admin sets them; the player can see their own ban (the apps show it).
+    bans: {
+      '.read': isAdmin,
+      $uid: {
+        '.read': or(isAdmin, '(auth != null && auth.uid == $uid)'),
+        '.write': isAdmin,
+        '.validate': "newData.hasChildren(['at'])",
+        at: ts,
+        reason: str(200),
+        $other: closed,
+      },
+    },
 
     // Store data: public to read, admin writes.
     catalog: {
@@ -206,6 +221,7 @@ const rules = {
 
     // Online / offline / in-game, for the friends list.
     status: {
+      '.read': isAdmin,
       $uid: {
         '.read': signedIn,
         '.write': own('$uid'),
@@ -371,7 +387,7 @@ const rules = {
       '.read': isAdmin,
       $uid: {
         '.read': ownOrAdmin('$uid'),
-        '.write': or(isAdmin, and(own('$uid'), or(walletBonus, walletSpend))),
+        '.write': or(isAdmin, isServer, and(own('$uid'), or(walletBonus, walletSpend))),
         '.validate': "newData.hasChildren(['balance'])",
         balance: int(0),
         installBonusAt: ts,
@@ -437,16 +453,18 @@ const rules = {
     orders: {
       '.read': isAdmin,
       $uid: {
-        '.read': ownOrAdmin('$uid'),
+        '.read': or(ownOrAdmin('$uid'), isServer),
+        '.indexOn': ['createdAt'],
         $orderId: {
-          '.write': or(isAdmin, and(own('$uid'), or(
+          '.write': or(isAdmin, isServer, and(own('$uid'), or(
             and('!data.exists()', "newData.child('status').val() == 'pending'", "newData.child('createdAt').val() == now"),
             and("data.child('status').val() == 'pending'", '!newData.exists()'),
           ))),
           // Either a game (gameId) or a credit pack (pack), never both.
           '.validate': and("newData.hasChildren(['priceCents', 'status', 'createdAt'])", "newData.hasChild('gameId') != newData.hasChild('pack')"),
           gameId: v("newData.isString() && root.child('catalog').child(newData.val()).exists()"),
-          pack: v(`newData.isNumber() && (${CREDIT_PACKS.map((c) => `newData.val() == ${c}`).join(' || ')})`),
+          // The payment server may also record an own amount.
+          pack: v(`newData.isNumber() && (${CREDIT_PACKS.map((c) => `newData.val() == ${c}`).join(' || ')} || (${isServer} && newData.val() >= 100 && newData.val() % 1 == 0) || newData.val() == data.val())`),
           priceCents: v(or(
             "newData.isNumber() && newData.parent().hasChild('gameId') && newData.val() == root.child('catalog').child(newData.parent().child('gameId').val()).child('priceCents').val()",
             "newData.isNumber() && newData.parent().hasChild('pack') && newData.val() == newData.parent().child('pack').val()",
@@ -455,7 +473,7 @@ const rules = {
           status: oneOf('pending', 'paid', 'cancelled', 'failed', 'refunded'),
           createdAt: ts,
           paidAt: ts,
-          method: oneOf('paypal', 'card', 'credits', 'code'),
+          method: oneOf('kofi', 'paypal', 'card', 'credits', 'code', 'admin'),
           kofiTxId: str(100),
           creditsEarnedCents: int(0),
           $other: closed,
@@ -468,8 +486,12 @@ const rules = {
       '.read': isAdmin,
       $uid: { '.read': ownOrAdmin('$uid'), '.write': isAdmin },
     },
-    // Raw Ko-fi webhook events, for the admin.
-    payments: { '.read': isAdmin, '.write': isAdmin },
+    // One entry per Ko-fi payment. The payment server can create it once and never change it, so nothing is credited twice.
+    payments: {
+      '.read': isAdmin,
+      '.write': isAdmin,
+      $tx: { '.read': isServer, '.write': and(isServer, '!data.exists()', 'newData.exists()') },
+    },
   },
 };
 

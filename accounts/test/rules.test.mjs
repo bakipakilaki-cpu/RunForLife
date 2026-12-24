@@ -248,3 +248,17 @@ test('orders: player opens, only admin marks paid', async () => {
   await assertSucceeds(user('alice').ref('billing/alice').get());
   await assertSucceeds(user('alice').ref('carts/alice/city-life').set({ at: NOW }));
 });
+
+test('bans: only the admin bans; a banned player is locked out of their own data', async () => {
+  await signUp(user('alice'), 'alice', 'alice');
+  await assertFails(user('alice').ref('bans/alice').set({ at: NOW }));
+  await assertSucceeds(user('alice').ref('profiles/alice/bio').set('hi'));
+  await assertSucceeds(admin().ref('bans/alice').set({ at: NOW, reason: 'cheating' }));
+  await assertSucceeds(user('alice').ref('bans/alice').get());
+  await assertFails(user('alice').ref('profiles/alice/bio').set('back'));
+  await assertFails(user('alice').ref('wallets/alice').get());
+  await assertFails(user('alice').ref('status/alice').set({ state: 'online', lastChanged: NOW }));
+  await assertSucceeds(admin().ref('status').get());
+  await assertSucceeds(admin().ref('bans/alice').remove());
+  await assertSucceeds(user('alice').ref('profiles/alice/bio').set('back'));
+});

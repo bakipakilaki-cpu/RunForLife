@@ -13,8 +13,12 @@ const NS = 'pb-studios-default-rtdb';
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
 const BONUS_CENTS = 100;
 // Credit packs (euro cents) and their Ko-fi shop items. Must match CREDIT_PACKS in accounts/rules/build-rules.mjs.
-const KOFI_SHOP = 'https://ko-fi.com/pb_studios/shop';
-const PACKS = { 500: KOFI_SHOP, 1000: KOFI_SHOP, 2000: KOFI_SHOP };
+const PACKS = {
+  500: 'https://ko-fi.com/s/d263972bb8',
+  1000: 'https://ko-fi.com/s/d74f9aea37',
+  2000: 'https://ko-fi.com/s/bd93100316',
+};
+const OWN_AMOUNT = 'https://ko-fi.com/s/bf57c9c492'; // the player chooses how much to pay
 const ADMIN_EMAIL = 'bakipakilaki@gmail.com';
 const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios', 'support', 'moderator', 'mod', 'system', 'official', 'staff'];
 const NOW = { '.sv': 'timestamp' };
@@ -118,6 +122,22 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
     }
   }
   const claims = (tok) => { try { return JSON.parse(Buffer.from(tok.split('.')[1], 'base64url').toString()); } catch { return {}; } };
+
+  /* After "Buy credits": look at the wallet for 20 minutes, so the new balance shows up without a restart. */
+  let watchTimer = null;
+  function watchCredits() {
+    clearInterval(watchTimer);
+    const uid = session.uid;
+    const until = Date.now() + 20 * 60 * 1000;
+    watchTimer = setInterval(async () => {
+      if (!session || session.uid !== uid || Date.now() > until) return clearInterval(watchTimer);
+      try {
+        const balance = await dbGet(`wallets/${uid}/balance`);
+        if (session && session.uid === uid && (balance || 0) !== (info.credits || 0)) await load();
+      } catch { /* offline: try again next time */ }
+    }, 10000);
+    if (watchTimer.unref) watchTimer.unref();
+  }
 
   /* ---------- account info for the window ---------- */
   function set(next) { info = next; onChange(); }
@@ -252,13 +272,16 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
     signOut: () => { session = null; save(); set({ status: 'signedOut' }); },
 
     // Buy credits: note the order (so the Ko-fi payment can be matched to this account), then open Ko-fi.
+    // 0 = own amount; that order is written when the payment arrives.
     buyCredits: wrap(async (cents) => {
       cents = Number(cents);
-      if (!PACKS[cents]) throw fail('denied');
+      if (cents !== 0 && !PACKS[cents]) throw fail('denied');
       if (!session || !info.emailVerified) throw fail('verify-first');
+      if (cents === 0) { openUrl(OWN_AMOUNT); watchCredits(); return; }
       const id = Date.now().toString(36) + crypto.randomBytes(6).toString('hex');
       await dbPut(`orders/${session.uid}/${id}`, { pack: cents, priceCents: cents, status: 'pending', createdAt: NOW, email: String(info.email || '').slice(0, 200) });
       openUrl(PACKS[cents]);
+      watchCredits();
     }),
 
     /* ---------- friends ---------- */

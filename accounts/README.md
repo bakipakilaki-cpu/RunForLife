@@ -27,6 +27,7 @@ gift codes, download links, orders, wallets and billing.
 |---|---|---|
 | `catalog/<gameId>` `{title, priceCents, currency, published}` | everyone | admin |
 | `events/<id>` (giveaways, news) | everyone | admin |
+| `bans/<uid>` an account the admin has banned (it can no longer read or change its own data) | the player and the admin | admin |
 | `downloads/<gameId>` hidden links of paid games | owners of that game | admin |
 | `users/<uid>` `{createdAt, lang, appInstalledAt, settings/*}` | player | player |
 | `profiles/<uid>` `{username, displayName, bio, avatarAt, createdAt, games/<gameId>}` | anyone who knows the uid (no listing) | player |
@@ -72,3 +73,19 @@ All of these are single multi-path `update()` calls at the database root, with
 - Ko-fi does not send card digits in its webhook, only the payer's email, so `cardLast4` stays empty.
 - The install bonus cannot prove the app was really installed; it is limited to once per verified account.
 - Saves, trophies and strength are written by the game itself, so a player could edit their own numbers.
+
+## Automatic Ko-fi credits (`kofi-script/`)
+
+A free Google Apps Script web app (no Blaze plan, no card). Ko-fi calls it after each payment. It checks Ko-fi's verification token, finds the account whose **verified** email paid, and adds the credits. `payments/<transaction id>` can be created only once, so a payment never counts twice. If the database is unreachable, the payment is kept and tried again on the next call (or run `retryNow`). Payments with an unknown email appear in the admin panel under Orders.
+
+Ko-fi sends buyers back to `/account/?paid=1`, which only shows the credits arriving. The link itself gives nothing, because every buyer gets the same link.
+
+Setup, with the Google account that owns the Firebase project pb-studios:
+1. New project on https://script.google.com with `Code.gs` and `appsscript.json` from `kofi-script/`.
+2. Project Settings > Script properties: `KOFI_TOKEN` = the verification token from https://ko-fi.com/manage/webhooks
+3. Run `checkSetup` once and allow access.
+4. Deploy > New deployment > Web app (execute as me, access: anyone). Put its `/exec` address in Ko-fi as the Webhook URL.
+5. To see what happened to the last 10 calls, run `showLast`.
+6. After changing the code: Deploy > Manage deployments > edit > New version (this keeps the address).
+
+The Ko-fi item codes in `Code.gs` must match PACKS on the website and in the app. `npm test` runs the real `Code.gs`.

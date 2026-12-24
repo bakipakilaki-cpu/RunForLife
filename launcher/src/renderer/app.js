@@ -377,6 +377,7 @@
         <p class="muted">${esc(a.emailVerified ? t('creditsText') : t('creditsPending'))}</p>
         ${a.emailVerified ? `<div class="buy"><b>${esc(t('buyCredits'))}</b>
           <div class="packs">${[500, 1000, 2000].map((c) => `<button class="pack" type="button" data-buy-pack="${c}"><b>${esc(money(c))}</b><span>${esc(t('nCredits', { n: c / 100 }))}</span></button>`).join('')}</div>
+          <div class="row"><button class="btn btn-soft" type="button" data-buy-pack="0">${esc(t('ownAmount'))}</button></div>
           <p class="muted small">${esc(t('buyHow', { email: a.email }))}</p>
           <p class="secure">${ic('lock')}<span>${esc(t('secured'))}</span></p></div>` : ''}</div>
       <div class="card glass"><h3>${esc(t('tip'))}</h3>

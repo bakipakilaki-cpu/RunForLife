@@ -12,8 +12,14 @@
     }
   },
   "emulators": {
-    "database": { "port": 9123 },
-    "auth": { "port": 9099 },
-    "ui": { "enabled": false }
+    "database": {
+      "port": 9123
+    },
+    "auth": {
+      "port": 9099
+    },
+    "ui": {
+      "enabled": false
+    }
   }
 }
