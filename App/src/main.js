@@ -23,7 +23,10 @@ const ACCOUNT_SITE = (!app.isPackaged && process.env.PBS_SITE) || SITE;
 if (process.env.PBS_DATA && !app.isPackaged) app.setPath('userData', process.env.PBS_DATA);
 if (process.env.PBS_SHOT && !app.isPackaged) app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
-if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
+const PICTURE = !!process.env.PBS_SHOT && !app.isPackaged;
+if (PICTURE && process.platform === 'darwin') app.setActivationPolicy('accessory'); // no Dock icon, never comes to the front
+if (process.env.PBS_DATA && !app.isPackaged) { /* a test copy must not take over pbstudios:// links */ }
+else if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
 else app.setAsDefaultProtocolClient(PROTOCOL);
 let pendingLink = process.argv.find((a) => a.startsWith(PROTOCOL + '://')) || null;
 app.on('open-url', (e, url) => { e.preventDefault(); handleLink(url); });
@@ -280,7 +283,7 @@ function createWindow() {
   win = new BrowserWindow(opts);
   if (PLATFORM === 'macos') win.setWindowButtonVisibility(false); // hidden while the intro plays
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  win.once('ready-to-show', () => { win.show(); applyTheme(); });
+  win.once('ready-to-show', () => { if (PICTURE) win.showInactive(); else win.show(); applyTheme(); });
   // Development only: with PBS_SITE the art comes from the local website, so new pictures show before they are published.
   if (ACCOUNT_SITE !== SITE && !win.localArt) {
     win.localArt = true;

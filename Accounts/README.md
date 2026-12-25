@@ -69,9 +69,9 @@ All of these are single multi-path `update()` calls at the database root, with
 
 ## Known limits (no server yet)
 
-- Paid orders, the "1 credit back per 10 spent", and PayPal email / card digits on the account page need
-  something that receives Ko-fi's webhook and writes with admin rights (Cloud Functions on the Blaze plan,
-  or another small server). Until then the admin grants paid games by hand in the admin panel.
+- Credits bought on Ko-fi arrive by themselves (see below). Paid games ordered on Ko-fi and the "1 credit back per
+  10 spent" have no automatic step, so the admin grants them by hand in the admin panel. Do not plan Cloud Functions
+  for this: they need the paid Blaze plan.
 - Ko-fi does not send card digits in its webhook, only the payer's email, so `cardLast4` stays empty.
 - The install bonus cannot prove the app was really installed; it is limited to once per verified account.
 - Saves, trophies and strength are written by the game itself, so a player could edit their own numbers.

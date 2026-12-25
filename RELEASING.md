@@ -6,6 +6,8 @@ The game is on GitHub and every version is released from there. For a new versio
    `Website/src/data/news.json` (Serbian text goes into `sr.json`).
 2. If the database rules or the shop changed, publish those **first** (see `Accounts/README.md`).
 3. Commit, push, tag `vX.Y.Z` (game) or `app-vX.Y.Z` (app) and push the tag. GitHub builds everything.
+   Do not push changes to `.github/workflows` while a release is building: GitHub then refuses to publish it (error 403).
+   If that happens, run it again: `gh workflow run release.yml --ref main -f tag=vX.Y.Z`.
 4. When the release is there: `cd Website && npm run deploy`, then commit `App/src/catalog.fallback.json`.
 
 | What | Where |
