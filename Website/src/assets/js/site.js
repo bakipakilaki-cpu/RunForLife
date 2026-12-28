@@ -15,6 +15,12 @@
       $('[data-acct-name]', acct).textContent = who.name;
       acct.title = who.name;
       acct.classList.add('is-in');
+      // Already in your library: the page offers to install the game, not to buy it again.
+      $$('[data-buy-box]').forEach((box) => {
+        if (!(who.owned || []).includes(box.dataset.buyBox)) return;
+        $$('[data-unowned]', box).forEach((x) => { x.hidden = true; });
+        $$('[data-owned]', box).forEach((x) => { x.hidden = false; });
+      });
     }
   }
 

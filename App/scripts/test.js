@@ -68,12 +68,26 @@ async function player(name, email) {
     ok('the look is owned', both[0].owned.includes('gold_mace'));
     const pack = await call('/buy', { item: 'coins_500', priceCents: me.shop.coins_500.priceCents });
     ok('a coin pack waits to be collected', pack.packs.length === 1);
+    const cents = await peek(`wallets/${uid}/balance`);
+    const again = await call('/buy', { item: 'coins_500', priceCents: me.shop.coins_500.priceCents });
+    ok('Buy pressed again after a lost answer: the same pack, nothing paid', again.packs.length === 1 && again.packs[0].id === pack.packs[0].id && (await peek(`wallets/${uid}/balance`)) === cents);
+    await seed(`purchases/${uid}/run-for-life/${encodeURIComponent(pack.packs[0].id)}/at`, Date.now() - 600000);
+    ok('nor a second pack while the first one waits', (await call('/buy', { item: 'coins_500', priceCents: me.shop.coins_500.priceCents })).error === 'owned' && (await peek(`wallets/${uid}/balance`)) === cents);
     const c1 = await call('/collect', { id: pack.packs[0].id });
     const c2 = await call('/collect', { id: pack.packs[0].id });
     ok('collected once', c1.ok === true && !!c2.error, JSON.stringify([c1, c2]));
     ok('nothing left to collect', (await call('/me')).packs.length === 0);
+    // The payment arrives, but its answer gets lost on the way back.
+    const real = globalThis.fetch;
+    let lost = 0;
+    globalThis.fetch = async (u, o) => { const r = await real(u, o); if (o && o.method === 'PATCH' && !lost) { lost = 1; throw new TypeError('fetch failed'); } return r; };
+    const ember = me.shop.ember_sword.priceCents, was = await peek(`wallets/${uid}/balance`);
+    const first = await acc.buyItem('run-for-life', 'ember_sword', ember).catch((e) => ({ error: e.code || e.message }));
+    globalThis.fetch = real;
+    const second = await call('/buy', { item: 'ember_sword', priceCents: ember });
+    ok('a lost answer is looked up, and paid once', lost === 1 && !first.error && first.owned.includes('ember_sword') && second.error === 'owned' && (await peek(`wallets/${uid}/balance`)) === was - ember, `${first.error || ''} ${second.error}`);
     await seed(`wallets/${uid}/balance`, 10);
-    ok('not enough credits', (await call('/buy', { item: 'ember_sword', priceCents: me.shop.ember_sword.priceCents })).error === 'credits');
+    ok('not enough credits', (await call('/buy', { item: 'crimson_coat', priceCents: me.shop.crimson_coat.priceCents })).error === 'credits');
     ok('unknown item', !!(await call('/buy', { item: '../x', priceCents: 1 })).error);
   }
   link.close();

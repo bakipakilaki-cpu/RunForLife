@@ -1,5 +1,5 @@
 # Godot cache (rebuilt on import)
-Game/.godot/
+Run For Life I/.godot/
 .import/
 *.translation
 
@@ -10,7 +10,7 @@ dist/
 *.pck
 
 # Big source files for the asset tools (re-downloadable, not needed to play)
-Game/assets/source/
+Run For Life I/assets/source/
 
 # Website build output and local tooling
 Website/dist/

@@ -2,7 +2,7 @@
 
 The game is on GitHub and every version is released from there. For a new version:
 
-1. Set the version in `Game/export_presets.cfg` (three places) and `Website/src/data/games.json`, and add a post to
+1. Set the version in `Run For Life I/export_presets.cfg` (three places) and `Website/src/data/games.json`, and add a post to
    `Website/src/data/news.json` (Serbian text goes into `sr.json`).
 2. If the database rules or the shop changed, publish those **first** (see `Accounts/README.md`).
 3. Commit, push, tag `vX.Y.Z` (game) or `app-vX.Y.Z` (app) and push the tag. GitHub builds everything.
@@ -15,7 +15,7 @@ The game is on GitHub and every version is released from there. For a new versio
 | GitHub repository | https://github.com/bakipakilaki-cpu/RunForLife |
 | Website | https://pbstudios.web.app (Firebase project **forpater**, id `forpater-game`, site `pbstudios`) |
 | Game page | https://pbstudios.web.app/games/run-for-life/ |
-| Build presets | `Game/export_presets.cfg` (Windows, Linux, macOS) |
+| Build presets | `Run For Life I/export_presets.cfg` (Windows, Linux, macOS) |
 | Build + release robot | `.github/workflows/release.yml` |
 
 **Firebase stays free.** Both projects are on the Spark plan. Never add a card or upgrade to Blaze.
@@ -37,7 +37,7 @@ The price is in two places: `Website/src/data/games.json` (what the pages show) 
 
 ## The first release, for reference
 
-1. Update the version in `Game/export_presets.cfg` (`application/file_version`, `application/product_version`,
+1. Update the version in `Run For Life I/export_presets.cfg` (`application/file_version`, `application/product_version`,
    `application/short_version`) if you want it shown in the files.
 2. Commit and push the game for the first time:
 
@@ -85,7 +85,7 @@ every time, so the website always offers the newest one.
   Windows SmartScreen may ask players to click **More info → Run anyway**. The game page explains both.
 * The workflow turns on *Import ETC2 ASTC* in `project.godot` only inside the build (needed for Apple
   silicon Macs). You can also turn it on in **Project Settings → Rendering → Textures** to build Macs locally.
-* `Game/assets/source/` (Blender base meshes, ~95 MB) is in `.gitignore`; it is only needed by `tools/build_characters.py`.
+* `Run For Life I/assets/source/` (Blender base meshes, ~95 MB) is in `.gitignore`; it is only needed by `tools/build_characters.py`.
 
 ## The PB Studios app
 

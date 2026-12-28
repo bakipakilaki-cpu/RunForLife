@@ -130,8 +130,11 @@ async function confirmPassword(user, password) {
 }
 
 /* ---------- header button (site.js reads this on every page) ---------- */
-function setChip(name) {
-  if (name) localStorage.setItem('pb.account', JSON.stringify({ name }));
+// "owned" is the games in the library, so a game's own page does not offer to sell them again.
+function setChip(name, owned) {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem('pb.account') || 'null'); } catch (e) { /* ignore */ }
+  if (name) localStorage.setItem('pb.account', JSON.stringify({ name, owned: owned || (old && old.name === name && old.owned) || [] }));
   else localStorage.removeItem('pb.account');
   const a = $('[data-acct]');
   if (!a) return;
@@ -432,7 +435,7 @@ function initAccount() {
       return;
     }
     profile = p.val();
-    setChip(profile.username);
+    setChip(profile.username, Object.keys(lib.val() || {}));
     show('main');
 
     const password = user.providerData.some((x) => x.providerId === 'password');

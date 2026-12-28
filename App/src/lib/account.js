@@ -253,6 +253,36 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
   }
 
   /* ---------- actions the window can ask for ---------- */
+  // Pays for one thing from a game's own shop (buyItem below).
+  async function payItem(slug, item, seen) {
+    const uid = session.uid;
+    const [it, balance, mine] = await Promise.all([
+      dbGet(`shop/${slug}/${item}`, false), dbGet(`wallets/${uid}/balance`), dbGet(`purchases/${uid}/${slug}`).then((x) => x || {}),
+    ]);
+    if (mine[item]) throw fail('owned');
+    const waiting = Object.entries(mine).filter(([k, p]) => k.startsWith(`${item}~`) && !p.usedAt).map(([, p]) => p.at);
+    if (waiting.length) {
+      if (Date.now() - Math.max(...waiting) < 180000) return api.gameInfo(slug); // the same purchase: hand it over, take nothing
+      throw fail('owned');
+    }
+    if (!it || !it.published) throw fail('denied');
+    if (it.priceCents !== seen) throw fail('price');
+    if ((balance || 0) < it.priceCents) throw fail('credits');
+    const id = it.kind === 'pack' ? `${item}~${Date.now().toString(36)}${crypto.randomBytes(5).toString('hex')}` : item;
+    try {
+      await dbPatch('', {
+        [`wallets/${uid}/balance`]: balance - it.priceCents,
+        [`wallets/${uid}/lastSpend`]: { gameId: slug, itemId: item, purchaseId: id, at: NOW },
+        [`purchases/${uid}/${slug}/${id}`]: { itemId: item, priceCents: it.priceCents, at: NOW },
+      });
+    } catch (e) {
+      // No answer: it may still have worked, so look before saying that nothing was paid.
+      if (e.code !== 'no-connection' || !(await dbGet(`purchases/${uid}/${slug}/${id}`).catch(() => null))) throw e;
+    }
+    load().catch(() => {}); // the balance in the window
+    return api.gameInfo(slug);
+  }
+
   const api = {
     info: () => info,
     start: async () => {
@@ -378,23 +408,14 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
         packs: bought.filter(([id, p]) => isPack(id) && !p.usedAt).map(([id, p]) => ({ id, item: p.itemId })),
       };
     },
+    // Nothing is paid twice: one purchase at a time, a look or a car only once, and a coin pack not again while
+    // the last one still waits for the game (then the answer got lost, and the player pressed Buy again).
     buyItem: async (slug, item, seen) => {
       if (!session || info.status !== 'signedIn') throw fail('denied');
       if (!/^[a-z0-9_-]{1,40}$/.test(item)) throw fail('denied');
-      const uid = session.uid;
-      const [it, balance] = await Promise.all([dbGet(`shop/${slug}/${item}`, false), dbGet(`wallets/${uid}/balance`)]);
-      if (!it || !it.published) throw fail('denied');
-      if (it.priceCents !== seen) throw fail('price');
-      if ((balance || 0) < it.priceCents) throw fail('credits');
-      const id = it.kind === 'pack' ? `${item}~${Date.now().toString(36)}${crypto.randomBytes(5).toString('hex')}` : item;
-      if (it.kind === 'once' && await dbGet(`purchases/${uid}/${slug}/${id}`)) throw fail('owned');
-      await dbPatch('', {
-        [`wallets/${uid}/balance`]: balance - it.priceCents,
-        [`wallets/${uid}/lastSpend`]: { gameId: slug, itemId: item, purchaseId: id, at: NOW },
-        [`purchases/${uid}/${slug}/${id}`]: { itemId: item, priceCents: it.priceCents, at: NOW },
-      });
-      load().catch(() => {}); // the balance in the window
-      return api.gameInfo(slug);
+      if (buying) throw fail('busy');
+      buying = true;
+      try { return await payItem(slug, item, seen); } finally { buying = false; }
     },
     collectPack: async (slug, id) => {
       if (!session || !/^[a-z0-9_-]{1,40}~[a-z0-9]{1,40}$/.test(id)) throw fail('denied');

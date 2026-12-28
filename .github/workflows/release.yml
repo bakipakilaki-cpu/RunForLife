@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
-        working-directory: Game
+        working-directory: "Run For Life I"
     steps:
       - name: Check out
         uses: actions/checkout@v4

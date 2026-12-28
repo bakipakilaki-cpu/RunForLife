@@ -208,6 +208,7 @@ a.cap:hover .cap-img img { transform: scale(1.03); }
 .side-card .badge.kind { align-self: flex-start; }
 .side-price { font-size: 22px; font-weight: 800; }
 .dl { display: flex; flex-direction: column; gap: 12px; }
+.dl-have { margin: 0; font-size: 19px; }
 .dl-note { margin: 0; font-size: 15px; color: var(--muted); }
 .dl-list { display: flex; flex-direction: column; gap: 8px; }
 .dl-os { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 3px; background: var(--surface); font-size: 22px; transition: background .15s; }
