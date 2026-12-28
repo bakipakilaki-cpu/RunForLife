@@ -306,14 +306,14 @@ function downloadBox(g) {
 /* A paid game is bought with credits on the account page or in the app, and only the app installs it. */
 function buyBox(g) {
   const v = gameVersions(g)[0];
-  const size = v && v.files.windows ? v.files.windows.size : 0;
+  const mb = v ? Object.values(v.files).map((f) => Math.round(f.size / 1e6)) : [];
   return `<div class="dl">
   <a class="btn btn-primary btn-block" href="/account/?buy=${esc(g.slug)}" rel="nofollow"><span>${esc(`Buy for ${g.price}`)}</span></a>
   <p class="dl-note">You pay once with PB Studios credits. You top them up on Ko-fi with PayPal or a card.</p>
   <div class="dl-or"><span>already yours?</span></div>
   <a class="btn btn-app btn-block" data-app-link href="pbstudios://install/${esc(g.slug)}">${I.pb}<span>Install with PB Studios App</span></a>
   <p class="dl-note dl-app-note" data-app-hint>The game is installed and started in the app. <a href="/app/">Get the app</a></p>
-  ${size ? `<p class="dl-note">${osesOf(g).map((o) => OS_NAMES[o]).join(', ')} · ${fmtSize(size)}</p>` : ''}
+  ${mb.length ? `<p class="dl-note">${osesOf(g).map((o) => OS_NAMES[o]).join(', ')} · ${Math.min(...mb)}–${Math.max(...mb)} MB</p>` : ''}
 </div>`;
 }
 
