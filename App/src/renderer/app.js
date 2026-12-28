@@ -5,6 +5,7 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = {
     store: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1 2.5 2.6 2.5S20 10.9 20 9.5M5.5 12v8h13v-8M10 20v-5h4v5"/>',
+    cart: '<path d="M3 4h2.4l2.2 11.2h10.6L20.4 8H6.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
     library: '<path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.5-1 2 13.5-3.5 1z"/>',
     downloads: '<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -79,6 +80,9 @@
   const hasUpdate = (slug) => { const r = rec(slug), v = vers(slug)[0]; return !!(r && v && !r.pinned && cmpVer(v.version, r.version) > 0); };
   const trophyList = (slug) => (S.trophies || {})[slug] || [];
   const trophyCount = (slug) => trophyList(slug).filter((x) => x.unlocked).length;
+  const priceOf = (slug) => { const g = game(slug); return (g && g.priceCents) || 0; };
+  const owned = (slug) => !priceOf(slug) || (A().library || []).includes(slug);
+  const priceText = (g) => (!g.priceCents ? txt(g).price || t('free') : owned(g.slug) ? t('yours') : money(g.priceCents));
   const busy = (slug) => (S.job && S.job.slug === slug) || S.queue.some((q) => q.slug === slug);
 
   /* ---------- actions ---------- */
@@ -120,6 +124,7 @@
     if (!top) return `<button class="${cls} btn-soft" type="button" disabled>${esc(t('comingSoon'))}</button>`;
     const want = chosen && list.find((v) => v.version === chosen);
     if (!top.files[S.platform] && !r) return `<button class="${cls} btn-soft" type="button" disabled>${esc(t('notForYou'))}</button>`;
+    if (!owned(slug)) return `<button class="${cls} btn-accent" type="button" data-buy-game="${esc(slug)}">${ic('cart')}<span>${esc(t('buyFor', { p: money(priceOf(slug)) }))}</span></button>`;
     if (r && want && want.version !== r.version) {
       const label = want === top ? t('updateTo', { v: want.version }) : t('switchTo', { v: want.version });
       return `<button class="${cls} btn-accent" type="button" data-install="${esc(slug)}" data-version="${esc(want.version)}">${ic('update')}<span>${esc(label)}</span></button>`;
@@ -129,6 +134,48 @@
     if (r) return `<button class="${cls} btn-play" type="button" data-play="${esc(slug)}">${ic('play')}<span>${esc(t('play'))}</span></button>`;
     const v = want || top;
     return `<button class="${cls} btn-accent" type="button" data-install="${esc(slug)}" data-version="${esc(v.version)}">${ic('downloads')}<span>${esc(v === top ? t('install') : t('installV', { v: v.version }))}</span></button>`;
+  }
+
+  /* ---------- buying a game ---------- */
+  let buy = null;   // { slug, busy, waiting } while the buy window is open
+  function renderBuy() {
+    let box = $('#buybox');
+    if (!buy || A().status !== 'signedIn') { buy = null; if (box) box.remove(); return; }
+    const g = game(buy.slug), a = A(), p = priceOf(buy.slug), have = a.credits || 0, short = p - have;
+    const line = (k, v, c = '') => `<div class="buy-line ${c}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+    let body;
+    if (owned(buy.slug)) {
+      body = `<h2>${esc(t('bought'))}</h2><p class="muted">${esc(t('boughtText', { g: txt(g).shortTitle }))}</p>
+        <div class="row">${rec(buy.slug) || !(vers(buy.slug)[0] || { files: {} }).files[S.platform] ? '' : `<button class="btn btn-accent" type="button" data-install="${esc(buy.slug)}" data-buy-close>${ic('downloads')}<span>${esc(t('install'))}</span></button>`}<button class="btn btn-soft" type="button" data-buy-close>${esc(t('close'))}</button></div>`;
+    } else if (short <= 0) {
+      body = `<h2>${esc(t('buyTitle', { g: txt(g).shortTitle }))}</h2>
+        ${line(t('price'), money(p))}${line(t('yourCredits'), money(have))}${line(t('after'), money(have - p), 'sum')}
+        <div class="row"><button class="btn btn-accent" type="button" data-buy-yes${buy.busy ? ' disabled' : ''}>${ic('cart')}<span>${esc(t(buy.busy ? 'buyingNow' : 'buyFor', { p: money(p) }))}</span></button><button class="btn btn-soft" type="button" data-buy-close>${esc(t('cancel'))}</button></div>`;
+    } else {
+      // The smallest packs that are enough, and the exact amount (typed on Ko-fi, which takes 1 euro or more).
+      const packs = [500, 1000, 2000].filter((c) => c >= short).slice(0, 2);
+      const exact = Math.max(100, short);
+      const typed = (exact / 100).toFixed(2);
+      body = `<h2>${esc(t('buyTitle', { g: txt(g).shortTitle }))}</h2>
+        ${line(t('price'), money(p))}${line(t('yourCredits'), money(have))}${line(t('missing'), money(short), 'sum')}
+        ${a.emailVerified ? `<div class="packs">${packs.map((c) => `<button class="pack" type="button" data-buy-pack="${c}"><b>${esc(money(c))}</b><span>${esc(t('nCredits', { n: c / 100 }))}</span></button>`).join('')}${packs.includes(exact) ? '' : `<button class="pack" type="button" data-buy-pack="0" data-type-in="${typed}"><b>${esc(money(exact))}</b><span>${esc(t('justEnough'))}</span></button>`}</div>
+        <p class="muted small">${esc(t('buyHow', { email: a.email }))}</p>
+        ${buy.waiting ? `<p class="buy-wait"><i class="spin"></i><span>${esc(t('waitingPay'))}</span></p>` : ''}
+        <p class="secure">${ic('lock')}<span>${esc(t('secured'))}</span></p>` : `<p class="muted">${esc(t('verifyToBuy'))}</p>`}
+        <div class="row"><button class="btn btn-soft" type="button" data-buy-close>${esc(t('cancel'))}</button></div>`;
+    }
+    const html = `<div class="buy-card" role="dialog" aria-modal="true" aria-label="${esc(t('buyTitle', { g: txt(g).shortTitle }))}">${body}</div>`;
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'buybox';
+      box.addEventListener('mousedown', (e) => { if (e.target === box) { buy = null; renderBuy(); } });
+      document.body.appendChild(box);
+    }
+    if (box.lastHtml === html) return;
+    const first = !box.lastHtml;
+    box.lastHtml = html;
+    box.innerHTML = html;
+    if (first) { const b = $('button', box); if (b) b.focus(); }
   }
 
   function progressText() {
@@ -162,7 +209,7 @@
     const f = S.catalog.games[0];
     const hero = f && !query ? `<section class="hero" style="--img:url('${esc(f.images.hero)}')">
       <div class="hero-copy">
-        <span class="kicker">${esc(t('featured'))} · ${esc(txt(f).price || t('free'))}</span>
+        <span class="kicker">${esc(t('featured'))} · ${esc(priceText(f))}</span>
         <img class="hero-logo" src="${esc(f.images.logo)}" alt="${esc(txt(f).title)}">
         <p>${esc(txt(f).tagline)}</p>
         <div class="row">${actionButton(f.slug, true)}<button class="btn btn-glass btn-lg" type="button" data-open="${esc(f.slug)}">${esc(t('about'))}</button></div>
@@ -177,7 +224,7 @@
           <span class="cap-img"><img src="${esc(g.images.capsule)}" alt="" loading="lazy">${hasUpdate(g.slug) ? `<span class="pill">${esc(t('updateAvail'))}</span>` : rec(g.slug) ? `<span class="pill ok">${ic('check')}${esc(t('installed'))}</span>` : ''}</span>
           <span class="cap-kind">${esc(txt(g).kind || '')}</span>
           <span class="cap-title">${esc(txt(g).shortTitle)}</span>
-          <span class="cap-sub">${esc(g.status === 'released' ? (txt(g).price || t('free')) : t('comingSoon'))}</span>
+          <span class="cap-sub">${esc(g.status === 'released' ? priceText(g) : t('comingSoon'))}</span>
         </button>`).join('')}
         ${teasers.map((x) => { const tt = (x.text && (x.text[lang()] || x.text.en)) || x; return `<div class="cap teaser"><span class="cap-img"><img src="${esc(x.image)}" alt="" loading="lazy"></span><span class="cap-kind">${esc(tt.kind)}</span><span class="cap-title">${esc(tt.title)}</span><span class="cap-sub">${esc(tt.status)}</span></div>`; }).join('')}
       </div>
@@ -275,13 +322,13 @@
   }
 
   function viewLibrary() {
-    const mine = S.catalog.games.filter((g) => rec(g.slug) || busy(g.slug)).filter((g) => !query || txt(g).title.toLowerCase().includes(query));
+    const mine = S.catalog.games.filter((g) => rec(g.slug) || busy(g.slug) || (priceOf(g.slug) && owned(g.slug))).filter((g) => !query || txt(g).title.toLowerCase().includes(query));
     if (!mine.length) return `<div class="empty">${ic('library', 'big')}<h2>${esc(t('emptyLib'))}</h2><p>${esc(t('emptyLibText'))}</p><button class="btn btn-accent" type="button" data-go="store">${esc(t('goStore'))}</button></div>`;
     return `<section class="sect"><h1>${esc(t('library'))}</h1><div class="lib">
       ${mine.map((g) => { const r = rec(g.slug); return `<div class="lib-row glass">
         <button class="lib-art" type="button" data-open="${esc(g.slug)}"><img src="${esc(g.images.wide)}" alt=""></button>
         <div class="lib-info"><button class="lib-title" type="button" data-open="${esc(g.slug)}">${esc(txt(g).title)}</button>
-          <span>${r ? `${esc(t('version'))} ${esc(r.version === '?' ? t('unknownVersion') : r.version)} · ${esc(fmtSize(r.size))} · ${esc(t('playTime'))}: ${esc(fmtPlay(r.playTime))}${(g.trophies || []).length ? ` · ${ic('trophy', 'inline')} ${trophyCount(g.slug)}/${g.trophies.length}` : ''}` : esc(t('queued'))}${hasUpdate(g.slug) ? ` · <b class="accent">${esc(t('updateAvail'))}</b>` : ''}</span></div>
+          <span>${r ? `${esc(t('version'))} ${esc(r.version === '?' ? t('unknownVersion') : r.version)} · ${esc(fmtSize(r.size))} · ${esc(t('playTime'))}: ${esc(fmtPlay(r.playTime))}${(g.trophies || []).length ? ` · ${ic('trophy', 'inline')} ${trophyCount(g.slug)}/${g.trophies.length}` : ''}` : esc(t(busy(g.slug) ? 'queued' : 'notInstalled'))}${hasUpdate(g.slug) ? ` · <b class="accent">${esc(t('updateAvail'))}</b>` : ''}</span></div>
         <div class="row">${actionButton(g.slug)}${r ? `<button class="icon-btn" type="button" data-manage="${esc(g.slug)}" title="${esc(t('manage'))}">${ic('more')}</button>` : ''}</div>
       </div>`; }).join('')}
     </div></section>`;
@@ -499,6 +546,7 @@
   function render(force) {
     if (!S) return;
     renderAuth();
+    renderBuy();
     const sig = signature();
     if (!force && sig === lastSig) { updateProgress(); return; }
     lastSig = sig;
@@ -517,6 +565,7 @@
     const b = e.target.closest('button, [data-open]');
     if (!b) return;
     const d = b.dataset;
+    if (d.buyClose !== undefined) { buy = null; renderBuy(); if (!d.install) return; }
     if (d.authView) { authView = d.authView; authMsg = null; renderAuth(); }
     else if (d.authGoogle !== undefined) authRun(() => window.pb.account.google());
     else if (d.authGoogleCancel !== undefined) window.pb.account.cancelGoogle();
@@ -525,7 +574,14 @@
     else if (d.acctResend !== undefined) act(async () => { await window.pb.account.resendVerify(); toast('ok', t('sentCheckInbox')); });
     else if (d.acctReload !== undefined) act(async () => { await window.pb.account.reload(); if (!A().emailVerified) toast('error', t('notVerifiedYet')); });
     else if (d.acctWeb !== undefined) act(() => window.pb.account.openWeb());
-    else if (d.buyPack) act(async () => { await window.pb.account.buyCredits(Number(d.buyPack)); toast('ok', d.typeIn ? t('buyOpenedType', { n: d.typeIn }) : t('buyOpened')); });
+    else if (d.buyGame) { buy = { slug: d.buyGame }; renderBuy(); }
+    else if (d.buyYes !== undefined) {
+      if (!buy || buy.busy) return;
+      const b = buy;
+      b.busy = true; renderBuy();
+      act(() => window.pb.account.buyGame(b.slug, priceOf(b.slug))).finally(() => { b.busy = false; renderBuy(); });
+    }
+    else if (d.buyPack) act(async () => { if (buy) { buy.waiting = true; renderBuy(); } await window.pb.account.buyCredits(Number(d.buyPack)); toast('ok', d.typeIn ? t('buyOpenedType', { n: d.typeIn }) : t('buyOpened')); });
     else if (d.friendAccept) act(async () => { await window.pb.friends.accept(d.friendAccept); await loadFriends(); });
     else if (d.friendDecline) act(async () => { await window.pb.friends.decline(d.friendDecline); await loadFriends(); });
     else if (d.friendCancel) act(async () => { await window.pb.friends.cancel(d.friendCancel); await loadFriends(); });
@@ -588,7 +644,7 @@
   $('#back').addEventListener('click', goBack);
   $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); if (!['store', 'library'].includes(route.view)) route = { view: 'store' }; render(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { if (!$('#menu').hidden) $('#menu').hidden = true; else if ($('.lightbox')) $('.lightbox').remove(); else if (route.view === 'game') goBack(); }
+    if (e.key === 'Escape') { if (!$('#menu').hidden) $('#menu').hidden = true; else if (buy) { buy = null; renderBuy(); } else if ($('.lightbox')) $('.lightbox').remove(); else if (route.view === 'game') goBack(); }
     if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); $('#q').focus(); }
   });
 

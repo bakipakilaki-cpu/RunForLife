@@ -701,5 +701,360 @@
       "Human base meshes: Blender Foundation (CC0).",
       "Characters, monsters, caves, music and sound: made for this game."
     ]
+  },
+  {
+    "slug": "drivers-of-race",
+    "title": "Drivers of Race",
+    "shortTitle": "Drivers of Race",
+    "kind": "Base Game",
+    "status": "released",
+    "price": "€7.50",
+    "priceCents": 750,
+    "releaseDate": "2026-12-28",
+    "version": "0.1.0",
+    "repo": "bakipakilaki-cpu/RunForLife",
+    "tagPrefix": "dor-v",
+    "coop": false,
+    "assets": {},
+    "paidAssets": {
+      "windows": "DriversOfRace-Windows.pbs",
+      "macos": "DriversOfRace-macOS.pbs",
+      "linux": "DriversOfRace-Linux.pbs"
+    },
+    "launch": {
+      "windows": "DriversOfRace.exe",
+      "macos": "Drivers of Race.app",
+      "linux": "DriversOfRace.x86_64"
+    },
+    "icon": "/assets/games/drivers-of-race/icon-256.png",
+    "detect": {
+      "macosBundleId": "com.pbstudios.driversofrace"
+    },
+    "trophies": [],
+    "tagline": "Real weight. Real grip. Your hands on the wheel.",
+    "metaTitle": "Drivers of Race: realistic racing game for PC, Mac and Linux | PB Studios",
+    "metaDescription": "Drivers of Race is a realistic 3D racing game by PB Studios: eight cars, bots that make mistakes, a skill test and a free world. For Windows, macOS and Linux, €7.50.",
+    "summary": "A realistic racing game. Race seven bots on a 4.3 km circuit, let the game rate your driving, or just drive through a free world with a town, a mountain and a lake.",
+    "genres": [
+      "Racing",
+      "Simulation"
+    ],
+    "features": [
+      "Single Player",
+      "Controller Support",
+      "Wheel and Pedals",
+      "Free World"
+    ],
+    "players": "1",
+    "engine": "Godot 4.7",
+    "languages": "English and Serbian (Srpski)",
+    "images": {
+      "capsule": "/assets/games/drivers-of-race/capsule.webp",
+      "wide": "/assets/games/drivers-of-race/wide.webp",
+      "hero": "/assets/games/drivers-of-race/hero.webp",
+      "heroCoop": "/assets/games/drivers-of-race/hero.webp",
+      "logo": "/assets/games/drivers-of-race/logo.webp",
+      "og": "/assets/games/drivers-of-race/og.jpg"
+    },
+    "screens": [
+      {
+        "name": "grid",
+        "alt": "A red car on the start line of Lipa Ring behind seven others"
+      },
+      {
+        "name": "corner",
+        "alt": "A red car turns in behind a purple one over red and white kerbs"
+      },
+      {
+        "name": "race",
+        "alt": "The start of a race with the standings, the track map and the speed on the screen"
+      },
+      {
+        "name": "rain",
+        "alt": "Racing in the rain: a wet road and tire smoke"
+      },
+      {
+        "name": "evening",
+        "alt": "Two cars side by side in a corner in the evening light"
+      },
+      {
+        "name": "town",
+        "alt": "Driving through the town in the free world, with a map of its roads"
+      },
+      {
+        "name": "mountain-road",
+        "alt": "A red car on the mountain road with hills behind it"
+      },
+      {
+        "name": "forest",
+        "alt": "A road between tall pine trees in the free world"
+      },
+      {
+        "name": "garage",
+        "alt": "The garage with the Vantor One and its numbers"
+      }
+    ],
+    "about": [
+      "The car has weight. Brake late and it slides, turn too hard and the front tires give up, press the gas too early and the back comes around. ABS, traction control and stability control help you, and you can turn them off.",
+      "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors.",
+      "This is an early version: one circuit, eight cars that share one body shape, and the free world. More tracks and cars are planned, and new versions are included in the price."
+    ],
+    "highlights": [
+      {
+        "title": "Bots that make mistakes",
+        "text": "Rookie, Pro or Champion. Race up to seven of them, or one in a 1v1 duel. Beat your rival for extra Coins."
+      },
+      {
+        "title": "Skill test",
+        "text": "One lap, alone. The game looks at your line, your braking and your hands, and gives you a grade."
+      },
+      {
+        "title": "Free world",
+        "text": "A ring road, a town, a mountain road, a lake and an old airfield. Find the 30 red discs and beat your own speed at the speed traps."
+      },
+      {
+        "title": "Garage",
+        "text": "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can also use PB Studios credits."
+      },
+      {
+        "title": "Drive your way",
+        "text": "Wheel and pedals, controller, mouse or keyboard. Set how strongly the car turns, from 1 to 10, and test every input in the game."
+      },
+      {
+        "title": "Sun, evening and rain",
+        "text": "In the rain the road is wet and the tires hold less. Drive from the cockpit, the hood or behind the car."
+      }
+    ],
+    "cars": [
+      [
+        "Orvane GT",
+        "612 hp",
+        "4.1 s",
+        "341 km/h"
+      ],
+      [
+        "Brusk V8",
+        "700 hp",
+        "4.3 s",
+        "342 km/h"
+      ],
+      [
+        "Falka 480",
+        "480 hp",
+        "3.9 s",
+        "329 km/h"
+      ],
+      [
+        "Merano RS",
+        "660 hp",
+        "3.9 s",
+        "342 km/h"
+      ],
+      [
+        "Norda 740",
+        "740 hp",
+        "4.0 s",
+        "362 km/h"
+      ],
+      [
+        "Silvan RC",
+        "690 hp",
+        "3.7 s",
+        "335 km/h"
+      ],
+      [
+        "Aurex R",
+        "880 hp",
+        "3.8 s",
+        "376 km/h"
+      ],
+      [
+        "Vantor One",
+        "1050 hp",
+        "3.8 s",
+        "401 km/h"
+      ]
+    ],
+    "carsNote": "You start with the Orvane GT. All eight cars share one body shape in this version.",
+    "wheelControls": true,
+    "controls": [
+      [
+        "Accelerate",
+        "RT / R2",
+        "W"
+      ],
+      [
+        "Brake and reverse",
+        "LT / L2",
+        "S"
+      ],
+      [
+        "Steer",
+        "Left stick",
+        "A / D"
+      ],
+      [
+        "Handbrake",
+        "A / Cross",
+        "Space"
+      ],
+      [
+        "Gear up / down (manual)",
+        "B / X",
+        "E / Q"
+      ],
+      [
+        "Change camera",
+        "Y / Triangle",
+        "C"
+      ],
+      [
+        "Look back",
+        "LB / L1",
+        "V"
+      ],
+      [
+        "Back to track",
+        "Back / Create",
+        "R"
+      ],
+      [
+        "Pause",
+        "Start / Options",
+        "Esc"
+      ]
+    ],
+    "controlsNote": "You can also drive with the mouse, or with a wheel and pedals. Everything can be changed and tested on the Controls page in the game.",
+    "requirements": {
+      "note": "This early version was tested on a Mac with Apple silicon. On Windows and Linux it is new: start with Low graphics if your computer is older.",
+      "windows": [
+        [
+          "OS",
+          "Windows 10 or 11 (64-bit)"
+        ],
+        [
+          "Processor",
+          "Quad-core 64-bit CPU"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Vulkan-capable GPU (GeForce GTX 1060 / Radeon RX 580 or better recommended)"
+        ],
+        [
+          "Storage",
+          "500 MB available space"
+        ],
+        [
+          "Wheel or controller",
+          "Optional"
+        ]
+      ],
+      "macos": [
+        [
+          "OS",
+          "macOS 12 Monterey or newer"
+        ],
+        [
+          "Processor",
+          "Apple silicon (M1 or newer) or Intel"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Metal-capable GPU"
+        ],
+        [
+          "Storage",
+          "500 MB available space"
+        ],
+        [
+          "Wheel or controller",
+          "Optional"
+        ]
+      ],
+      "linux": [
+        [
+          "OS",
+          "64-bit Linux (Ubuntu 22.04 or similar)"
+        ],
+        [
+          "Processor",
+          "Quad-core 64-bit CPU"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Vulkan drivers (recent Mesa or NVIDIA)"
+        ],
+        [
+          "Storage",
+          "500 MB available space"
+        ],
+        [
+          "Wheel or controller",
+          "Optional"
+        ]
+      ]
+    },
+    "install": {
+      "windows": [
+        "Buy the game here or in the PB Studios App.",
+        "Open the PB Studios App, sign in with the same account and press Install.",
+        "Press Play. Always start the game from the app."
+      ],
+      "macos": [
+        "Buy the game here or in the PB Studios App.",
+        "Open the PB Studios App, sign in with the same account and press Install.",
+        "Press Play. Always start the game from the app."
+      ],
+      "linux": [
+        "Buy the game here or in the PB Studios App.",
+        "Open the PB Studios App, sign in with the same account and press Install.",
+        "Press Play. Always start the game from the app."
+      ]
+    },
+    "faq": [
+      [
+        "How do I buy it?",
+        "Press Buy and sign in to your PB Studios account. The game costs €7.50 in credits, and you top up credits on Ko-fi with PayPal or a card. You pay once."
+      ],
+      [
+        "Why do I need the PB Studios App?",
+        "The app checks that the game is yours, installs it, updates it and starts it. The app is free."
+      ],
+      [
+        "Can I use a steering wheel?",
+        "Yes, most wheels and pedals that your computer sees as a game controller can be set up on the Controls page. Force feedback motors are not supported yet."
+      ],
+      [
+        "Do I have to pay for the cars?",
+        "No. Every car can be bought with the Coins you win by driving. Credits are only a faster way."
+      ],
+      [
+        "Is there online racing?",
+        "Not in this version. You race against bots."
+      ],
+      [
+        "Can I play in Serbian?",
+        "Yes. Choose Srpski in Settings."
+      ]
+    ],
+    "credits": [
+      "Developed and published by PB Studios.",
+      "Made with the Godot Engine.",
+      "Car body: “Car Concept” by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, CC BY 4.0. Logos removed, colors and parts changed.",
+      "Font: Inter (SIL Open Font License).",
+      "Tracks, world, car physics and sound: made for this game."
+    ]
   }
 ]

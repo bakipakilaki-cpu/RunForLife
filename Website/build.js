@@ -31,6 +31,9 @@ const CSSV = hashOf(path.join(SRC, 'assets/css/site.css'));
 const JSV = hashOf(path.join(SRC, 'assets/js/site.js'));
 const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const released = (g) => g.status === 'released';
+// A paid game: "priceCents" and "paidAssets" (locked files, only the PB Studios App opens them) instead of "assets".
+const paid = (g) => g.priceCents > 0;
+const osesOf = (g) => Object.keys(g.paidAssets || g.assets);
 const dlUrl = (g, os) => `https://github.com/${g.repo}/releases/latest/download/${g.assets[os]}`;
 const OS_NAMES = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 const fmtSize = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB');
@@ -41,7 +44,7 @@ const semverCmp = (a, b) => {
 };
 
 /* ---------- versions (GitHub releases) ----------
-   Every game version is a GitHub release tagged vX.Y.Z; the PB Studios App is released in
+   Every game version is a GitHub release tagged vX.Y.Z (or tagPrefix + X.Y.Z); the PB Studios App is released in
    site.app.repo with tags app-vX.Y.Z. They are read at build time (cached in .cache/ for offline
    builds); site.js and the app read them again live, so a new release shows up without a deploy. */
 const CACHE = path.join(ROOT, '.cache');
@@ -68,17 +71,18 @@ async function fetchReleases(repo) {
 }
 
 function gameVersions(g) {
-  const re = /^v(\d+\.\d+\.\d+)$/;
+  const prefix = g.tagPrefix || 'v';
+  const re = new RegExp(`^${prefix}(\\d+\\.\\d+\\.\\d+)$`);
   let list = (RELEASES[g.repo] || []).filter((r) => !r.draft && !r.prerelease && re.test(r.tag_name)).map((r) => {
     const files = {};
-    for (const [os, name] of Object.entries(g.assets)) {
+    for (const [os, name] of Object.entries(g.paidAssets || g.assets)) {
       const a = r.assets.find((x) => x.name === name);
-      if (a) files[os] = { url: a.browser_download_url, size: a.size, ...(a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
+      if (a) files[os] = { url: a.browser_download_url, size: a.size, ...(g.paidAssets ? { locked: true } : {}), ...(a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
     }
-    return { version: r.tag_name.slice(1), tag: r.tag_name, date: (r.published_at || '').slice(0, 10), files };
+    return { version: r.tag_name.slice(prefix.length), tag: r.tag_name, date: (r.published_at || '').slice(0, 10), files };
   }).filter((v) => Object.keys(v.files).length);
   list.sort((a, b) => semverCmp(b.version, a.version));
-  if (!list.length && released(g) && g.version) {
+  if (!list.length && released(g) && g.version && !paid(g)) {
     list = [{ version: g.version, tag: 'v' + g.version, date: g.releaseDate || '',
       files: Object.fromEntries(Object.entries(g.assets).map(([os, f]) => [os, { url: `https://github.com/${g.repo}/releases/download/v${g.version}/${f}` }])) }];
   }
@@ -160,7 +164,7 @@ function footer() {
     <div class="footer-top">
       <div class="footer-brand">
         <a class="brand" href="/" aria-label="PB Studios home"><img src="/assets/brand/pb-mark.svg" width="40" height="40" alt="" loading="lazy"><span class="brand-word"><b>PB</b>STUDIOS</span></a>
-        <p>${esc(site.tagline)} Free games for Windows, macOS and Linux.</p>
+        <p>${esc(site.tagline)} Games for Windows, macOS and Linux.</p>
         ${socials.length ? `<div class="socials">${socials.map(([k, url]) => `<a href="${esc(url)}" rel="noopener" target="_blank">${esc(k)}</a>`).join('')}</div>` : ''}
       </div>
       <nav class="footer-cols" aria-label="Footer">
@@ -263,7 +267,7 @@ function capsule(g, lazy = true) {
   <span class="cap-img"><img src="${g.images.capsule}" width="600" height="800" alt="${esc(g.title)} cover art"${lazy ? ' loading="lazy"' : ''}></span>
   <span class="cap-kind">${esc(g.kind)}</span>
   <span class="cap-title">${esc(g.shortTitle)}</span>
-  <span class="cap-foot">${statusBadge(g)}${platformIcons(Object.keys(g.assets))}</span>
+  <span class="cap-foot">${statusBadge(g)}${platformIcons(osesOf(g))}</span>
 </a>`;
 }
 
@@ -299,16 +303,30 @@ function downloadBox(g) {
 </div>`;
 }
 
+/* A paid game is bought with credits on the account page or in the app, and only the app installs it. */
+function buyBox(g) {
+  const v = gameVersions(g)[0];
+  const size = v && v.files.windows ? v.files.windows.size : 0;
+  return `<div class="dl">
+  <a class="btn btn-primary btn-block" href="/account/?buy=${esc(g.slug)}" rel="nofollow"><span>${esc(`Buy for ${g.price}`)}</span></a>
+  <p class="dl-note">You pay once with PB Studios credits. You top them up on Ko-fi with PayPal or a card.</p>
+  <div class="dl-or"><span>already yours?</span></div>
+  <a class="btn btn-app btn-block" data-app-link href="pbstudios://install/${esc(g.slug)}">${I.pb}<span>Install with PB Studios App</span></a>
+  <p class="dl-note dl-app-note" data-app-hint>The game is installed and started in the app. <a href="/app/">Get the app</a></p>
+  ${size ? `<p class="dl-note">${osesOf(g).map((o) => OS_NAMES[o]).join(', ')} · ${fmtSize(size)}</p>` : ''}
+</div>`;
+}
+
 /* Every version of a game, newest first: download any of them, or install it with the app. */
 function versionsList(g) {
   const vers = gameVersions(g);
-  const oses = Object.keys(g.assets);
+  const oses = osesOf(g);
   if (!vers.length) return '<p class="small">The first version is coming on release day.</p>';
-  return `<div class="vers" data-versions-list data-slug="${esc(g.slug)}">
+  return `<div class="vers"${paid(g) ? '' : ' data-versions-list'} data-slug="${esc(g.slug)}">
     ${vers.map((v, i) => `<div class="ver${i === 0 ? ' is-latest' : ''}">
       <div class="ver-head"><b class="ver-num">${esc(v.version)}</b>${i === 0 ? '<span class="badge latest">Latest</span>' : ''}${v.date ? `<time datetime="${v.date}">${fmtDate(v.date)}</time>` : ''}</div>
       <div class="ver-files">
-        ${oses.filter((os) => v.files[os]).map((os) => `<a class="ver-file" href="${v.files[os].url}" title="${OS_NAMES[os]}">${I[os]}<span>${OS_NAMES[os]}</span>${v.files[os].size ? `<small>${fmtSize(v.files[os].size)}</small>` : ''}</a>`).join('')}
+        ${(paid(g) ? [] : oses).filter((os) => v.files[os]).map((os) => `<a class="ver-file" href="${v.files[os].url}" title="${OS_NAMES[os]}">${I[os]}<span>${OS_NAMES[os]}</span>${v.files[os].size ? `<small>${fmtSize(v.files[os].size)}</small>` : ''}</a>`).join('')}
         <a class="ver-file ver-app" href="pbstudios://install/${esc(g.slug)}?version=${esc(v.version)}" data-app-link>${I.pb}<span>Install with the app</span></a>
       </div>
     </div>`).join('\n    ')}
@@ -379,6 +397,17 @@ function pageHome() {
   </div>
 </section>
 
+${games.filter(paid).map((r) => `<section class="duo race">
+  <div class="wrap duo-in">
+    <div class="duo-copy">
+      <h2>${esc(r.tagline)}</h2>
+      <p>${esc(r.summary)}</p>
+      <div class="row"><a class="btn btn-primary" href="/games/${r.slug}/"><span>${esc(r.shortTitle)} · ${esc(r.price)}</span></a></div>
+    </div>
+    <div class="duo-img"><img src="${r.images.hero}" width="1920" height="820" alt="${esc(r.screens[1].alt)}" loading="lazy"></div>
+  </div>
+</section>`).join('')}
+
 <div class="paper">
   <section class="wrap appside">
     <img src="/assets/brand/app-shot.webp" width="1600" height="1000" alt="The PB Studios App with Run For Life I open" loading="lazy">
@@ -420,7 +449,7 @@ function pageGames() {
 <section class="wrap page-head">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">Games</span></nav>
   <h1>All games</h1>
-  <p class="lead">Every PB Studios game, free to download for Windows, macOS and Linux.</p>
+  <p class="lead">Every PB Studios game for Windows, macOS and Linux.</p>
 </section>
 <section class="wrap section browse" data-browse>
   <div class="browse-bar">
@@ -434,7 +463,7 @@ function pageGames() {
 </section>`;
   return layout({
     path: '/games/', title: 'All games | PB Studios',
-    description: `Browse every PB Studios game: ${games.map((g) => g.title).join(', ')}. Free downloads for Windows, macOS and Linux.`,
+    description: `Browse every PB Studios game: ${games.map((g) => g.title).join(', ')}. For Windows, macOS and Linux.`,
     active: '/games/', body,
     jsonld: [
       ldBreadcrumbs([['Store', '/'], ['Games', '/games/']]),
@@ -446,7 +475,7 @@ function pageGames() {
 function pageGame(g) {
   const base = `/assets/games/${g.slug}/screens/`;
   const media = g.screens.map((s) => ({ full: `${base}${s.name}.webp`, thumb: `${base}${s.name}-thumb.webp`, alt: s.alt, w: 1920, h: 1080 }));
-  const oses = Object.keys(g.assets);
+  const oses = osesOf(g);
   const ldGame = {
     '@type': 'VideoGame',
     '@id': abs(`/games/${g.slug}/#game`),
@@ -460,16 +489,16 @@ function pageGame(g) {
     gamePlatform: ['PC', 'Mac', 'Linux'],
     operatingSystem: oses.map((o) => OS_NAMES[o]).join(', '),
     applicationCategory: 'GameApplication',
-    playMode: ['SinglePlayer', 'CoOp'],
-    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 },
+    playMode: g.coop === false ? ['SinglePlayer'] : ['SinglePlayer', 'CoOp'],
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: g.coop === false ? 1 : 2 },
     inLanguage: 'en',
     author: { '@id': abs('/#organization') },
     publisher: { '@id': abs('/#organization') },
-    character: g.characters.map((c) => ({ '@type': 'Person', name: c.name })),
+    ...(g.characters ? { character: g.characters.map((c) => ({ '@type': 'Person', name: c.name })) } : {}),
     ...(released(g) ? {
       datePublished: g.releaseDate || undefined,
       softwareVersion: g.version || undefined,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: abs(`/games/${g.slug}/`) },
+      offers: { '@type': 'Offer', price: paid(g) ? (g.priceCents / 100).toFixed(2) : '0', priceCurrency: paid(g) ? 'EUR' : 'USD', availability: 'https://schema.org/InStock', url: abs(`/games/${g.slug}/`) },
     } : {}),
   };
   const body = `
@@ -480,7 +509,7 @@ function pageGame(g) {
     <div class="tags">${g.genres.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}${released(g) ? '' : '<span class="tag tag-soon">Coming soon</span>'}</div>
   </header>
   <nav class="game-tabs" aria-label="Sections">
-    <a href="#overview">Overview</a><a href="#features">Features</a><a href="#story">Story</a><a href="#worlds">Worlds</a><a href="#controls">Controls</a><a href="#requirements">Requirements</a><a href="#versions">Versions</a><a href="#faq">FAQ</a>
+    <a href="#overview">Overview</a><a href="#features">Features</a>${g.characters ? '<a href="#story">Story</a><a href="#worlds">Worlds</a>' : ''}${g.cars ? '<a href="#cars">Cars</a>' : ''}<a href="#controls">Controls</a><a href="#requirements">Requirements</a><a href="#versions">Versions</a><a href="#faq">FAQ</a>
   </nav>
   <div class="game-grid">
     <div class="game-main">
@@ -512,7 +541,16 @@ function pageGame(g) {
         </div>
       </section>
 
-      <section id="story" class="block">
+      ${g.cars ? `<section id="cars" class="block">
+        <h2>Cars</h2>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th scope="col">Car</th><th scope="col">Power</th><th scope="col">0 to 100 km/h</th><th scope="col">Top speed</th></tr></thead>
+          <tbody>${g.cars.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <p class="small">${esc(g.carsNote)}</p>
+      </section>` : ''}
+
+      ${g.characters ? `<section id="story" class="block">
         <h2>Father and son</h2>
         <div class="chars">
           ${g.characters.map((c) => `<div class="char"><span class="char-initial" aria-hidden="true">${esc(c.name[0])}</span><h3>${esc(c.name)}</h3><span class="char-role">${esc(c.role)}</span><p>${esc(c.text)}</p></div>`).join('\n          ')}
@@ -529,15 +567,15 @@ function pageGame(g) {
         <div class="bosses">
           ${g.bosses.map((b) => `<blockquote class="boss"><img src="${base}${b.name.toLowerCase().split(' ').pop()}.webp" width="1920" height="1080" alt="" loading="lazy"><h3>${esc(b.name)}</h3><p>${esc(b.text)}</p></blockquote>`).join('\n          ')}
         </div>
-      </section>
+      </section>` : ''}
 
       <section id="controls" class="block">
         <h2>Controls</h2>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th scope="col">Action</th><th scope="col">Controller (Xbox / PlayStation)</th><th scope="col">Keyboard + mouse</th></tr></thead>
+          <thead><tr><th scope="col">Action</th><th scope="col">Controller (Xbox / PlayStation)</th><th scope="col">${g.wheelControls ? 'Keyboard' : 'Keyboard + mouse'}</th></tr></thead>
           <tbody>${g.controls.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody>
         </table></div>
-        <p class="small">Everything can be rebound in Settings → Controls. Menus work with the controller too.</p>
+        <p class="small">${esc(g.controlsNote || 'Everything can be rebound in Settings → Controls. Menus work with the controller too.')}</p>
       </section>
 
       <section id="requirements" class="block">
@@ -580,7 +618,7 @@ function pageGame(g) {
         <img class="side-logo" src="${g.images.logo}" width="1500" height="420" alt="${esc(g.title)} logo">
         <span class="badge kind">${esc(g.kind)}</span>
         <div class="side-price">${esc(g.price)}</div>
-        ${downloadBox(g)}
+        ${paid(g) ? buyBox(g) : downloadBox(g)}
         <button type="button" class="btn btn-ghost btn-block" data-share data-share-title="${esc(g.title)}">${I.share}<span>Share</span></button>
         <dl class="facts">
           <div><dt>Developer</dt><dd>PB Studios</dd></div>
@@ -640,9 +678,9 @@ function pageApp() {
     linux: ['Fastest: open a terminal and paste this:', 'curl -fsSL https://pbstudios.web.app/install.sh | sh'],
   };
   const faq = [
-    ['Is the app free?', 'Yes. The PB Studios App and every PB Studios game are free.'],
+    ['Is the app free?', 'Yes, the PB Studios App is free. Some games are free too, like Run For Life I. A paid game shows its price in the store.'],
     ['Why does my computer warn me about the app?', 'Windows and macOS show a warning for apps that are not signed with a paid certificate yet. The PB Studios App is built by GitHub from its public code, and the checksum of every file is listed on the release page. The one-command install checks that checksum for you and skips the warning.'],
-    ['Do I need the app to play?', 'No. Every game can still be downloaded on its own page. The app just makes installing, updating and switching versions easier.'],
+    ['Do I need the app to play?', 'Free games can also be downloaded on their own pages. Paid games, like Drivers of Race, are installed and started in the app.'],
     ['Can I install an older version of a game?', 'Yes. Open the game in the app, choose a version from the list and press Install. The app will not update that game by itself until you choose the newest version again.'],
     ['Where are the games installed?', 'In your Applications folder on macOS (Applications → PB Studios), in your user folder on Windows and Linux. You can choose another folder in Settings.'],
     ['How does the app update?', 'It checks for a new version every time it starts. When one is ready, press Update and restart in the app.'],
@@ -727,8 +765,10 @@ function catalog() {
       slug: g.slug,
       status: g.status,
       repo: g.repo,
-      tagPrefix: 'v',
-      assets: g.assets,
+      tagPrefix: g.tagPrefix || 'v',
+      // Apps older than 1.3 cannot open locked files. They only look at "assets" and "versions", so for them a paid game is "coming soon".
+      assets: paid(g) ? {} : g.assets,
+      ...(paid(g) ? { priceCents: g.priceCents, paidAssets: g.paidAssets, paidVersions: gameVersions(g) } : {}),
       launch: g.launch,
       page: abs(`/games/${g.slug}/`),
       icon: abs(g.icon),
@@ -736,7 +776,7 @@ function catalog() {
       screens: g.screens.map((s) => ({ full: abs(`/assets/games/${g.slug}/screens/${s.name}.webp`), thumb: abs(`/assets/games/${g.slug}/screens/${s.name}-thumb.webp`) })),
       releaseDate: g.releaseDate,
       text: { en: text(g), sr: trJSON(text(g)) },
-      versions: gameVersions(g),
+      versions: paid(g) ? [] : gameVersions(g),
       detect: g.detect || null,
       trophies: g.trophies || [],
     })),
@@ -804,7 +844,7 @@ function pageAbout() {
 <section class="wrap page-head">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">About</span></nav>
   <h1>About PB Studios</h1>
-  <p class="lead">An independent game studio making games you can play together, free for Windows, macOS and Linux.</p>
+  <p class="lead">An independent game studio making games for Windows, macOS and Linux.</p>
 </section>
 <section class="wrap section">
   <figure class="banner-fig"><img src="/assets/brand/hero-studio.webp" width="1920" height="820" alt="The PB Studios logo glowing in the dark"><figcaption><b>${esc(site.tagline)}</b><span>Independent games for Windows, macOS and Linux.</span></figcaption></figure>
@@ -815,7 +855,7 @@ function pageAbout() {
   <div class="values">
     <div class="value"><h2>Play together</h2><p>Co-op on one screen is at the heart of what we make.</p></div>
     <div class="value"><h2>Every computer</h2><p>Windows, macOS and Linux from day one, keyboard or controller.</p></div>
-    <div class="value"><h2>Free to play</h2><p>Our games are free to download right here on our website.</p></div>
+    <div class="value"><h2>Free or paid once</h2><p>Run For Life I is free. Drivers of Race costs €7.50 and is yours to keep.</p></div>
   </div>
   <div class="tipbox"><div><h2>Support PB Studios</h2><p>Like our games? A small tip on Ko-fi helps us make the next one.</p></div><a class="btn btn-kofi" href="${KOFI}" rel="noopener" target="_blank">${I.heart}<span>Tip us on Ko-fi</span></a></div>
   ${site.email ? `<p class="contact">Contact: <a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>` : ''}
@@ -865,7 +905,7 @@ ${games.map((g) => `<section class="wrap section">
   <dl class="facts facts-wide">
     <div><dt>Developer / publisher</dt><dd>PB Studios</dd></div>
     <div><dt>Release date</dt><dd>${g.releaseDate ? fmtDate(g.releaseDate) : 'To be announced'}</dd></div>
-    <div><dt>Platforms</dt><dd>${Object.keys(g.assets).map((o) => OS_NAMES[o]).join(', ')}</dd></div>
+    <div><dt>Platforms</dt><dd>${osesOf(g).map((o) => OS_NAMES[o]).join(', ')}</dd></div>
     <div><dt>Price</dt><dd>${esc(g.price)}</dd></div>
     <div><dt>Players</dt><dd>${esc(g.players)}</dd></div>
     <div><dt>Page</dt><dd><a href="/games/${g.slug}/">${site.url.replace('https://', '')}/games/${g.slug}/</a></dd></div>
@@ -1020,6 +1060,17 @@ function pageAccount() {
           ${field('About you', '<textarea name="bio" maxlength="300" rows="3"></textarea>')}
           <button class="btn btn-primary" type="submit">Save profile</button>
         </form>
+      </section>
+
+      <section class="panel buy-game" data-buy-game hidden>
+        <h2 data-bg-title></h2>
+        <dl class="buy-lines">
+          <div><dt>Price</dt><dd data-bg-price></dd></div>
+          <div><dt>Your credits</dt><dd data-bg-have></dd></div>
+          <div class="sum"><dt data-bg-rest-name>Left after buying</dt><dd data-bg-rest></dd></div>
+        </dl>
+        <p class="small" data-bg-note></p>
+        <div class="row"><button class="btn btn-primary" type="button" data-bg-yes></button><a class="btn btn-primary" data-bg-app hidden>Install with PB Studios App</a><button class="btn btn-ghost" type="button" data-bg-close>Cancel</button></div>
       </section>
 
       <section class="panel">
@@ -1197,12 +1248,13 @@ function pageFriends() {
 const MONTHS_SR = { January: 'januar', February: 'februar', March: 'mart', April: 'april', May: 'maj', June: 'jun', July: 'jul', August: 'avgust', September: 'septembar', October: 'oktobar', November: 'novembar', December: 'decembar' };
 const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
 const missing = new Set();
-const KEEP = new Set(['Ctrl', 'Esc', 'Shift', 'Tab', 'Godot 4.7', 'Linux', 'Windows', 'macOS', 'PB Studios', 'Run For Life I', 'website', 'summary_large_image', 'pbstudios.web.app',
+const KEEP = new Set(['Drivers of Race', 'Run For Life I: Escape the Veil, Drivers of Race', 'LT / L2', ...games.flatMap((g) => (g.cars || []).map((c) => c[0])), 'Lipa Ring', 'Ctrl', 'Esc', 'Shift', 'Tab', 'Godot 4.7', 'Linux', 'Windows', 'macOS', 'PB Studios', 'Run For Life I', 'website', 'summary_large_image', 'pbstudios.web.app',
   'en_US', 'sr_RS', 'PB', 'STUDIOS', 'Srpski', 'SR', 'RB / R1', 'RT / R2', 'LB / L1',
   'curl -fsSL https://pbstudios.web.app/install.sh | sh', 'irm https://pbstudios.web.app/install.ps1 | iex']);
 function trSR(raw) {
   const t = raw.trim();
-  if (!t || !/[A-Za-z]{2}/.test(t) || KEEP.has(t) || /^(https?:|#|pbstudios\.web\.app)/.test(t)) return raw;
+  if (/^€[\d.]+$/.test(t)) return raw.replace(t, `${t.slice(1).replace('.', ',')} €`);
+  if (!t || !/[A-Za-z]{2}/.test(t) || KEEP.has(t) || /^\d+ km\/h$/.test(t) || /^Windows, macOS, Linux · /.test(t) || /^(https?:|#|pbstudios\.web\.app)/.test(t)) return raw;
   let out = SR[t];
   if (/^[\d.,]+ ?(KB|MB|GB)$/.test(t) || /^\.zip · [\d.,]+ ?(MB|GB)$/.test(t)) return raw;
   if (out === undefined) {
@@ -1212,6 +1264,10 @@ function trSR(raw) {
     if (l) out = `${l[1]} (najnovija)`;
     const m = t.match(/^(\d{1,2}) ([A-Z][a-z]+) (\d{4})$/);
     if (m && MONTHS_SR[m[2]]) out = `${m[1]}. ${MONTHS_SR[m[2]]} ${m[3]}.`;
+    const hp = t.match(/^(\d+) hp$/);
+    if (hp) out = `${hp[1]} KS`;
+    const shot = t.match(/^Screenshot: (.+)$/);
+    if (shot) out = `Slika iz igre: ${SR[shot[1]] || shot[1]}`;
     const n = t.match(/^(\d+) of (\d+)$/);
     if (n) out = `${n[1]} od ${n[2]}`;
   }

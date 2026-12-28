@@ -1,6 +1,6 @@
 /* The door between the app and a game that is running. The app listens on 127.0.0.1 with a new secret for
    every start and gives both to the game in its environment (PBS_LINK=port:secret). The game can ask who is
-   playing, buy from its own shop and collect coin packs. It never gets the login: this process does the
+   playing and if they own it, buy from its own shop and collect coin packs. It never gets the login: this process does the
    writes, and the database rules check every one of them again. The door closes when the game closes. */
 const http = require('http');
 const crypto = require('crypto');
@@ -12,6 +12,7 @@ function open({ slug, account }) {
   const good = Buffer.from(secret);
   const routes = {
     '/me': () => account.gameInfo(slug),
+    '/owns': () => ({ owned: account.owns(slug) }),   // a paid game asks this before it starts
     '/buy': (b) => account.buyItem(slug, String(b.item || '').slice(0, 40), Number(b.priceCents)),
     '/collect': (b) => account.collectPack(slug, String(b.id || '').slice(0, 80)),
   };

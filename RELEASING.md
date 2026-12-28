@@ -20,6 +20,21 @@ The game is on GitHub and every version is released from there. For a new versio
 
 **Firebase stays free.** Both projects are on the Spark plan. Never add a card or upgrade to Blaze.
 
+## Drivers of Race (a paid game)
+
+The code is in its own **private** repository, https://github.com/bakipakilaki-cpu/DriversOfRace (folder `DriversOfRace`,
+which this repository ignores). Never put its code or unlocked files here: this repository is public.
+
+1. Raise the version in `DriversOfRace/project.godot` and `export_presets.cfg`, commit, tag `vX.Y.Z` and push the tag there.
+   Its robot builds the three zips into a release that only the owner sees.
+2. `cd DriversOfRace && node publish/publish.mjs X.Y.Z` locks the zips and puts them here as release `dor-vX.Y.Z`
+   (never "Latest"). The key is in the accounts database, `downloads/drivers-of-race`; only owners of the game can read it,
+   and the PB Studios App (1.3 or newer) uses it while installing. Keep that key: without it no player can install.
+3. Set the version in `Website/src/data/games.json`, `cd Website && npm run deploy`, commit `App/src/catalog.fallback.json`.
+
+The price is in two places: `Website/src/data/games.json` (what the pages show) and the database, `catalog/drivers-of-race`
+(what players really pay). Prices of the cars are in the database, `shop/drivers-of-race`.
+
 ## The first release, for reference
 
 1. Update the version in `Game/export_presets.cfg` (`application/file_version`, `application/product_version`,

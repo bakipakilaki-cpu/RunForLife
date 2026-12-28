@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('pb', {
     reload: () => call('acct-reload'),
     signOut: () => call('acct-signout'),
     openWeb: () => call('acct-web'),
+    buyGame: (slug, seen) => call('buy-game', slug, seen),
     buyCredits: (cents) => call('buy-credits', cents),
   },
   friends: {

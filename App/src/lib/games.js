@@ -6,6 +6,7 @@ const os = require('os');
 const { spawn, execFile, execFileSync } = require('child_process');
 const { PLATFORM, dirSize, UA } = require('./util');
 const { download } = require('./download');
+const { unseal } = require('./seal');
 
 const run = (cmd, args) => new Promise((ok, bad) => execFile(cmd, args, { maxBuffer: 1 << 24 }, (e, out, err) => (e ? bad(new Error((err || e.message).toString().trim())) : ok(out))));
 const META = '.pbstudios';
@@ -32,26 +33,33 @@ async function freeSpace(dir) {
 }
 
 /**
- * install({ game, version, libraryDir, signal, onPhase(phase), onProgress(p) }) -> install record
+ * install({ game, version, libraryDir, signal, getKey(), onPhase(phase), onProgress(p) }) -> install record
  * Downloads the zip of `version` for this computer, unpacks it next to the old copy and swaps
  * them, so a failed or cancelled update never breaks the version that is already installed.
  */
-async function install({ game, version, libraryDir, title, signal, onPhase, onProgress }) {
+async function install({ game, version, libraryDir, title, signal, getKey, onPhase, onProgress }) {
   const file = version.files[PLATFORM];
   if (!file) throw new Error('This version is not available for your computer.');
   const tmp = path.join(libraryDir, '.pbstudios-tmp');
   fs.mkdirSync(tmp, { recursive: true });
-  const need = (file.size || 0) * 2.3;
+  const need = (file.size || 0) * (file.locked ? 3.3 : 2.3);
   if (need && (await freeSpace(libraryDir)) < need) throw new Error(`Not enough free disk space. You need about ${Math.ceil(need / 1e9)} GB.`);
 
   const zip = path.join(tmp, `${game.slug}-${version.version}.zip`);
   const stage = path.join(tmp, `${game.slug}-${version.version}-new`);
   fs.rmSync(stage, { recursive: true, force: true });
   onPhase('download');
-  await download({ url: file.url, dest: zip, size: file.size, sha256: file.sha256, signal, onProgress });
-  if (signal.aborted) throw new Error('cancelled');
+  // A paid game: the key first, so nobody downloads files they cannot open.
+  const key = file.locked ? await getKey() : null;
+  const got = key ? `${zip}.locked` : zip;
+  await download({ url: file.url, dest: got, size: file.size, sha256: file.sha256, signal, onProgress });
+  if (signal.aborted) { fs.rmSync(got, { force: true }); throw new Error('cancelled'); }
   onPhase('install');
   try {
+    if (key) {
+      await unseal(got, zip, key, signal).catch((e) => { throw signal.aborted ? e : new Error('The game files could not be unlocked. Please try again.'); });
+      fs.rmSync(got, { force: true });
+    }
     await extract(zip, stage);
     let entry = findEntry(stage, game.launch && game.launch[PLATFORM]);
     if (!entry) throw new Error('The game files look incomplete. Please try again.');
@@ -74,6 +82,7 @@ async function install({ game, version, libraryDir, title, signal, onPhase, onPr
     if (PLATFORM === 'macos') registerMacApp(path.join(final, entry));
     return { version: version.version, dir: final, entry, size: dirSize(final), installedAt: new Date().toISOString() };
   } finally {
+    fs.rmSync(got, { force: true });
     fs.rmSync(zip, { force: true });
     fs.rmSync(stage, { recursive: true, force: true });
   }

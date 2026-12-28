@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-24T20:28:14.231Z",
+ "generated": "2026-12-28T21:21:05.751Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -877,6 +877,393 @@
      }
     }
    ]
+  },
+  {
+   "slug": "drivers-of-race",
+   "status": "released",
+   "repo": "bakipakilaki-cpu/RunForLife",
+   "tagPrefix": "dor-v",
+   "assets": {},
+   "priceCents": 750,
+   "paidAssets": {
+    "windows": "DriversOfRace-Windows.pbs",
+    "macos": "DriversOfRace-macOS.pbs",
+    "linux": "DriversOfRace-Linux.pbs"
+   },
+   "paidVersions": [
+    {
+     "version": "0.1.0",
+     "tag": "dor-v0.1.0",
+     "date": "2026-12-28",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.0/DriversOfRace-Windows.pbs",
+       "size": 54886843,
+       "locked": true,
+       "sha256": "e07a5ecf18149cd87003c41960e7cacb5a7243c1a4f33421152d4ab6bc057573"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.0/DriversOfRace-macOS.pbs",
+       "size": 77861988,
+       "locked": true,
+       "sha256": "50b6399c40fa67c717b112c2105686e630f5f52a49cc48fd487cc86f8cedf415"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.0/DriversOfRace-Linux.pbs",
+       "size": 45218021,
+       "locked": true,
+       "sha256": "f100e1abb47277e8ebffbead079b03b38fe12f06bfe2c770bf92e545a3426c04"
+      }
+     }
+    }
+   ],
+   "launch": {
+    "windows": "DriversOfRace.exe",
+    "macos": "Drivers of Race.app",
+    "linux": "DriversOfRace.x86_64"
+   },
+   "page": "https://pbstudios.web.app/games/drivers-of-race/",
+   "icon": "https://pbstudios.web.app/assets/games/drivers-of-race/icon-256.png",
+   "images": {
+    "capsule": "https://pbstudios.web.app/assets/games/drivers-of-race/capsule.webp",
+    "wide": "https://pbstudios.web.app/assets/games/drivers-of-race/wide.webp",
+    "hero": "https://pbstudios.web.app/assets/games/drivers-of-race/hero.webp",
+    "heroCoop": "https://pbstudios.web.app/assets/games/drivers-of-race/hero.webp",
+    "logo": "https://pbstudios.web.app/assets/games/drivers-of-race/logo.webp",
+    "og": "https://pbstudios.web.app/assets/games/drivers-of-race/og.jpg"
+   },
+   "screens": [
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/grid.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/grid-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/corner.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/corner-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/race.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/race-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/rain.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/rain-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/evening.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/evening-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/town.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/town-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/mountain-road.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/mountain-road-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/forest.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/forest-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/garage.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/drivers-of-race/screens/garage-thumb.webp"
+    }
+   ],
+   "releaseDate": "2026-12-28",
+   "text": {
+    "en": {
+     "title": "Drivers of Race",
+     "shortTitle": "Drivers of Race",
+     "kind": "Base Game",
+     "price": "€7.50",
+     "tagline": "Real weight. Real grip. Your hands on the wheel.",
+     "summary": "A realistic racing game. Race seven bots on a 4.3 km circuit, let the game rate your driving, or just drive through a free world with a town, a mountain and a lake.",
+     "about": [
+      "The car has weight. Brake late and it slides, turn too hard and the front tires give up, press the gas too early and the back comes around. ABS, traction control and stability control help you, and you can turn them off.",
+      "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors.",
+      "This is an early version: one circuit, eight cars that share one body shape, and the free world. More tracks and cars are planned, and new versions are included in the price."
+     ],
+     "genres": [
+      "Racing",
+      "Simulation"
+     ],
+     "features": [
+      "Single Player",
+      "Controller Support",
+      "Wheel and Pedals",
+      "Free World"
+     ],
+     "players": "1",
+     "languages": "English and Serbian (Srpski)",
+     "highlights": [
+      {
+       "title": "Bots that make mistakes",
+       "text": "Rookie, Pro or Champion. Race up to seven of them, or one in a 1v1 duel. Beat your rival for extra Coins."
+      },
+      {
+       "title": "Skill test",
+       "text": "One lap, alone. The game looks at your line, your braking and your hands, and gives you a grade."
+      },
+      {
+       "title": "Free world",
+       "text": "A ring road, a town, a mountain road, a lake and an old airfield. Find the 30 red discs and beat your own speed at the speed traps."
+      },
+      {
+       "title": "Garage",
+       "text": "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can also use PB Studios credits."
+      },
+      {
+       "title": "Drive your way",
+       "text": "Wheel and pedals, controller, mouse or keyboard. Set how strongly the car turns, from 1 to 10, and test every input in the game."
+      },
+      {
+       "title": "Sun, evening and rain",
+       "text": "In the rain the road is wet and the tires hold less. Drive from the cockpit, the hood or behind the car."
+      }
+     ],
+     "screens": [
+      "A red car on the start line of Lipa Ring behind seven others",
+      "A red car turns in behind a purple one over red and white kerbs",
+      "The start of a race with the standings, the track map and the speed on the screen",
+      "Racing in the rain: a wet road and tire smoke",
+      "Two cars side by side in a corner in the evening light",
+      "Driving through the town in the free world, with a map of its roads",
+      "A red car on the mountain road with hills behind it",
+      "A road between tall pine trees in the free world",
+      "The garage with the Vantor One and its numbers"
+     ],
+     "requirements": {
+      "note": "This early version was tested on a Mac with Apple silicon. On Windows and Linux it is new: start with Low graphics if your computer is older.",
+      "windows": [
+       [
+        "OS",
+        "Windows 10 or 11 (64-bit)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan-capable GPU (GeForce GTX 1060 / Radeon RX 580 or better recommended)"
+       ],
+       [
+        "Storage",
+        "500 MB available space"
+       ],
+       [
+        "Wheel or controller",
+        "Optional"
+       ]
+      ],
+      "macos": [
+       [
+        "OS",
+        "macOS 12 Monterey or newer"
+       ],
+       [
+        "Processor",
+        "Apple silicon (M1 or newer) or Intel"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Metal-capable GPU"
+       ],
+       [
+        "Storage",
+        "500 MB available space"
+       ],
+       [
+        "Wheel or controller",
+        "Optional"
+       ]
+      ],
+      "linux": [
+       [
+        "OS",
+        "64-bit Linux (Ubuntu 22.04 or similar)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan drivers (recent Mesa or NVIDIA)"
+       ],
+       [
+        "Storage",
+        "500 MB available space"
+       ],
+       [
+        "Wheel or controller",
+        "Optional"
+       ]
+      ]
+     }
+    },
+    "sr": {
+     "title": "Drivers of Race",
+     "shortTitle": "Drivers of Race",
+     "kind": "Osnovna igra",
+     "price": "7,50 €",
+     "tagline": "Prava težina. Pravo prianjanje. Tvoje ruke na volanu.",
+     "summary": "Realistična igra trka. Trkaj se protiv sedam botova na stazi od 4,3 km, pusti igru da oceni tvoju vožnju ili samo vozi kroz slobodan svet sa gradom, planinom i jezerom.",
+     "about": [
+      "Automobil ima težinu. Zakoči kasno i proklizaće, skreni prejako i prednje gume popuštaju, daj gas prerano i zadnji kraj krene. ABS i kontrola proklizavanja i stabilnosti ti pomažu, a možeš da ih isključiš.",
+      "Trkaj se na stazi Lipa Ring od 4,3 km, po suncu, uveče ili po kiši. Botovi koče prerano, promaše krivinu i bore se za svoje mesto, baš kao ljudi. Osvajaj novčiće i kupuj druge automobile i nove boje.",
+      "Ovo je rana verzija: jedna staza, osam automobila koji dele isti oblik karoserije i slobodan svet. U planu je još staza i automobila, a nove verzije su uključene u cenu."
+     ],
+     "genres": [
+      "Trke",
+      "Simulacija"
+     ],
+     "features": [
+      "Jedan igrač",
+      "Podrška za kontroler",
+      "Volan i pedale",
+      "Slobodan svet"
+     ],
+     "players": "1",
+     "languages": "Engleski i srpski",
+     "highlights": [
+      {
+       "title": "Botovi koji greše",
+       "text": "Početnik, Pro ili Šampion. Trkaj se protiv najviše sedam njih ili protiv jednog u duelu 1 na 1. Pobedi rivala za dodatne novčiće."
+      },
+      {
+       "title": "Test vožnje",
+       "text": "Jedan krug, sam. Igra gleda tvoju putanju, kočenje i ruke i daje ti ocenu."
+      },
+      {
+       "title": "Slobodan svet",
+       "text": "Kružni put, grad, planinski put, jezero i stari aerodrom. Pronađi 30 crvenih diskova i obori svoju brzinu na radarima."
+      },
+      {
+       "title": "Garaža",
+       "text": "Osam automobila od 480 do 1050 KS, svaki sa svojom težinom, motorom i prianjanjem. Kupuj ih novčićima koje osvojiš. Ako neki želiš ranije, možeš i PB Studios kreditima."
+      },
+      {
+       "title": "Vozi kako voliš",
+       "text": "Volan i pedale, kontroler, miš ili tastatura. Podesi koliko jako automobil skreće, od 1 do 10, i isprobaj svaku komandu u igri."
+      },
+      {
+       "title": "Sunce, veče i kiša",
+       "text": "Po kiši je put mokar i gume drže slabije. Vozi iz kabine, sa haube ili iza automobila."
+      }
+     ],
+     "screens": [
+      "Crveni automobil na startu staze Lipa Ring iza sedam drugih",
+      "Crveni automobil ulazi u krivinu iza ljubičastog, uz crveno-bele ivičnjake",
+      "Početak trke sa poretkom, mapom staze i brzinom na ekranu",
+      "Trka po kiši: mokar put i dim iz guma",
+      "Dva automobila jedan uz drugi u krivini pri večernjem svetlu",
+      "Vožnja kroz grad u slobodnom svetu, sa mapom puteva",
+      "Crveni automobil na planinskom putu, u pozadini brda",
+      "Put između visokih borova u slobodnom svetu",
+      "Garaža sa automobilom Vantor One i njegovim podacima"
+     ],
+     "requirements": {
+      "note": "Ova rana verzija je isprobana na Macu sa Apple čipom. Na Windowsu i Linuxu je nova: ako ti je računar stariji, počni sa niskom grafikom.",
+      "windows": [
+       [
+        "Sistem",
+        "Windows 10 ili 11 (64-bit)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafička sa podrškom za Vulkan (preporuka: GeForce GTX 1060 / Radeon RX 580 ili bolja)"
+       ],
+       [
+        "Prostor",
+        "500 MB slobodnog prostora"
+       ],
+       [
+        "Volan ili kontroler",
+        "Nije obavezno"
+       ]
+      ],
+      "macos": [
+       [
+        "Sistem",
+        "macOS 12 Monterey ili noviji"
+       ],
+       [
+        "Procesor",
+        "Apple silicon (M1 ili noviji) ili Intel"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafika sa Metal podrškom"
+       ],
+       [
+        "Prostor",
+        "500 MB slobodnog prostora"
+       ],
+       [
+        "Volan ili kontroler",
+        "Nije obavezno"
+       ]
+      ],
+      "linux": [
+       [
+        "Sistem",
+        "64-bitni Linux (Ubuntu 22.04 ili sličan)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Vulkan drajveri (noviji Mesa ili NVIDIA)"
+       ],
+       [
+        "Prostor",
+        "500 MB slobodnog prostora"
+       ],
+       [
+        "Volan ili kontroler",
+        "Nije obavezno"
+       ]
+      ]
+     }
+    }
+   },
+   "versions": [],
+   "detect": {
+    "macosBundleId": "com.pbstudios.driversofrace"
+   },
+   "trophies": []
   }
  ],
  "teasers": [

@@ -14,9 +14,10 @@ Module._load = (name, ...a) => (name === 'electron' ? { safeStorage: { isEncrypt
 const accountLib = require('../src/lib/account');
 const gamelink = require('../src/lib/gamelink');
 
-const DB = 'http://127.0.0.1:9123';
+const [EMU_AUTH, EMU_DB] = (process.env.PBS_EMU_PORTS || '9099:9123').split(':');
+const DB = `http://127.0.0.1:${EMU_DB}`;
 const NS = 'ns=pb-studios-default-rtdb';
-const AUTH = 'http://127.0.0.1:9099';
+const AUTH = `http://127.0.0.1:${EMU_AUTH}`;
 const PROJECT = 'pb-studios';
 const owner = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 const seed = async (p, v) => { const r = await fetch(`${DB}/${p}.json?${NS}`, { method: 'PUT', headers: owner, body: JSON.stringify(v) }); assert(r.ok, `seed ${p} ${r.status}`); };
@@ -76,6 +77,55 @@ async function player(name, email) {
     ok('unknown item', !!(await call('/buy', { item: '../x', priceCents: 1 })).error);
   }
   link.close();
+
+  // A paid game: bought with credits, once, for the price in the store.
+  if (!process.env.GAME_TEST) {
+    const G = 'drivers-of-race';
+    const no = async (seen) => { try { await acc.buyGame(G, seen); return ''; } catch (e) { return e.message; } };
+    const money = () => peek(`wallets/${uid}/balance`);
+    ok('a game that is not in the store cannot be bought', /not for sale/.test(await no(750)));
+    await seed(`catalog/${G}`, { title: 'Drivers of Race', priceCents: 750, currency: 'EUR', published: false });
+    ok('nor one that is not published', /not for sale/.test(await no(750)));
+    await seed(`catalog/${G}/published`, true);
+    await seed(`wallets/${uid}/balance`, 749);
+    ok('one cent short buys nothing', /enough credits/.test(await no(750)) && (await money()) === 749 && !acc.owns(G));
+    await seed(`wallets/${uid}/balance`, 1000);
+    ok('a price the player did not see buys nothing', /price has changed/.test(await no(1)) && (await money()) === 1000);
+    const twice = await Promise.all([no(750), no(750)]);
+    ok('two quick presses pay once', twice.join('') === '' && (await money()) === 250, `${twice} ${await money()}`);
+    ok('the game is in the library', acc.owns(G) && (await peek(`library/${uid}/${G}/source`)) === 'credits' && acc.info().credits === 250);
+    await seed(`wallets/${uid}/balance`, 5000);
+    ok('it is never sold to the same player twice', /already own/.test(await no(750)) && (await money()) === 5000);
+    const other = (await player('Other', 'other@example.com')).acc;
+    ok('another player does not own it', !other.owns(G));
+
+    // The locked files: only an owner gets the key, and only the right key opens them.
+    const crypto = require('crypto');
+    const { seal, unseal } = require('../src/lib/seal');
+    const denied = async (a) => { try { await a.gameKey(G); return ''; } catch (e) { return e.message; } };
+    ok('before the key is there, the owner is told to wait', /cannot be installed yet/.test(await denied(acc)));
+    await seed(`downloads/${G}`, { key: crypto.randomBytes(32).toString('base64') });
+    const key = await acc.gameKey(G);
+    ok('an owner gets the key', key.length === 32);
+    ok('another player does not', /Buy the game first/.test(await denied(other)));
+    ok('nor does somebody without an account', (await fetch(`${DB}/downloads/${G}.json?${NS}`)).status === 401);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pbs-seal-'));
+    const [plain, locked, back] = ['plain', 'locked', 'back'].map((x) => path.join(dir, x));
+    fs.writeFileSync(plain, crypto.randomBytes(3e6 + 7));
+    await seal(plain, locked, key);
+    ok('a locked file shows nothing of the game', !fs.readFileSync(locked).includes(fs.readFileSync(plain).subarray(0, 32)));
+    await unseal(locked, back, key);
+    ok('the key opens it, byte for byte', fs.readFileSync(back).equals(fs.readFileSync(plain)));
+    const fails = async (k) => { try { await unseal(locked, back, k); return false; } catch { return !fs.existsSync(back); } };
+    ok('a wrong key leaves nothing behind', await fails(crypto.randomBytes(32)));
+    const b = fs.readFileSync(locked); b[1000] ^= 1; fs.writeFileSync(locked, b);
+    ok('a changed file is refused', await fails(key));
+    fs.rmSync(dir, { recursive: true, force: true });
+    const l2 = await gamelink.open({ slug: G, account: acc }), l3 = await gamelink.open({ slug: G, account: other });
+    const asks = async (l) => { const [p2, s2] = l.env.split(':'); return (await fetch(`http://127.0.0.1:${p2}/owns`, { method: 'POST', headers: { 'X-PBS-Secret': s2 } })).json(); };
+    ok('the game learns if the player owns it', (await asks(l2)).owned === true && (await asks(l3)).owned === false);
+    l2.close(); l3.close();
+  }
 
   // Two-step sign-in. The emulator has no authenticator codes, so Google's two answers are played here.
   {

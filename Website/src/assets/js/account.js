@@ -383,7 +383,10 @@ function initAccount() {
       }, 60000);
     }
     const quiet = (e) => console.warn(e);
-    onValue(ref(db, `wallets/${uid}/balance`), (x) => { $('[data-credits]', root).textContent = money(x.val() || 0); }, quiet);
+    onValue(ref(db, `wallets/${uid}/balance`), (x) => {
+      $('[data-credits]', root).textContent = money(x.val() || 0);
+      if (bgData && !bgBusy) paintBuyGame(bgData.games, bgData.owned, x.val() || 0); // enough credits arrived: the Buy button appears
+    }, quiet);
     onValue(query(ref(db, `orders/${uid}`), orderByChild('createdAt'), limitToLast(20)), (x) => {
       const old = seen();
       const fresh = Object.entries(x.val() || {}).filter(([id, o]) => o.status === 'paid' && o.pack && Date.now() - o.paidAt < 30 * 60 * 1000 && !old.includes(id));
@@ -461,6 +464,7 @@ function initAccount() {
     $('[data-library-empty]', root).hidden = owned.length > 0;
     $('[data-credits]', root).textContent = money(wallet.exists() ? wallet.val().balance : 0);
     $('[data-buy]', root).hidden = !user.emailVerified;
+    paintBuyGame(games, Object.fromEntries(owned), wallet.exists() ? wallet.val().balance || 0 : 0);
     watchCredits(uid);
 
     $('[data-google-note]', root).hidden = password;
@@ -469,6 +473,63 @@ function initAccount() {
     $('[data-form="email"]', root).hidden = !password;
     paintTwoStep();
   }
+
+  // Buy a paid game with credits: /account/?buy=<game id>. The wallet and the library change in one write;
+  // the database rules check the price, the balance and that the game is not owned yet.
+  const bg = $('[data-buy-game]', root);
+  let bgNow = null; // { id, price, have } as the player sees it
+  let bgBusy = false;
+  let bgData = null;
+  function paintBuyGame(games, owned, have) {
+    bgData = { games, owned };
+    const id = (params.get('buy') || '').toLowerCase();
+    const g = /^[a-z0-9_-]{1,40}$/.test(id) ? games[id] : null;
+    bgNow = null;
+    bg.hidden = !g || !((g.published && g.priceCents > 0) || owned[id]);
+    if (bg.hidden) return;
+    const has = !!owned[id];
+    const short = g.priceCents - have;
+    bgNow = { id, price: g.priceCents, have };
+    $('[data-bg-title]', bg).textContent = has ? t(`${g.title} is yours!`, `${g.title} je tvoja igra!`) : t(`Buy ${g.title}`, `Kupi: ${g.title}`);
+    $('.buy-lines', bg).hidden = has;
+    $('[data-bg-price]', bg).textContent = money(g.priceCents);
+    $('[data-bg-have]', bg).textContent = money(have);
+    $('[data-bg-rest-name]', bg).textContent = short > 0 ? t('Still needed', 'Još treba') : t('Left after buying', 'Ostaje posle kupovine');
+    $('[data-bg-rest]', bg).textContent = money(Math.abs(short));
+    $('[data-bg-note]', bg).textContent = has ? t('It is in your library. Install and play it with the PB Studios App.', 'U tvojoj je biblioteci. Instaliraj je i igraj uz PB Studios aplikaciju.')
+      : short <= 0 ? t('You play it with the PB Studios App.', 'Igraš je uz PB Studios aplikaciju.')
+      : user.emailVerified ? t(`Buy at least ${money(short)} in credits below. This box changes by itself when they arrive.`, `Kupi bar ${money(short)} kredita ispod. Ovo polje se samo promeni kad stignu.`)
+      : t('Verify your email first, then you can buy credits.', 'Prvo potvrdi svoj email, pa možeš da kupiš kredite.');
+    const yes = $('[data-bg-yes]', bg);
+    yes.hidden = has || short > 0;
+    yes.textContent = t(`Buy for ${money(g.priceCents)}`, `Kupi za ${money(g.priceCents)}`);
+    const inst = $('[data-bg-app]', bg);
+    inst.hidden = !has;
+    inst.href = `pbstudios://install/${id}`;
+    $('[data-bg-close]', bg).textContent = has ? t('Close', 'Zatvori') : t('Cancel', 'Otkaži');
+  }
+  $('[data-bg-close]', bg).addEventListener('click', () => { params.delete('buy'); bg.hidden = true; bgNow = null; history.replaceState(null, '', location.pathname); });
+  $('[data-bg-yes]', bg).addEventListener('click', (e) => {
+    if (!bgNow || bgBusy) return;
+    bgBusy = true;
+    const { id, price, have } = bgNow;
+    act(e.currentTarget, main, async () => {
+      try {
+        await update(ref(db), {
+          [`wallets/${user.uid}/balance`]: have - price,
+          [`wallets/${user.uid}/lastSpend`]: { gameId: id, at: serverTimestamp() },
+          [`library/${user.uid}/${id}`]: { source: 'credits', at: serverTimestamp() },
+        });
+      } catch (err) {
+        if (!denied(err)) throw err;
+        await load(); // the price or the balance changed somewhere else: show the new numbers
+        say(main, t('The price or your credits have changed. Nothing was paid. Look again and try once more.', 'Cena ili tvoji krediti su se promenili. Ništa nije plaćeno. Pogledaj i probaj ponovo.'));
+        return;
+      }
+      await load();
+      say(main, t('Bought. The game is in your library.', 'Kupljeno. Igra je u tvojoj biblioteci.'), 'ok');
+    }).finally(() => { bgBusy = false; });
+  });
 
   // Two-step sign-in: scan a QR code with an authenticator app, type its 6 digits, done.
   const tf = { off: $('[data-2fa-off]', root), on: $('[data-2fa-on]', root), form: $('[data-form="2fa"]', root) };
@@ -623,7 +684,7 @@ function initAccount() {
   onAuthStateChanged(auth, (u) => {
     if (!u) {
       setChip(null);
-      location.replace(`${BASE}/login/?next=${encodeURIComponent(location.pathname + (params.get('paid') === '1' ? '?paid=1' : ''))}`);
+      location.replace(`${BASE}/login/?next=${encodeURIComponent(location.pathname + (params.get('paid') === '1' ? '?paid=1' : /^[a-z0-9_-]{1,40}$/.test(params.get('buy') || '') ? `?buy=${params.get('buy')}` : ''))}`);
       return;
     }
     user = u;

@@ -95,7 +95,7 @@ async function refreshCatalog() {
     if (data && Array.isArray(data.games)) { catalog = data; writeJSON(F.cache, data); }
     online = true;
   } catch { online = false; }
-  for (const g of catalog.games) if (!versions[g.slug]) versions[g.slug] = g.versions || [];
+  for (const g of catalog.games) if (!versions[g.slug]) versions[g.slug] = g.paidVersions || g.versions || [];
   push();
   await Promise.all(catalog.games.map(refreshVersions));
   push();
@@ -114,9 +114,10 @@ async function refreshVersions(g) {
   if (!rels) return;
   const list = rels.filter((r) => !r.draft && !r.prerelease && re.test(r.tag)).map((r) => {
     const files = {};
-    for (const [os, name] of Object.entries(g.assets)) {
+    // Files of a paid game are locked. They are listed apart from "assets", so apps older than 1.3 do not offer them.
+    for (const [os, name] of Object.entries(g.paidAssets || g.assets)) {
       const a = r.assets.find((x) => x.name === name);
-      if (a) files[os] = { url: a.url, size: a.size, ...(a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
+      if (a) files[os] = { url: a.url, size: a.size, ...(g.paidAssets ? { locked: true } : {}), ...(a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
     }
     return { version: re.exec(r.tag)[1], date: r.date, files };
   }).filter((v) => Object.keys(v.files).length).sort((a, b) => cmpVer(b.version, a.version));
@@ -128,18 +129,22 @@ function autoUpdate() {
   if (!settings.autoUpdateGames) return;
   for (const [slug, rec] of Object.entries(installs)) {
     const top = (versions[slug] || [])[0];
-    if (!top || rec.pinned || rec.external || running[slug] || !top.files[PLATFORM]) continue;
+    if (!top || !gameOf(slug) || !canPlay(gameOf(slug)) || rec.pinned || rec.external || running[slug] || !top.files[PLATFORM]) continue;
     if (cmpVer(top.version, rec.version) > 0 && !queue.some((q) => q.slug === slug) && !(job && job.slug === slug)) enqueue(slug, top.version, true);
   }
 }
 
 /* ---------- install queue ---------- */
 const signedIn = () => !!account && account.info().status === 'signedIn';
+// A free game needs nothing; a paid one must be in the account's library.
+const canPlay = (g) => !(g.priceCents > 0) || (!!account && account.owns(g.slug));
+const needOwned = (slug) => { if (!canPlay(gameOf(slug))) throw new Error(T('Buy the game first.', 'Prvo kupi igru.')); };
 function enqueue(slug, version, auto = false) {
   if (!signedIn()) throw new Error(T('Sign in first.', 'Prvo se prijavi.'));
   const g = gameOf(slug);
   const list = versions[slug] || [];
   const v = version ? list.find((x) => x.version === version) : list[0];
+  if (g) needOwned(slug);
   if (!g || !v) throw new Error(T('This version is not available.', 'Ova verzija nije dostupna.'));
   if (!v.files[PLATFORM]) throw new Error(T('This version is not available for your computer.', 'Ova verzija nije dostupna za tvoj računar.'));
   if (running[slug]) throw new Error(T('Close the game first.', 'Prvo zatvori igru.'));
@@ -167,6 +172,7 @@ async function next() {
     fs.mkdirSync(settings.libraryDir, { recursive: true });
     const rec = await games.install({
       game: g, version: v, libraryDir: prev && !prev.external ? path.dirname(prev.dir) : settings.libraryDir, title, signal: ctrl.signal,
+      getKey: () => account.gameKey(q.slug),
       onPhase: (p) => { job.phase = p; push(); },
       onProgress: (p) => { job.done = p.done; job.total = p.total; job.speed = p.speed; push(); if (win) win.setProgressBar(p.total ? p.done / p.total : 2); },
     });
@@ -429,6 +435,7 @@ H('uninstall', async (slug) => {
 H('play', async (slug) => {
   needGame(slug);
   if (!signedIn()) throw new Error(T('Sign in first.', 'Prvo se prijavi.'));
+  needOwned(slug);
   const rec = installs[slug];
   if (!rec || running[slug]) return;
   if (!games.verify(rec)) throw new Error(T('The game files are missing. Use Repair to install them again.', 'Fajlovi igre nedostaju. Izaberi Popravi da ih ponovo instaliraš.'));
@@ -480,7 +487,7 @@ H('choose-folder', async () => {
 H('refresh', async () => { await refreshCatalog(); await detectInstalled(); checkTrophies(false); autoUpdate(); });
 H('check-app-update', () => checkAppUpdate(true));
 H('apply-app-update', () => applyAppUpdate());
-H('open-external', (url) => { if (/^https:\/\/(pbstudios\.web\.app|github\.com|ko-fi\.com)\//.test(url)) shell.openExternal(url); });
+H('open-external', (url) => { if (DEV_EMULATORS && /^https:\/\/ko-fi/.test(url)) return; if (/^https:\/\/(pbstudios\.web\.app|github\.com|ko-fi\.com)\//.test(url)) shell.openExternal(url); });
 
 /* account: the window only ever gets the result, never the login tokens */
 const str = (v) => String(v ?? '').slice(0, 200);
@@ -497,6 +504,7 @@ H('acct-reload', () => account.reload());
 H('acct-signout', async () => { await account.setStatus('offline'); account.signOut(); });
 H('acct-web', () => shell.openExternal(`${ACCOUNT_SITE}${settings.language === 'sr' ? '/sr' : ''}/account/`));
 H('friends', () => account.friends());
+H('buy-game', (slug, seen) => account.buyGame(needGame(slug), seen));
 H('buy-credits', (cents) => account.buyCredits(cents));
 H('friend-add', (name) => account.addFriend(str(name)));
 H('friend-accept', (uid) => account.acceptFriend(str(uid)));
@@ -510,7 +518,8 @@ app.whenReady().then(async () => {
   account = accountLib.create({
     file: path.join(DATA, DEV_EMULATORS ? 'account-emulators.bin' : 'account.bin'),
     emulators: DEV_EMULATORS, site: ACCOUNT_SITE, platform: PLATFORM, T,
-    openUrl: (url) => shell.openExternal(url),
+    // With the local emulators nobody may pay real money: Ko-fi links go to a pretend page of the local website.
+    openUrl: (url) => shell.openExternal(DEV_EMULATORS && url.startsWith('https://ko-fi.com/') ? `${ACCOUNT_SITE}/pretend-kofi?item=${encodeURIComponent(url.split('/').pop())}` : url),
     onChange: () => { push(); const on = signedIn(); if (on && !wasSignedIn) account.setStatus('online'); wasSignedIn = on; },
     onBonus: () => notify('ok', T('You got €1 in credits for using the PB Studios App.', 'Dobio si 1 € kredita za korišćenje PB Studios aplikacije.')),
   });

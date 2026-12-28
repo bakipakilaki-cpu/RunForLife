@@ -129,6 +129,7 @@ a.tag:hover { background: var(--surface-3); color: var(--text); }
 .duo-copy p { font-size: 20px; margin: 20px 0 26px; }
 .duo-img { margin-right: calc((100vw - min(100vw, var(--wrap))) / -2 - var(--pad)); min-height: 340px; }
 .duo-img img { width: 100%; height: 100%; object-fit: cover; }
+.duo.race { margin-top: 0; background: #2a2f33; }
 .duo .btn-ghost { box-shadow: inset 0 0 0 1.5px var(--bone); }
 
 /* paper: app and news */
@@ -691,3 +692,10 @@ h1 .vcheck { width: .56em; height: .56em; vertical-align: .06em; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- buying a game with credits (account page) ---------- */
+.buy-lines { margin: 0 0 14px; display: grid; gap: 8px; }
+.buy-lines div { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; }
+.buy-lines dt, .buy-lines dd { margin: 0; }
+.buy-lines dd { font-weight: 700; }
+.buy-lines .sum { padding-top: 10px; border-top: 1px solid var(--line); font-size: 1.1rem; }

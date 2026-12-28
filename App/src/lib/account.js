@@ -22,16 +22,19 @@ const OWN_AMOUNT = 'https://ko-fi.com/s/bf57c9c492'; // the player chooses how m
 const ADMIN_EMAIL = 'bakipakilaki@gmail.com';
 const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios', 'support', 'moderator', 'mod', 'system', 'official', 'staff'];
 const NOW = { '.sv': 'timestamp' };
+// Development only, with PBS_EMULATORS=1: other emulator ports, as auth:database.
+const [EMU_AUTH, EMU_DB] = (process.env.PBS_EMU_PORTS || '9099:9123').split(':').map(Number);
 
 function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus }) {
-  const AUTH = emulators ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1' : 'https://identitytoolkit.googleapis.com/v1';
+  const AUTH = emulators ? `http://127.0.0.1:${EMU_AUTH}/identitytoolkit.googleapis.com/v1` : 'https://identitytoolkit.googleapis.com/v1';
   const AUTH2 = AUTH.replace(/v1$/, 'v2'); // the second sign-in step lives in v2
-  const TOKEN = emulators ? 'http://127.0.0.1:9099/securetoken.googleapis.com/v1/token' : 'https://securetoken.googleapis.com/v1/token';
-  const DB = emulators ? 'http://127.0.0.1:9123' : 'https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app';
+  const TOKEN = emulators ? `http://127.0.0.1:${EMU_AUTH}/securetoken.googleapis.com/v1/token` : 'https://securetoken.googleapis.com/v1/token';
+  const DB = emulators ? `http://127.0.0.1:${EMU_DB}` : 'https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app';
 
   let session = null;            // { uid, email, refreshToken, idToken, expiresAt, cache }
   let info = { status: 'loading' };
   let googleCancel = null;
+  let buying = false;
   let second = null;             // { cred, id } while the player types the code from their authenticator app
 
   /* ---------- errors ---------- */
@@ -62,6 +65,10 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       INVALID_MFA_PENDING_CREDENTIAL: T('That took too long. Sign in again.', 'Trajalo je predugo. Prijavi se ponovo.'),
       SESSION_EXPIRED: T('That took too long. Sign in again.', 'Trajalo je predugo. Prijavi se ponovo.'),
       'no-connection': T('No connection. Check your internet and try again.', 'Nema veze. Proveri internet i probaj ponovo.'),
+      credits: T('You do not have enough credits.', 'Nemaš dovoljno kredita.'),
+      price: T('The price has changed. Look again before you buy.', 'Cena se promenila. Pogledaj ponovo pre kupovine.'),
+      owned: T('You already own this game.', 'Već imaš ovu igru.'),
+      'not-sold': T('This game is not for sale yet.', 'Ova igra još nije u prodaji.'),
       denied: T('That was not allowed. Try again.', 'To nije dozvoljeno. Probaj ponovo.'),
       cancelled: '',
     };
@@ -164,7 +171,7 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       const u = (await post('accounts:lookup', { idToken: tok })).users[0];
       if (u.emailVerified && !claims(tok).email_verified) tok = await token(true); // rules need the fresh "verified"
       const uid = session.uid;
-      const [profile, avatar, wallet, verified] = await Promise.all([dbGet(`profiles/${uid}`), dbGet(`avatars/${uid}`, false), dbGet(`wallets/${uid}`), dbGet(`verified/${uid}`, false).catch(() => null)]);
+      const [profile, avatar, wallet, verified, library] = await Promise.all([dbGet(`profiles/${uid}`), dbGet(`avatars/${uid}`, false), dbGet(`wallets/${uid}`), dbGet(`verified/${uid}`, false).catch(() => null), dbGet(`library/${uid}`)]);
       const providers = (u.providerUserInfo || []).map((p) => p.providerId);
       const base = { uid, email: u.email || '', emailVerified: !!u.emailVerified, google: providers.includes('google.com'), password: providers.includes('password') };
       if (!profile) {
@@ -179,7 +186,7 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
           onBonus();
         } catch (e) { console.warn('[account] bonus', e.code || e.message); }
       }
-      session.cache = { username: profile.username, displayName: profile.displayName || '', avatar: avatar || '', credits, verified: !!verified, ...base };
+      session.cache = { username: profile.username, displayName: profile.displayName || '', avatar: avatar || '', credits, verified: !!verified, library: Object.keys(library || {}), ...base };
       save();
       set({ status: 'signedIn', ...session.cache, bonusPending: !u.emailVerified });
     } catch (e) {
@@ -314,7 +321,45 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       watchCredits();
     }),
 
+    // Paid games: what this account owns (also offline, from the last time we looked).
+    owns: (slug) => info.status === 'signedIn' && (info.library || []).includes(slug),
+    // Buy a whole game with credits. "seen" is the price the player saw, in cents. The wallet and the library
+    // change in one write, and the database rules check the price, the balance and that it is not owned yet.
+    buyGame: wrap(async (slug, seen) => {
+      if (buying) return;
+      if (!session || info.status !== 'signedIn') throw fail('denied');
+      if (!/^[a-z0-9_-]{1,40}$/.test(slug)) throw fail('denied');
+      buying = true;
+      try {
+        const uid = session.uid;
+        const [g, balance, mine] = await Promise.all([dbGet(`catalog/${slug}`, false), dbGet(`wallets/${uid}/balance`), dbGet(`library/${uid}/${slug}`)]);
+        if (mine) { await load(); throw fail('owned'); }
+        if (!g || !g.published || !(g.priceCents > 0)) throw fail('not-sold');
+        if (g.priceCents !== Number(seen)) throw fail('price');
+        if ((balance || 0) < g.priceCents) throw fail('credits');
+        try {
+          await dbPatch('', {
+            [`wallets/${uid}/balance`]: balance - g.priceCents,
+            [`wallets/${uid}/lastSpend`]: { gameId: slug, at: NOW },
+            [`library/${uid}/${slug}`]: { source: 'credits', at: NOW },
+          });
+        } catch (e) {
+          // No answer: it may still have worked, so look before saying that it failed.
+          if (e.code !== 'no-connection' || !(await dbGet(`library/${uid}/${slug}`).catch(() => null))) throw e;
+        }
+        await load();
+      } finally { buying = false; }
+    }),
+
     /* ---------- for a running game (lib/gamelink.js) ---------- */
+    // The key that unlocks the files of a paid game (lib/seal.js). The rules show it only to its owners.
+    gameKey: async (slug) => {
+      if (!session || info.status !== 'signedIn') throw new Error(T('Sign in first.', 'Prvo se prijavi.'));
+      const d = await dbGet(`downloads/${slug}`).catch((e) => { throw e.code === 'no-connection' ? e : new Error(T('Buy the game first.', 'Prvo kupi igru.')); });
+      const key = Buffer.from(String((d && d.key) || ''), 'base64');
+      if (key.length !== 32) throw new Error(T('This game cannot be installed yet. Try again later.', 'Ova igra još ne može da se instalira. Probaj kasnije.'));
+      return key;
+    },
     gameInfo: async (slug) => {
       if (!session || info.status !== 'signedIn') throw fail('denied');
       const uid = session.uid;

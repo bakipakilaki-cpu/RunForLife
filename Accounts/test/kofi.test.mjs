@@ -128,3 +128,21 @@ test('an unknown email waits for the admin; nobody else can take it', async () =
   const server = env.authenticatedContext('service:kofi').database();
   await assertFails(server.ref('payments/00000000-1111-2222/status').set('credited'));
 });
+
+test('from Ko-fi to a paid game: top up, buy for the price in the store, once', async () => {
+  const NOW = { '.sv': 'timestamp' };
+  await seed({ 'catalog/drivers-of-race': { title: 'Drivers of Race', priceCents: 750, currency: 'EUR', published: true }, 'wallets/ana': { balance: 100, installBonusAt: 1 } });
+  const ana = env.authenticatedContext('ana', { email: 'ana@example.com', email_verified: true }).database();
+  const buy = (balance) => ana.ref().update({
+    'wallets/ana/balance': balance, 'wallets/ana/lastSpend': { gameId: 'drivers-of-race', at: NOW }, 'library/ana/drivers-of-race': { source: 'credits', at: NOW } });
+  await assertFails(buy(-650));                                            // 1.00 is not enough
+  assert.equal(pay({ amount: '6.50', shop_items: [{ direct_link_code: 'owncustom1', quantity: 1 }] }), 'credited'); // "just enough"
+  assert.equal((await all()).wallets.ana.balance, 750);
+  await assertFails(buy(749));                                             // cheaper than the store says
+  await buy(0);
+  const after = await all();
+  assert.equal(after.wallets.ana.balance, 0);
+  assert.equal(after.library.ana['drivers-of-race'].source, 'credits');
+  await seed({ 'wallets/ana/balance': 2000 });
+  await assertFails(buy(1250));                                            // never paid for twice
+});
