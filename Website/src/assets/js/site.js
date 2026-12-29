@@ -357,6 +357,7 @@
     const q = $('[data-browse-q]', browse);
     const chips = $$('[data-chip]', browse);
     const cards = $$('[data-browse-list] > *', browse);
+    const groups = $$('[data-browse-group]', browse);
     const empty = $('[data-browse-empty]', browse);
     let chip = '';
     const apply = () => {
@@ -367,6 +368,7 @@
         c.hidden = !ok;
         if (ok) shown++;
       });
+      groups.forEach((g) => { g.hidden = !$$('[data-browse-list] > *', g).some((c) => !c.hidden); });
       empty.hidden = shown > 0;
     };
     chips.forEach((c) => c.addEventListener('click', () => {
