@@ -29,6 +29,7 @@ const abs = (p) => site.url + p;
 const hashOf = (file) => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
 const CSSV = hashOf(path.join(SRC, 'assets/css/site.css'));
 const JSV = hashOf(path.join(SRC, 'assets/js/site.js'));
+const VRV = hashOf(path.join(SRC, 'assets/js/veil-run.js'));
 const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const released = (g) => g.status === 'released';
 // A paid game: "priceCents" and "paidAssets" (locked files, only the PB Studios App opens them) instead of "assets".
@@ -141,7 +142,7 @@ const I = {
 const platformIcons = (list) => `<span class="plats">${list.map((os) => `<span class="plat" title="${OS_NAMES[os]}">${I[os]}<span class="sr">${OS_NAMES[os]}</span></span>`).join('')}</span>`;
 
 /* ---------- shared pieces ---------- */
-const NAV = [['/games/', 'Games'], ['/app/', 'App'], ['/news/', 'News'], ['/about/', 'About'], ['/press/', 'Press']];
+const NAV = [['/games/', 'Games'], ['/play/', 'Play'], ['/app/', 'App'], ['/news/', 'News'], ['/about/', 'About'], ['/press/', 'Press']];
 
 function header(active, p) {
   return `<header class="topbar">
@@ -163,6 +164,7 @@ function discordBox() {
   if (!site.social.discord) return '';
   return `<div class="tipbox discordbox"><div><h2>Join our Discord server for support and giveaways</h2><p>Ask for help, tell us about bugs and hear about giveaways.</p></div><a class="btn btn-discord" href="${esc(site.social.discord)}" rel="noopener" target="_blank">${I.discord}<span>Join our Discord</span></a></div>`;
 }
+const SOCIAL_NAMES = { github: 'GitHub', youtube: 'YouTube', tiktok: 'TikTok', x: 'X', discord: 'Discord' };
 function footer() {
   const socials = Object.entries(site.social).filter(([, url]) => url);
   return `<footer class="footer">
@@ -171,7 +173,7 @@ function footer() {
       <div class="footer-brand">
         <a class="brand" href="/" aria-label="PB Studios home"><img src="/assets/brand/pb-mark.svg" width="40" height="40" alt="" loading="lazy"><span class="brand-word"><b>PB</b>STUDIOS</span></a>
         <p>${esc(site.tagline)} Games for Windows, macOS and Linux.</p>
-        ${socials.length ? `<div class="socials">${socials.map(([k, url]) => `<a href="${esc(url)}" rel="noopener" target="_blank">${esc(k)}</a>`).join('')}</div>` : ''}
+        ${socials.length ? `<div class="socials">${socials.map(([k, url]) => `<a href="${esc(url)}" rel="noopener" target="_blank">${esc(SOCIAL_NAMES[k] || k)}</a>`).join('')}</div>` : ''}
       </div>
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Games</h2>${games.map((g) => `<a href="/games/${g.slug}/">${esc(g.shortTitle)}</a>`).join('')}<a href="/games/">All games</a></div>
@@ -401,6 +403,15 @@ function pageHome() {
       <a class="btn btn-primary" href="${page}#features">See how it plays</a>
     </div>
     <div class="duo-img"><img src="${S}split-screen.webp" width="1920" height="1080" alt="${esc(alt('split-screen'))}" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="wrap playside">
+  <a class="playside-img" href="/play/"><img src="/assets/games/veil-run/veil-run.webp" width="1600" height="900" alt="Veil Run: Stefan and Luka run through a dark cave with a lantern" loading="lazy"></a>
+  <div>
+    <h2>Got five minutes? Play Veil Run here.</h2>
+    <p>A small free game right in your browser. Stefan and Luka share one lantern, and the dark is right behind them. Alone or two on one screen, on a computer or a phone.</p>
+    <a class="btn btn-primary" href="/play/"><span>Play now</span></a>
   </div>
 </section>
 
@@ -844,6 +855,29 @@ function pagePost(n) {
       { '@type': 'NewsArticle', headline: n.title, datePublished: n.date, mainEntityOfPage: abs(`/news/${n.slug}/`), url: abs(`/news/${n.slug}/`), image: [abs(n.image)], description: n.excerpt, articleBody: n.body.join(' '),
         author: { '@id': abs('/#organization') }, publisher: { '@id': abs('/#organization') } },
     ],
+  });
+}
+
+/* A small browser game (src/assets/js/veil-run.js). It loads only here. */
+function pagePlay() {
+  const g = games[0];
+  const body = `
+<section class="vr-stage"><div class="vr" data-veilrun><noscript><p>Veil Run needs JavaScript.</p></noscript></div></section>
+<section class="wrap section vr-about">
+  <h1>Veil Run</h1>
+  <p class="lead">Stefan and Luka run through the four worlds of ${esc(g.shortTitle)} with one lantern. Its light is their life: sparks and oil feed it, every fall costs some of it, and when it goes out, the Veil has them.</p>
+  <div class="values">
+    <div class="value"><h2>Leave no one behind</h2><p>When one of them falls, jump and catch his light before the ring runs out.</p></div>
+    <div class="value"><h2>Two on one screen</h2><p>Share the keyboard, use two controllers, or each take half of a phone.</p></div>
+    <div class="value"><h2>There is a way out</h2><p>Get past the Foreman, the Weeper and the Hollow Warden and you reach the portal.</p></div>
+  </div>
+  <div class="tipbox"><div><h2>Want the whole story?</h2><p>${esc(g.title)} is a full 3D adventure for one or two players. It is free for Windows, macOS and Linux.</p></div><a class="btn btn-primary" href="/games/${g.slug}/">${I.download}<span>Get the full game free</span></a></div>
+</section>
+<script src="/assets/js/veil-run.js?v=${VRV}" defer></script>`;
+  return layout({
+    path: '/play/', title: 'Veil Run: free browser game for 1 or 2 players | PB Studios', description: 'Play Veil Run free in your browser. A father, a son and one lantern run through dark caves. For one or two players, on a computer or a phone.',
+    image: '/assets/games/veil-run/og.jpg', imageAlt: 'Veil Run: Stefan and Luka run through a dark cave with a lantern', active: '/play/', body,
+    jsonld: [ldBreadcrumbs([['Store', '/'], ['Play', '/play/']]), { '@type': 'VideoGame', name: 'Veil Run', url: abs('/play/'), image: abs('/assets/games/veil-run/og.jpg'), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', availability: 'https://schema.org/InStock' }, publisher: { '@id': abs('/#organization') } }],
   });
 }
 
@@ -1349,6 +1383,7 @@ const pages = [
   ['/', pageHome(), '1.0', 'weekly'],
   ['/games/', pageGames(), '0.9', 'weekly'],
   ...games.map((g) => [`/games/${g.slug}/`, pageGame(g), '1.0', 'weekly']),
+  ['/play/', pagePlay(), '0.9', 'monthly'],
   ['/app/', pageApp(), '0.9', 'weekly'],
   ['/news/', pageNews(), '0.7', 'weekly'],
   ...news.map((n) => [`/news/${n.slug}/`, pagePost(n), '0.6', 'yearly', n.date]),

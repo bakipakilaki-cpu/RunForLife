@@ -338,7 +338,8 @@ a.cap:hover .cap-img img { transform: scale(1.03); }
 .footer-top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
 .footer-brand { max-width: 340px; }
 .footer-brand p { color: var(--muted); font-size: 14px; margin-top: 14px; }
-.socials { display: flex; gap: 14px; text-transform: capitalize; font-size: 14px; }
+.socials { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 17px; }
+.socials a { padding: 9px 0; }
 .footer-cols { display: flex; gap: clamp(32px, 6vw, 80px); flex-wrap: wrap; }
 .footer-cols h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); margin-bottom: 14px; }
 .footer-cols a { display: block; color: var(--muted); font-size: 14px; padding: 4px 0; }
@@ -703,3 +704,42 @@ h1 .vcheck { width: .56em; height: .56em; vertical-align: .06em; }
 .buy-lines dt, .buy-lines dd { margin: 0; }
 .buy-lines dd { font-weight: 700; }
 .buy-lines .sum { padding-top: 10px; border-top: 1px solid var(--line); font-size: 1.1rem; }
+
+/* ---------- Veil Run, the browser game on /play/ ---------- */
+.vr-stage { background: #050203; }
+.vr { position: relative; width: 100%; max-width: calc((100svh - var(--head-h) - 24px) * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto; overflow: hidden; background: #050203; outline: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.vr-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vr.is-on .vr-c { touch-action: none; }
+.vr.is-full { position: fixed; inset: 0; z-index: 1000; max-width: none; width: 100%; height: 100%; aspect-ratio: auto; }
+.vr-lock, .vr-lock body { overflow: hidden; overscroll-behavior: none; }
+.vr-ui { position: absolute; inset: 0; display: grid; align-items: center; padding: clamp(14px, 4vw, 56px); pointer-events: none; overflow: auto; }
+.vr-ui.is-open { pointer-events: auto; background: linear-gradient(90deg, rgba(8, 4, 3, .86), rgba(8, 4, 3, .5) 42%, rgba(8, 4, 3, 0) 72%); }
+.vr-box { max-width: 560px; }
+.vr-box h2 { font: 800 clamp(40px, 6.4vw, 92px)/.92 var(--display); margin: 0; text-wrap: balance; }
+.vr-lead { font-size: clamp(17px, 1.7vw, 22px); color: var(--text); margin: 12px 0 20px; }
+.vr-box .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.vr-how { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 22px 0 0; font-size: 16px; }
+.vr-how dt { color: var(--muted); }
+.vr-how dd { margin: 0; font-weight: 700; }
+.vr-small { margin: 14px 0 0; font-size: 16px; color: var(--muted); }
+.vr-num { margin: 10px 0 0; font-size: 18px; color: var(--muted); }
+.vr-num b { color: var(--accent-hi); font-size: 26px; }
+.vr-more { margin-top: 18px; gap: 6px 22px !important; }
+.vr-link { background: none; border: 0; padding: 8px 0; font: 700 17px/1.2 var(--font); color: var(--accent-hi); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.vr-bar { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 6px; }
+.vr-ic { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(8, 4, 3, .55); color: var(--text); cursor: pointer; }
+.vr-ic:hover { background: rgba(8, 4, 3, .85); }
+.vr-ic svg { width: 22px; height: 22px; }
+.vr-p { visibility: hidden; }
+.vr.is-on .vr-p { visibility: visible; }
+.vr-about h1 { font-size: clamp(40px, 5vw, 72px); margin: 0 0 8px; }
+.playside { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px); align-items: center; padding-top: clamp(56px, 8vw, 104px); padding-bottom: clamp(56px, 8vw, 104px); }
+.playside h2 { font-size: clamp(38px, 5.2vw, 72px); line-height: .96; margin: 0; }
+.playside p { margin: 18px 0 26px; font-size: 20px; color: var(--muted); }
+.playside img { display: block; width: 100%; height: auto; border-radius: 10px; }
+@media (max-width: 900px) { .playside { grid-template-columns: minmax(0, 1fr); } .playside p { font-size: 18px; } }
+@media (max-width: 700px) {
+  .vr { aspect-ratio: 3 / 4; max-width: none; }
+  .vr-ui.is-open { background: rgba(8, 4, 3, .72); }
+}
+@media (max-height: 480px) { .vr-box h2 { font-size: 40px; } .vr-lead { margin: 6px 0 12px; font-size: 16px; } .vr-how { margin-top: 12px; font-size: 14px; } .vr-ui { padding-top: 10px; padding-bottom: 10px; } .vr-small { margin-top: 8px; font-size: 14px; } }
