@@ -711,7 +711,7 @@
     "price": "€7.50",
     "priceCents": 750,
     "releaseDate": "2026-12-28",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "dor-v",
     "coop": false,
