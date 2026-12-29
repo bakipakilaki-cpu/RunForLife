@@ -29,7 +29,7 @@ const abs = (p) => site.url + p;
 const hashOf = (file) => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
 const CSSV = hashOf(path.join(SRC, 'assets/css/site.css'));
 const JSV = hashOf(path.join(SRC, 'assets/js/site.js'));
-const VRV = hashOf(path.join(SRC, 'assets/js/veil-run.js'));
+const VRV = hashOf(path.join(SRC, 'assets/js/run-for-life-2d.js'));
 const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const released = (g) => g.status === 'released';
 // A paid game: "priceCents" and "paidAssets" (locked files, only the PB Studios App opens them) instead of "assets".
@@ -407,9 +407,9 @@ function pageHome() {
 </section>
 
 <section class="wrap playside">
-  <a class="playside-img" href="/play/"><img src="/assets/games/veil-run/veil-run.webp" width="1600" height="900" alt="Veil Run: Stefan and Luka run through a dark cave with a lantern" loading="lazy"></a>
+  <a class="playside-img" href="/play/"><img src="/assets/games/run-for-life-2d/cover.webp" width="1600" height="900" alt="Run For Life 2D: Stefan and Luka run through a dark cave with a lantern" loading="lazy"></a>
   <div>
-    <h2>Got five minutes? Play Veil Run here.</h2>
+    <h2>Got five minutes? Play Run For Life 2D here.</h2>
     <p>A small free game right in your browser. Stefan and Luka share one lantern, and the dark is right behind them. Alone or two on one screen, on a computer or a phone.</p>
     <a class="btn btn-primary" href="/play/"><span>Play now</span></a>
   </div>
@@ -858,13 +858,13 @@ function pagePost(n) {
   });
 }
 
-/* A small browser game (src/assets/js/veil-run.js). It loads only here. */
+/* A small browser game (src/assets/js/run-for-life-2d.js). It loads only here. */
 function pagePlay() {
   const g = games[0];
   const body = `
-<section class="vr-stage"><div class="vr" data-veilrun><noscript><p>Veil Run needs JavaScript.</p></noscript></div></section>
+<section class="vr-stage"><div class="vr" data-veilrun><noscript><p>Run For Life 2D needs JavaScript.</p></noscript></div></section>
 <section class="wrap section vr-about">
-  <h1>Veil Run</h1>
+  <h1>Run For Life 2D</h1>
   <p class="lead">Stefan and Luka run through the four worlds of ${esc(g.shortTitle)} with one lantern. Its light is their life: sparks and oil feed it, every fall costs some of it, and when it goes out, the Veil has them.</p>
   <div class="values">
     <div class="value"><h2>Leave no one behind</h2><p>When one of them falls, jump and catch his light before the ring runs out.</p></div>
@@ -873,11 +873,11 @@ function pagePlay() {
   </div>
   <div class="tipbox"><div><h2>Want the whole story?</h2><p>${esc(g.title)} is a full 3D adventure for one or two players. It is free for Windows, macOS and Linux.</p></div><a class="btn btn-primary" href="/games/${g.slug}/">${I.download}<span>Get the full game free</span></a></div>
 </section>
-<script src="/assets/js/veil-run.js?v=${VRV}" defer></script>`;
+<script src="/assets/js/run-for-life-2d.js?v=${VRV}" defer></script>`;
   return layout({
-    path: '/play/', title: 'Veil Run: free browser game for 1 or 2 players | PB Studios', description: 'Play Veil Run free in your browser. A father, a son and one lantern run through dark caves. For one or two players, on a computer or a phone.',
-    image: '/assets/games/veil-run/og.jpg', imageAlt: 'Veil Run: Stefan and Luka run through a dark cave with a lantern', active: '/play/', body,
-    jsonld: [ldBreadcrumbs([['Store', '/'], ['Play', '/play/']]), { '@type': 'VideoGame', name: 'Veil Run', url: abs('/play/'), image: abs('/assets/games/veil-run/og.jpg'), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', availability: 'https://schema.org/InStock' }, publisher: { '@id': abs('/#organization') } }],
+    path: '/play/', title: 'Run For Life 2D: free browser game for 1 or 2 players | PB Studios', description: 'Play Run For Life 2D free in your browser. A father, a son and one lantern run through dark caves. For one or two players, on a computer or a phone.',
+    image: '/assets/games/run-for-life-2d/og.jpg', imageAlt: 'Run For Life 2D: Stefan and Luka run through a dark cave with a lantern', active: '/play/', body,
+    jsonld: [ldBreadcrumbs([['Store', '/'], ['Play', '/play/']]), { '@type': 'VideoGame', name: 'Run For Life 2D', url: abs('/play/'), image: abs('/assets/games/run-for-life-2d/og.jpg'), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', availability: 'https://schema.org/InStock' }, publisher: { '@id': abs('/#organization') } }],
   });
 }
 

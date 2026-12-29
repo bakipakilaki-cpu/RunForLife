@@ -1,4 +1,4 @@
-/* Veil Run: the small browser game on /play/. One file, no libraries, no network.
+/* Run For Life 2D: the small browser game on /play/. One file, no libraries, no network.
    Part 1 (Sim) is the rules and knows nothing about the screen, so tests can run it in Node.
    Part 2 draws, plays sound and reads keys, touches and controllers. All art and sound is made by this code. */
 (function () {
@@ -220,7 +220,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = { Sim, B
 /* ================= 2. words ================= */
 const SRB = document.documentElement.lang === 'sr';
 const T = SRB ? {
-  title: 'Beg iz Koprene', lead: 'Otac, sin i jedna lampa. Ne dajte da se ugasi.',
+  title: 'Run For Life 2D', lead: 'Otac, sin i jedna lampa. Ne dajte da se ugasi.',
   one: '1 igrač', two: '2 igrača', worlds: ['Crni rudnik', 'Pećine plača', 'Kosturnica', 'Kapija Koprene'],
   boss: { foreman: 'Nadzornik', weeper: 'Naričača', nest: 'Gnezdo puzavaca', warden: 'Šuplji čuvar' },
   m: 'm', best: 'Rekord', sparks: 'iskri', pause: 'Pauza', go: 'Nastavi', mute: 'Zvuk', full: 'Ceo ekran', quit: 'Meni',
@@ -228,12 +228,12 @@ const T = SRB ? {
   ran: 'Pretrčali ste', again: 'Trči ponovo', shrine: 'Od svetilišta:', on: 'Trči dalje, brže', share: 'Podeli', copied: 'Kopirano',
   full3d: 'Preuzmi celu igru besplatno', full3dUrl: '/sr/games/run-for-life/', wintext: 'Prošli ste kroz portal. Otac i sin, jedan pored drugog.',
   overtext: { dark: 'Skupljajte iskre i ulje, one hrane lampu.', lost: 'Kad jedan padne, skoči i uhvati njegovo svetlo.' },
-  shareText: (m, w) => (w ? `Pobegli smo iz Koprene! ${m} m u igri Beg iz Koprene.` : `${m} m u igri Beg iz Koprene. Možeš li dalje?`),
+  shareText: (m, w) => (w ? `Pobegli smo iz Koprene! ${m} m u igri Run For Life 2D.` : `${m} m u igri Run For Life 2D. Možeš li dalje?`),
   h1: ['Skok', 'Klizanje'], k1: ['Razmak ili ↑', '↓'], k2: ['Stefan: W i S', 'Luka: ↑ i ↓'], t1: ['Dodirni', 'Prevuci nadole'], t2: ['Desna strana: Stefan', 'Leva strana: Luka'],
   pad: 'Radi i sa kontrolerom.', turn: 'Okreni telefon vodoravno za širi pogled.', tips: { jump: 'SKOČI', down: 'KLIZAJ', wisp: ['Uhvati Stefanovo svetlo!', 'Uhvati Lukino svetlo!'], stomp: 'Skoči na puzavca', shrine: 'Svetilište: odavde možete ponovo' },
-  aria: 'Igra Beg iz Koprene: Stefan i Luka trče kroz mračnu pećinu sa lampom',
+  aria: 'Igra Run For Life 2D: Stefan i Luka trče kroz mračnu pećinu sa lampom',
 } : {
-  title: 'Veil Run', lead: 'A father, a son and one lantern. Don’t let it go out.',
+  title: 'Run For Life 2D', lead: 'A father, a son and one lantern. Don’t let it go out.',
   one: '1 player', two: '2 players', worlds: ['The Black Mine', 'The Weeping Caves', 'The Bone Hollow', 'The Veil Gate'],
   boss: { foreman: 'The Foreman', weeper: 'The Weeper', nest: 'The crawler nest', warden: 'The Hollow Warden' },
   m: 'm', best: 'Best', sparks: 'sparks', pause: 'Paused', go: 'Continue', mute: 'Sound', full: 'Full screen', quit: 'Menu',
@@ -241,10 +241,10 @@ const T = SRB ? {
   ran: 'You ran', again: 'Run again', shrine: 'From the shrine:', on: 'Keep running, faster', share: 'Share', copied: 'Copied',
   full3d: 'Get the full game free', full3dUrl: '/games/run-for-life/', wintext: 'You made it through the portal. Father and son, side by side.',
   overtext: { dark: 'Sparks and oil feed the lantern. Grab what you can.', lost: 'When one falls, jump and catch his light.' },
-  shareText: (m, w) => (w ? `We escaped the Veil! ${m} m in Veil Run.` : `${m} m in Veil Run. Can you get further?`),
+  shareText: (m, w) => (w ? `We escaped the Veil! ${m} m in Run For Life 2D.` : `${m} m in Run For Life 2D. Can you get further?`),
   h1: ['Jump', 'Slide'], k1: ['Space or ↑', '↓'], k2: ['Stefan: W and S', 'Luka: ↑ and ↓'], t1: ['Tap', 'Swipe down'], t2: ['Right side: Stefan', 'Left side: Luka'],
   pad: 'Controllers work too.', turn: 'Turn your phone sideways for a wider view.', tips: { jump: 'JUMP', down: 'SLIDE', wisp: ['Catch Stefan’s light!', 'Catch Luka’s light!'], stomp: 'Jump on the crawler', shrine: 'Shrine: you can start again from here' },
-  aria: 'Veil Run: Stefan and Luka run through a dark cave with a lantern',
+  aria: 'Run For Life 2D: Stefan and Luka run through a dark cave with a lantern',
 };
 
 const root = document.querySelector('[data-veilrun]');
