@@ -1,0 +1,34 @@
+# Puts app files that GitHub has already built into a release, without sending them through a home connection.
+# For when GitHub has no free Mac: build the Mac files with App/scripts/build-mac.sh, make a draft release with
+# them, cancel the waiting run, then:
+#   gh workflow run app-attach.yml -f run_id=<number of the App builds run> -f tag=app-v1.2.3
+name: Attach app files
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "Number of the App builds run", required: true }
+      tag: { description: "Release to put the files in, for example app-v1.2.3", required: true }
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Only files built from this tag
+        run: |
+          [[ "$TAG" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN" =~ ^[0-9]+$ ]]
+          test "$(gh run view "$RUN" --json headBranch -q .headBranch)" = "$TAG"
+      - run: gh run download "$RUN" -D out -p 'app-*'
+      - run: |
+          sha256sum out/*/*
+          gh release upload "$TAG" out/*/* --clobber
