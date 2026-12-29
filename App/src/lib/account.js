@@ -253,6 +253,22 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
   }
 
   /* ---------- actions the window can ask for ---------- */
+  // A game knows its player by this number only, so two accounts on one computer do not share a garage.
+  const playerId = (uid) => crypto.createHash('sha256').update('pbs-player:' + uid).digest('hex').slice(0, 16);
+  const savePath = (uid, slug) => `progress/${uid}/${slug}/saves/main`;
+  const playing = (player) => {
+    if (!session || info.status !== 'signedIn' || player !== playerId(session.uid)) throw fail('denied');
+    return session.uid;
+  };
+  // Reads or writes with the version tag of the database: a write with an old tag is refused (412).
+  async function withTag(url, opts) {
+    let r, body;
+    try { r = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) }); body = await r.json(); } catch { throw fail('no-connection'); }
+    if (r.status === 412) return { newer: true };
+    if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'denied' : `HTTP ${r.status}`);
+    return { etag: r.headers.get('etag'), body };
+  }
+
   // Pays for one thing from a game's own shop (buyItem below).
   async function payItem(slug, item, seen) {
     const uid = session.uid;
@@ -401,7 +417,7 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       const bought = Object.entries(mine || {});
       const isPack = (p) => p.includes('~');
       return {
-        username: session.cache ? session.cache.username : '', credits: (wallet && wallet.balance) || 0,
+        player: playerId(uid), username: session.cache ? session.cache.username : '', credits: (wallet && wallet.balance) || 0,
         admin: extra === true || (session.email === ADMIN_EMAIL && info.emailVerified === true), verified: !!badge,
         shop: Object.fromEntries(Object.entries(items || {}).filter(([, i]) => i.published).map(([id, i]) => [id, { priceCents: i.priceCents, kind: i.kind }])),
         owned: bought.filter(([id]) => !isPack(id)).map(([, p]) => p.itemId),
@@ -416,6 +432,23 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       if (buying) throw fail('busy');
       buying = true;
       try { return await payItem(slug, item, seen); } finally { buying = false; }
+    },
+    // What the player has in a game (Coins, cars, colors) lives in progress/<uid>/<game>/saves/<slot>. A save only
+    // goes in if nothing newer is there: "seen" is the savedAt the game last saw. Otherwise the game gets the
+    // newer one back, puts both together and tries again.
+    loadGame: async (slug, player) => {
+      const uid = playing(player);
+      return { save: (await dbGet(savePath(uid, slug))) || null };
+    },
+    saveGame: async (slug, player, data, seen) => {
+      const uid = playing(player);
+      if (typeof data !== 'string' || !data || data.length > 60000) throw fail('denied');
+      const url = dbUrl(savePath(uid, slug), await token());
+      const { etag, body } = await withTag(url, { headers: { 'X-Firebase-ETag': 'true' } });
+      if (((body && body.savedAt) || 0) !== seen) return { save: body || null };
+      const put = await withTag(url, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'if-match': etag }, body: JSON.stringify({ data, savedAt: NOW }) });
+      if (put.newer) return { save: (await dbGet(savePath(uid, slug))) || null };
+      return { savedAt: put.body.savedAt };
     },
     collectPack: async (slug, id) => {
       if (!session || !/^[a-z0-9_-]{1,40}~[a-z0-9]{1,40}$/.test(id)) throw fail('denied');

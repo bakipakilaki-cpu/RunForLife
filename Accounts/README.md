@@ -40,7 +40,7 @@ gift codes, download links, orders, wallets and billing.
 | `friends/<uid>/<friendUid>` = true | player | the receiver of a request, on accept (both sides in one write) |
 | `blocked/<uid>/<otherUid>` = true | player | player |
 | `calls/<callId>` WebRTC offer/answer/candidates, `callInbox/<uid>/<callId>` | the two friends | friends only |
-| `progress/<uid>/<gameId>` `{strength, playSeconds, updatedAt, trophies/<id>, saves/<slot>{data, savedAt, label}}` | player | player (game must be in the catalog) |
+| `progress/<uid>/<gameId>` `{strength, playSeconds, updatedAt, trophies/<id>, saves/<slot>{data, savedAt, label}}` | player | player (game must be in the catalog). Drivers of Race keeps Coins, cars and colors in slot `main` |
 | `library/<uid>/<gameId>` `{source, at, ref, orderId}` | player | admin, or player for: free game, gift code, credits |
 | `wallets/<uid>` `{balance, installBonusAt, installPlatform, earnedCents, paidCents, lastSpend}` | player | admin; player only for the bonus and spending |
 | `giftCodes/<CODE>` `{gameId, maxUses, uses, active, expiresAt, event, note, createdAt}` | a player who knows the code (no listing) | admin; players only add 1 to `uses` when redeeming |

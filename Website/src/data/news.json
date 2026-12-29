@@ -1,5 +1,22 @@
 [
   {
+    "slug": "drivers-of-race-saves-in-your-account",
+    "date": "2026-12-29",
+    "title": "Drivers of Race now saves to your account",
+    "excerpt": "Your Coins, cars and colors follow your PB Studios account to every computer. You can also buy Coins with credits.",
+    "image": "/assets/games/drivers-of-race/hero.webp",
+    "imageAlt": "A red car turns in behind a purple one over red and white kerbs",
+    "body": [
+      "Drivers of Race 0.1.2 is out for Windows, macOS and Linux.",
+      "Your Coins, cars, colors and ratings are now saved to your PB Studios account. Sign in on another computer and everything is there. If you play on two computers, the Coins you win on both are added up.",
+      "In the garage you can now buy Coins with PB Studios credits: 2,500 for €1.00, 8,000 for €2.50 or 20,000 for €5.00. You can still win everything by racing.",
+      "The game now also starts with the PB Studios intro. Any button skips it.",
+      "Update the PB Studios App to version 1.3.2 first: saving to your account needs it."
+    ],
+    "link": "/games/drivers-of-race/",
+    "linkText": "See Drivers of Race"
+  },
+  {
     "slug": "drivers-of-race-out-now",
     "date": "2026-12-28",
     "title": "Drivers of Race is out now",

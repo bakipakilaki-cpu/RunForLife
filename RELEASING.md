@@ -33,7 +33,8 @@ which this repository ignores). Never put its code or unlocked files here: this 
 3. Set the version in `Website/src/data/games.json`, `cd Website && npm run deploy`, commit `App/src/catalog.fallback.json`.
 
 The price is in two places: `Website/src/data/games.json` (what the pages show) and the database, `catalog/drivers-of-race`
-(what players really pay). Prices of the cars are in the database, `shop/drivers-of-race`.
+(what players really pay). Prices of the cars and Coin packs are in the database, `shop/drivers-of-race`; a new pack also
+needs its amount in `DriversOfRace/scripts/autoload/garage.gd` (`PACKS`).
 
 ## The first release, for reference
 

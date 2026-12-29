@@ -625,7 +625,7 @@
  "Free World": "Slobodan svet",
  "English and Serbian (Srpski)": "Engleski i srpski",
  "The car has weight. Brake late and it slides, turn too hard and the front tires give up, press the gas too early and the back comes around. ABS, traction control and stability control help you, and you can turn them off.": "Automobil ima težinu. Zakoči kasno i proklizaće, skreni prejako i prednje gume popuštaju, daj gas prerano i zadnji kraj krene. ABS i kontrola proklizavanja i stabilnosti ti pomažu, a možeš da ih isključiš.",
- "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors.": "Trkaj se na stazi Lipa Ring od 4,3 km, po suncu, uveče ili po kiši. Botovi koče prerano, promaše krivinu i bore se za svoje mesto, baš kao ljudi. Osvajaj novčiće i kupuj druge automobile i nove boje.",
+ "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors. Your Coins and cars are saved to your PB Studios account, so you find them on every computer.": "Trkaj se na stazi Lipa Ring od 4,3 km, po suncu, uveče ili po kiši. Botovi koče prerano, promaše krivinu i bore se za svoje mesto, baš kao ljudi. Osvajaj novčiće i kupuj druge automobile i nove boje. Novčići i automobili se čuvaju na tvom PB Studios nalogu, pa te čekaju na svakom računaru.",
  "This is an early version: one circuit, eight cars that share one body shape, and the free world. More tracks and cars are planned, and new versions are included in the price.": "Ovo je rana verzija: jedna staza, osam automobila koji dele isti oblik karoserije i slobodan svet. U planu je još staza i automobila, a nove verzije su uključene u cenu.",
  "Bots that make mistakes": "Botovi koji greše",
  "Rookie, Pro or Champion. Race up to seven of them, or one in a 1v1 duel. Beat your rival for extra Coins.": "Početnik, Pro ili Šampion. Trkaj se protiv najviše sedam njih ili protiv jednog u duelu 1 na 1. Pobedi rivala za dodatne novčiće.",
@@ -634,7 +634,7 @@
  "Free world": "Slobodan svet",
  "A ring road, a town, a mountain road, a lake and an old airfield. Find the 30 red discs and beat your own speed at the speed traps.": "Kružni put, grad, planinski put, jezero i stari aerodrom. Pronađi 30 crvenih diskova i obori svoju brzinu na radarima.",
  "Garage": "Garaža",
- "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can also use PB Studios credits.": "Osam automobila od 480 do 1050 KS, svaki sa svojom težinom, motorom i prianjanjem. Kupuj ih novčićima koje osvojiš. Ako neki želiš ranije, možeš i PB Studios kreditima.",
+ "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can use PB Studios credits, for the car or for more Coins.": "Osam automobila od 480 do 1050 KS, svaki sa svojom težinom, motorom i prianjanjem. Kupuj ih novčićima koje osvojiš. Ako neki želiš ranije, možeš da koristiš PB Studios kredite, za auto ili za još novčića.",
  "Drive your way": "Vozi kako voliš",
  "Wheel and pedals, controller, mouse or keyboard. Set how strongly the car turns, from 1 to 10, and test every input in the game.": "Volan i pedale, kontroler, miš ili tastatura. Podesi koliko jako automobil skreće, od 1 do 10, i isprobaj svaku komandu u igri.",
  "Sun, evening and rain": "Sunce, veče i kiša",
@@ -733,5 +733,12 @@
  "Show image 8: A road between tall pine trees in the free world": "Prikaži sliku 8: Put između visokih borova u slobodnom svetu",
  "Show image 9: The garage with the Vantor One and its numbers": "Prikaži sliku 9: Garaža sa automobilom Vantor One i njegovim podacima",
  "Screenshot: evening": "Slika: veče",
- "In your library": "U tvojoj biblioteci"
+ "In your library": "U tvojoj biblioteci",
+ "Drivers of Race now saves to your account": "Drivers of Race sada čuva napredak na tvom nalogu",
+ "Your Coins, cars and colors follow your PB Studios account to every computer. You can also buy Coins with credits.": "Novčići, automobili i boje prate tvoj PB Studios nalog na svaki računar. Novčiće možeš i da kupiš kreditima.",
+ "Drivers of Race 0.1.2 is out for Windows, macOS and Linux.": "Drivers of Race 0.1.2 je stigao za Windows, macOS i Linux.",
+ "Your Coins, cars, colors and ratings are now saved to your PB Studios account. Sign in on another computer and everything is there. If you play on two computers, the Coins you win on both are added up.": "Tvoji novčići, automobili, boje i ocene sada se čuvaju na tvom PB Studios nalogu. Prijavi se na drugom računaru i sve te čeka. Ako igraš na dva računara, novčići osvojeni na oba se sabiraju.",
+ "In the garage you can now buy Coins with PB Studios credits: 2,500 for €1.00, 8,000 for €2.50 or 20,000 for €5.00. You can still win everything by racing.": "U garaži sada možeš da kupiš novčiće PB Studios kreditima: 2.500 za 1,00 €, 8.000 za 2,50 € ili 20.000 za 5,00 €. I dalje sve možeš da osvojiš u trkama.",
+ "The game now also starts with the PB Studios intro. Any button skips it.": "Igra sada počinje PB Studios uvodom. Bilo koje dugme ga preskače.",
+ "Update the PB Studios App to version 1.3.2 first: saving to your account needs it.": "Prvo ažuriraj PB Studios aplikaciju na verziju 1.3.2: potrebna je za čuvanje na nalogu."
 }

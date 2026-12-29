@@ -711,7 +711,7 @@
     "price": "€7.50",
     "priceCents": 750,
     "releaseDate": "2026-12-28",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "dor-v",
     "coop": false,
@@ -796,7 +796,7 @@
     ],
     "about": [
       "The car has weight. Brake late and it slides, turn too hard and the front tires give up, press the gas too early and the back comes around. ABS, traction control and stability control help you, and you can turn them off.",
-      "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors.",
+      "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors. Your Coins and cars are saved to your PB Studios account, so you find them on every computer.",
       "This is an early version: one circuit, eight cars that share one body shape, and the free world. More tracks and cars are planned, and new versions are included in the price."
     ],
     "highlights": [
@@ -814,7 +814,7 @@
       },
       {
         "title": "Garage",
-        "text": "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can also use PB Studios credits."
+        "text": "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can use PB Studios credits, for the car or for more Coins."
       },
       {
         "title": "Drive your way",

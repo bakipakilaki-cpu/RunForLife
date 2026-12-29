@@ -90,6 +90,22 @@ async function player(name, email) {
     ok('not enough credits', (await call('/buy', { item: 'crimson_coat', priceCents: me.shop.crimson_coat.priceCents })).error === 'credits');
     ok('unknown item', !!(await call('/buy', { item: '../x', priceCents: 1 })).error);
   }
+  // Saves in the account: two computers, one player.
+  if (!process.env.GAME_TEST) {
+    const player = (await call('/me')).player;
+    ok('the game gets a number for the player, not the account id', /^[0-9a-f]{16}$/.test(player) && !uid.includes(player));
+    ok('a new player has no save', (await call('/load', { player })).save === null);
+    const one = await call('/save', { player, data: '{"coins":5}', seen: 0 });
+    ok('the first save goes in', one.savedAt > 0 && (await peek(`progress/${uid}/run-for-life/saves/main/data`)) === '{"coins":5}', JSON.stringify(one));
+    const old = await call('/save', { player, data: '{"coins":1}', seen: 0 });
+    ok('an old computer does not write over it, but gets the newer save', !old.savedAt && old.save.data === '{"coins":5}' && old.save.savedAt === one.savedAt);
+    const two = await call('/save', { player, data: '{"coins":9}', seen: one.savedAt });
+    ok('the next save goes in', two.savedAt >= one.savedAt && (await call('/load', { player })).save.data === '{"coins":9}');
+    const race = await Promise.all(['a', 'b'].map((x) => acc.saveGame('run-for-life', player, `"${x}"`, two.savedAt)));
+    ok('two at the same moment: one goes in, the other is told', race.filter((x) => x.savedAt).length === 1 && race.filter((x) => x.save).length === 1, JSON.stringify(race));
+    ok('another player cannot use this save', (await call('/load', { player: '0'.repeat(16) })).error === 'denied' && (await call('/save', { player: '', data: 'x', seen: 0 })).error === 'denied');
+    ok('a save that is too big is refused', (await call('/save', { player, data: 'x'.repeat(60001), seen: 0 })).error === 'denied');
+  }
   link.close();
 
   // A paid game: bought with credits, once, for the price in the store.
