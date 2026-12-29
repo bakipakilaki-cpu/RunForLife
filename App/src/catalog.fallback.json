@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-28T22:17:31.635Z",
+ "generated": "2026-12-29T10:12:26.209Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -892,6 +892,56 @@
    },
    "paidVersions": [
     {
+     "version": "0.1.2",
+     "tag": "dor-v0.1.2",
+     "date": "2026-12-29",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.2/DriversOfRace-Windows.pbs",
+       "size": 55067210,
+       "locked": true,
+       "sha256": "28eb0d995e224cdf4974db9ad868504eeea7524c360829633da76ebb805311af"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.2/DriversOfRace-macOS.pbs",
+       "size": 78042087,
+       "locked": true,
+       "sha256": "5f703fccccfc89e58805aad7dccc15f5ab223fb0a73cb56f3ac22c4b9670d44a"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.2/DriversOfRace-Linux.pbs",
+       "size": 45398385,
+       "locked": true,
+       "sha256": "1d337d8040d6adcbb54c34a889d730ee9d2971bace1a8f8b7c63bea095c74680"
+      }
+     }
+    },
+    {
+     "version": "0.1.1",
+     "tag": "dor-v0.1.1",
+     "date": "2026-12-29",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.1/DriversOfRace-Windows.pbs",
+       "size": 54886963,
+       "locked": true,
+       "sha256": "b66f829769fac321569b5a9cab8b2d532acc0ec4ddcf672150cb79454dabd2bb"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.1/DriversOfRace-macOS.pbs",
+       "size": 77862098,
+       "locked": true,
+       "sha256": "07cbea599dfa3a3614665fa6aff93071966444fab997480e6e9b3e717e815135"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.1/DriversOfRace-Linux.pbs",
+       "size": 45218141,
+       "locked": true,
+       "sha256": "7530acd3411fbc8d4e7d8422c75eed9fcea5b34a8c869569d6e9b22f86212e0b"
+      }
+     }
+    },
+    {
      "version": "0.1.0",
      "tag": "dor-v0.1.0",
      "date": "2026-12-28",
@@ -981,7 +1031,7 @@
      "summary": "A realistic racing game. Race seven bots on a 4.3 km circuit, let the game rate your driving, or just drive through a free world with a town, a mountain and a lake.",
      "about": [
       "The car has weight. Brake late and it slides, turn too hard and the front tires give up, press the gas too early and the back comes around. ABS, traction control and stability control help you, and you can turn them off.",
-      "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors.",
+      "Race on Lipa Ring, a 4.3 km circuit, on a sunny day, in the evening or in the rain. The bots brake too early, miss corners and fight for their place, like people do. Win Coins and buy the other cars and new colors. Your Coins and cars are saved to your PB Studios account, so you find them on every computer.",
       "This is an early version: one circuit, eight cars that share one body shape, and the free world. More tracks and cars are planned, and new versions are included in the price."
      ],
      "genres": [
@@ -1011,7 +1061,7 @@
       },
       {
        "title": "Garage",
-       "text": "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can also use PB Studios credits."
+       "text": "Eight cars from 480 to 1050 hp, each with its own weight, engine and grip. Buy them with the Coins you win. If you want one sooner, you can use PB Studios credits, for the car or for more Coins."
       },
       {
        "title": "Drive your way",
@@ -1124,7 +1174,7 @@
      "summary": "Realistična igra trka. Trkaj se protiv sedam botova na stazi od 4,3 km, pusti igru da oceni tvoju vožnju ili samo vozi kroz slobodan svet sa gradom, planinom i jezerom.",
      "about": [
       "Automobil ima težinu. Zakoči kasno i proklizaće, skreni prejako i prednje gume popuštaju, daj gas prerano i zadnji kraj krene. ABS i kontrola proklizavanja i stabilnosti ti pomažu, a možeš da ih isključiš.",
-      "Trkaj se na stazi Lipa Ring od 4,3 km, po suncu, uveče ili po kiši. Botovi koče prerano, promaše krivinu i bore se za svoje mesto, baš kao ljudi. Osvajaj novčiće i kupuj druge automobile i nove boje.",
+      "Trkaj se na stazi Lipa Ring od 4,3 km, po suncu, uveče ili po kiši. Botovi koče prerano, promaše krivinu i bore se za svoje mesto, baš kao ljudi. Osvajaj novčiće i kupuj druge automobile i nove boje. Novčići i automobili se čuvaju na tvom PB Studios nalogu, pa te čekaju na svakom računaru.",
       "Ovo je rana verzija: jedna staza, osam automobila koji dele isti oblik karoserije i slobodan svet. U planu je još staza i automobila, a nove verzije su uključene u cenu."
      ],
      "genres": [
@@ -1154,7 +1204,7 @@
       },
       {
        "title": "Garaža",
-       "text": "Osam automobila od 480 do 1050 KS, svaki sa svojom težinom, motorom i prianjanjem. Kupuj ih novčićima koje osvojiš. Ako neki želiš ranije, možeš i PB Studios kreditima."
+       "text": "Osam automobila od 480 do 1050 KS, svaki sa svojom težinom, motorom i prianjanjem. Kupuj ih novčićima koje osvojiš. Ako neki želiš ranije, možeš da koristiš PB Studios kredite, za auto ili za još novčića."
       },
       {
        "title": "Vozi kako voliš",
