@@ -1,5 +1,22 @@
 [
   {
+    "slug": "mouysu-is-here",
+    "date": "2026-12-31",
+    "title": "MOUYSU is here: welcome to Kotsa City",
+    "excerpt": "Our first open-world game is out. One city by the sea, 100 cars and motorcycles, jobs, banks and police. It costs €10.00.",
+    "image": "/assets/games/mouysu/hero.webp",
+    "imageAlt": "A red sports car on a wet street at night with two police cars behind it",
+    "body": [
+      "MOUYSU is an open-world action game. You arrive in Kotsa City with a little money and a car, and from there it is up to you.",
+      "Drive 100 cars and motorcycles, sail, fly, take jobs, race, rob three banks and get away from the police. Buy weapons, clothes, cars and places to live. Your phone, a weapon wheel and full controller support are in it from the first day.",
+      "Your progress is saved in your PB Studios account. You earn money in the game by playing. If you want more at once, you can buy it with credits, but you never have to.",
+      "This is an early version, and we keep working on it. New versions are included in the price. We recommend the game for players aged 16 and over.",
+      "And there is one more thing in the city that we do not tell you about."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "impostor-in-the-sky-sounds-and-serbian",
     "date": "2026-12-30",
     "title": "Impostor In The Sky: sounds, Serbian and your own keys",

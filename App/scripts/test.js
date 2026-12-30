@@ -1,7 +1,8 @@
 /* Tests of the account link between the app and a running game, against the local Firebase emulators:
      cd accounts && npm run test:app
    Nothing here touches the real accounts. With GAME_TEST="<command>" the command runs with a real link
-   (used to try the shop inside the game itself). */
+   (used to try the shop inside the game itself). With GAME_SLUG=mouysu as well, that is the game: bought first,
+   for its real price, then started. */
 const Module = require('module');
 const fs = require('fs');
 const os = require('os');
@@ -46,15 +47,24 @@ async function player(name, email) {
   await seed(`admins/${uid}`, true);
   await seed(`verified/${uid}`, { at: 1 });
 
-  const link = await gamelink.open({ slug: 'run-for-life', account: acc });
+  const SLUG = process.env.GAME_SLUG || 'run-for-life';
+  if (SLUG !== 'run-for-life') {
+    const g = require('../../Website/src/data/games.json').find((x) => x.slug === SLUG) || { title: SLUG, priceCents: 1000 };
+    await seed(`catalog/${SLUG}`, { title: g.title, priceCents: g.priceCents, currency: 'EUR', published: true });
+    await seed(`shop/${SLUG}`, require('../../Accounts/shop.json')[SLUG]);
+    await seed(`wallets/${uid}/balance`, g.priceCents + 700);
+    await acc.buyGame(SLUG, g.priceCents);
+    ok('the game is bought', acc.owns(SLUG) && acc.info().credits === 700, `${acc.info().credits}`);
+  }
+  const link = await gamelink.open({ slug: SLUG, account: acc });
   const [port, secret] = link.env.split(':');
   const call = async (p, body = {}, headers = { 'X-PBS-Secret': secret }) => { const r = await fetch(`http://127.0.0.1:${port}${p}`, { method: 'POST', headers, body: JSON.stringify(body) }); return { code: r.status, ...(await r.json()) }; };
 
   ok('no secret, no answer', (await call('/me', {}, {})).code === 403);
   ok('a web page is refused', (await call('/me', {}, { 'X-PBS-Secret': secret, Origin: 'https://example.com' })).code === 403);
   const me = await call('/me');
-  ok('the game learns who plays', me.username === 'Tester' && me.credits === 1000 && me.admin === true && me.verified === true);
-  ok('the shop has looks and coins', !!me.shop.gold_mace && !!me.shop.coins_500);
+  ok('the game learns who plays', me.username === 'Tester' && me.credits === (SLUG === 'run-for-life' ? 1000 : 700) && me.admin === true && me.verified === true);
+  ok('the shop has its things', Object.keys(me.shop).length === Object.keys(require('../../Accounts/shop.json')[SLUG]).length);
   ok('no login data reaches the game', !/token|email|@/i.test(JSON.stringify(me)));
 
   if (process.env.GAME_TEST) {

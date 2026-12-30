@@ -36,6 +36,20 @@ The price is in two places: `Website/src/data/games.json` (what the pages show) 
 (what players really pay). Prices of the cars and Coin packs are in the database, `shop/drivers-of-race`; a new pack also
 needs its amount in `DriversOfRace/scripts/autoload/garage.gd` (`PACKS`).
 
+## MOUYSU (a paid game)
+
+The code is in the folder `Mouysu`, which has its own git and which this repository ignores. Never put its code or unlocked
+files here: this repository is public.
+
+1. Raise the version, run the tests, export and run `node publish/publish.mjs X.Y.Z`. All steps are in `Mouysu/README.md`.
+   It locks the three builds and puts them here as release `mouysu-vX.Y.Z` (never "Latest"). The key is in the accounts
+   database, `downloads/mouysu`. Keep it: without it no player can install.
+2. Set the version in `Website/src/data/games.json`, `cd Website && GITHUB_TOKEN=$(gh auth token) npm run deploy`, commit
+   `App/src/catalog.fallback.json`.
+
+What players pay is in the database, `catalog/mouysu`; the packs of game money are in `shop/mouysu` (a copy is in
+`Accounts/shop.json`). How much game money a pack gives is in `Mouysu/src/net/cloud.gd` (`PACKS`).
+
 ## Impostor In The Sky (a free online game)
 
 The game is in `Impostor In The Sky/`. Its releases have the tag `iits-vX.Y.Z` and are never "Latest" (that is always Run For Life I).

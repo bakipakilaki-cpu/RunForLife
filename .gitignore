@@ -46,5 +46,6 @@ Accounts/database-debug.log
 # Ads and files to upload by hand (only on this computer)
 Upload/
 
-# The paid game has its own private repository
+# The paid games are not in this public repository
 /DriversOfRace/
+/Mouysu/

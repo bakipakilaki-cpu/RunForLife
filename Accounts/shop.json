@@ -8,5 +8,10 @@
     "sun_scarf": { "title": "Luka's Sun Scarf", "priceCents": 50, "kind": "once", "published": true },
     "coins_500": { "title": "500 coins", "priceCents": 50, "kind": "pack", "published": true },
     "coins_1500": { "title": "1500 coins", "priceCents": 100, "kind": "pack", "published": true }
+  },
+  "mouysu": {
+    "cash_100k": { "title": "$100,000", "priceCents": 100, "kind": "pack", "published": true },
+    "cash_300k": { "title": "$300,000", "priceCents": 250, "kind": "pack", "published": true },
+    "cash_750k": { "title": "$750,000", "priceCents": 500, "kind": "pack", "published": true }
   }
 }
