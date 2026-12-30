@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T17:51:07.003Z",
+ "generated": "2026-12-30T23:55:29.395Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -2477,6 +2477,720 @@
       "path": "rounds",
       "op": "gte",
       "value": 50
+     }
+    }
+   ]
+  },
+  {
+   "slug": "mouysu",
+   "status": "released",
+   "repo": "bakipakilaki-cpu/RunForLife",
+   "tagPrefix": "mouysu-v",
+   "assets": {},
+   "priceCents": 1000,
+   "paidAssets": {
+    "windows": "MOUYSU-Windows.pbs",
+    "macos": "MOUYSU-macOS.pbs",
+    "linux": "MOUYSU-Linux.pbs"
+   },
+   "paidVersions": [
+    {
+     "version": "0.2.0",
+     "tag": "mouysu-v0.2.0",
+     "date": "2026-12-30",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.2.0/MOUYSU-Windows.pbs",
+       "size": 251213514,
+       "locked": true,
+       "sha256": "1be018189bf6a906d9da2c70d3d845b52bd2b1c179cec209fc7433d63eb0a912"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.2.0/MOUYSU-macOS.pbs",
+       "size": 273591464,
+       "locked": true,
+       "sha256": "274d53a4cfbcd65d2bb087bb317bd37c6a9bb139b375908000732af045e73416"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.2.0/MOUYSU-Linux.pbs",
+       "size": 241555601,
+       "locked": true,
+       "sha256": "11d5fb21a831e38ac4bed0d950e9de4bf5b7f1b2fed8a6d543bb1531082f24df"
+      }
+     }
+    }
+   ],
+   "launch": {
+    "windows": "MOUYSU.exe",
+    "macos": "MOUYSU.app",
+    "linux": "MOUYSU.x86_64"
+   },
+   "page": "https://pbstudios.web.app/games/mouysu/",
+   "icon": "https://pbstudios.web.app/assets/games/mouysu/icon-256.png",
+   "images": {
+    "capsule": "https://pbstudios.web.app/assets/games/mouysu/capsule.webp",
+    "wide": "https://pbstudios.web.app/assets/games/mouysu/wide.webp",
+    "hero": "https://pbstudios.web.app/assets/games/mouysu/hero.webp",
+    "heroCoop": "https://pbstudios.web.app/assets/games/mouysu/hero.webp",
+    "logo": "https://pbstudios.web.app/assets/games/mouysu/logo.webp",
+    "og": "https://pbstudios.web.app/assets/games/mouysu/og.jpg"
+   },
+   "screens": [
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/night-chase.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/night-chase-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/kotsa-bay.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/kotsa-bay-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/downtown.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/downtown-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/jump.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/jump-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/bank.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/bank-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/police.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/police-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/weapon-wheel.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/weapon-wheel-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/phone.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/phone-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/weapon-shop.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/weapon-shop-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/helicopter.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/helicopter-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/coast.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/coast-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/sunset.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/sunset-thumb.webp"
+    }
+   ],
+   "releaseDate": "2026-12-31",
+   "text": {
+    "en": {
+     "title": "MOUYSU",
+     "shortTitle": "MOUYSU",
+     "kind": "Base Game",
+     "price": "€10.00",
+     "tagline": "One city by the sea. What you do in it is up to you.",
+     "summary": "An open-world action game set in Kotsa City. Drive, fly, take jobs, rob a bank, get away from the police and buy your own place by the beach.",
+     "about": [
+      "Kotsa City is one open city: Downtown towers, the hotels of Kotsa Bay, the docks, quiet streets in the Heights and a long beach. Walk into it, take a car and go. A day passes, the lights come on, and sometimes it rains.",
+      "Take jobs from people in the city: races, deliveries, stunt jumps, car orders, an armored truck and three bank robberies. Or drive a taxi, rob a shop and see how long you can stay away from the police.",
+      "This is an early version made by a small studio. The city, the cars, the jobs and the police are all there, but there is no long story with acted scenes yet. New versions are included in the price."
+     ],
+     "genres": [
+      "Action",
+      "Open World"
+     ],
+     "features": [
+      "Single Player",
+      "Controller Support",
+      "Open World",
+      "Saves in Your Account",
+      "Ages 16 and Over"
+     ],
+     "players": "1",
+     "languages": "English",
+     "highlights": [
+      {
+       "title": "100 cars and motorcycles",
+       "text": "From small city cars to supercars. Steal them, buy them, tune and repaint them, and keep them in your garage. There are also speedboats and helicopters."
+      },
+      {
+       "title": "Rob a bank",
+       "text": "Three banks, each one harder. Get the van with the drill, open the vault, fill the bags and lose the police."
+      },
+      {
+       "title": "Up to five stars",
+       "text": "Patrol cars, roadblocks, a helicopter and officers on foot. Hide until they lose you, or pay for new paint."
+      },
+      {
+       "title": "26 weapons",
+       "text": "Buy them at Kotsa Arms, add parts and colors, and choose with the weapon wheel while the game slows down."
+      },
+      {
+       "title": "Your phone",
+       "text": "Messages, jobs, map, contacts, camera and your bank. Call a taxi, a mechanic or your own car."
+      },
+      {
+       "title": "Saved in your account",
+       "text": "The game saves by itself, and your progress is in your PB Studios account. Continue on another computer where you left off."
+      }
+     ],
+     "screens": [
+      "A red sports car on a wet street at night with two police cars behind it",
+      "The main character on a sunny street between palm trees and hotels in Kotsa Bay",
+      "A pink sports car drives through Downtown in the evening while police cars come closer",
+      "A motorcycle in the air above the beach at sunset",
+      "A bank robbery: people behind the counter hold up their hands",
+      "Three police officers and two police cars in Plaza Park",
+      "The weapon wheel, open in the middle of the game",
+      "The phone with messages, map, contacts and the bank",
+      "The weapon shop Kotsa Arms with its wall of weapons",
+      "Flying a helicopter over the lights of the city at night",
+      "The long beach of Kotsa City with hotels, blue water and a speedboat",
+      "The main character beside a sports car on the beach at sunset"
+     ],
+     "requirements": {
+      "note": "This early version was tested on a Mac with an M5 chip. On Windows and Linux it is new: start with Low graphics if your computer is older. The very first start prepares the graphics and can take a few minutes, after that it is fast.",
+      "windows": [
+       [
+        "OS",
+        "Windows 10 or 11 (64-bit)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan-capable GPU (GeForce GTX 1060 / Radeon RX 580 or better recommended)"
+       ],
+       [
+        "Storage",
+        "2 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional"
+       ]
+      ],
+      "macos": [
+       [
+        "OS",
+        "macOS 12 Monterey or newer"
+       ],
+       [
+        "Processor",
+        "Apple silicon (M1 or newer) or Intel"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Metal-capable GPU"
+       ],
+       [
+        "Storage",
+        "2 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional"
+       ]
+      ],
+      "linux": [
+       [
+        "OS",
+        "64-bit Linux (Ubuntu 22.04 or similar)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan drivers (recent Mesa or NVIDIA)"
+       ],
+       [
+        "Storage",
+        "2 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional"
+       ]
+      ]
+     }
+    },
+    "sr": {
+     "title": "MOUYSU",
+     "shortTitle": "MOUYSU",
+     "kind": "Osnovna igra",
+     "price": "€10.00",
+     "tagline": "Jedan grad na moru. Šta ćeš u njemu raditi, odlučuješ ti.",
+     "summary": "Akciona igra otvorenog sveta u gradu Kotsa City. Vozi, leti, prihvataj poslove, opljačkaj banku, pobegni policiji i kupi svoj stan kraj plaže.",
+     "about": [
+      "Kotsa City je jedan otvoren grad: kule u centru, hoteli u zalivu Kotsa Bay, dokovi, mirne ulice na brdu i duga plaža. Uđi u njega, uzmi auto i kreni. Dan prolazi, pale se svetla, a ponekad i pada kiša.",
+      "Prihvataj poslove od ljudi u gradu: trke, dostave, skokovi, automobili po narudžbini, oklopni kamion i tri pljačke banke. Ili vozi taksi, opljačkaj prodavnicu i vidi koliko dugo možeš da izmičeš policiji.",
+      "Ovo je rana verzija koju pravi mali studio. Grad, automobili, poslovi i policija su tu, ali još nema duge priče sa odglumljenim scenama. Nove verzije su uključene u cenu."
+     ],
+     "genres": [
+      "Akcija",
+      "Otvoreni svet"
+     ],
+     "features": [
+      "Jedan igrač",
+      "Podrška za kontroler",
+      "Otvoreni svet",
+      "Čuvanje na tvom nalogu",
+      "Od 16 godina"
+     ],
+     "players": "1",
+     "languages": "Engleski",
+     "highlights": [
+      {
+       "title": "100 automobila i motocikala",
+       "text": "Od malih gradskih do superautomobila. Kradi ih, kupuj, budži i farbaj, i čuvaj ih u svojoj garaži. Tu su i gliseri i helikopteri."
+      },
+      {
+       "title": "Opljačkaj banku",
+       "text": "Tri banke, svaka teža od prethodne. Nabavi kombi sa bušilicom, otvori sef, napuni torbe i pobegni policiji."
+      },
+      {
+       "title": "Do pet zvezdica",
+       "text": "Patrole, blokade puteva, helikopter i policajci na ulici. Sakrij se dok te ne izgube ili plati novu boju za auto."
+      },
+      {
+       "title": "26 oružja",
+       "text": "Kupi ih u prodavnici Kotsa Arms, dodaj delove i boje, i biraj ih na točku dok se igra usporava."
+      },
+      {
+       "title": "Tvoj telefon",
+       "text": "Poruke, poslovi, mapa, kontakti, kamera i tvoja banka. Pozovi taksi, mehaničara ili svoj auto."
+      },
+      {
+       "title": "Sačuvano na tvom nalogu",
+       "text": "Igra se čuva sama, a napredak je na tvom PB Studios nalogu. Na drugom računaru nastavi tamo gde si stao."
+      }
+     ],
+     "screens": [
+      "Crveni sportski automobil na mokroj ulici noću, iza njega dva policijska automobila",
+      "Glavni lik na sunčanoj ulici između palmi i hotela u zalivu Kotsa Bay",
+      "Roze sportski automobil vozi uveče kroz centar grada dok se policija približava",
+      "Motocikl u vazduhu iznad plaže u zalazak sunca",
+      "Pljačka banke: ljudi iza pulta drže ruke uvis",
+      "Tri policajca i dva policijska automobila u parku Plaza Park",
+      "Točak za izbor oružja, otvoren usred igre",
+      "Telefon sa porukama, mapom, kontaktima i bankom",
+      "Prodavnica oružja Kotsa Arms sa zidom punim oružja",
+      "Let helikopterom iznad gradskih svetala noću",
+      "Duga plaža grada Kotsa City sa hotelima, plavim morem i gliserom",
+      "Glavni lik pored sportskog automobila na plaži u zalazak sunca"
+     ],
+     "requirements": {
+      "note": "Ova rana verzija je isprobana na Macu sa M5 čipom. Na Windowsu i Linuxu je nova: ako ti je računar stariji, počni sa niskom grafikom (Low). Prvo pokretanje priprema grafiku i može da traje nekoliko minuta, a posle je brzo.",
+      "windows": [
+       [
+        "Sistem",
+        "Windows 10 ili 11 (64-bit)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafička sa podrškom za Vulkan (preporuka: GeForce GTX 1060 / Radeon RX 580 ili bolja)"
+       ],
+       [
+        "Prostor",
+        "2 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Nije obavezno"
+       ]
+      ],
+      "macos": [
+       [
+        "Sistem",
+        "macOS 12 Monterey ili noviji"
+       ],
+       [
+        "Procesor",
+        "Apple silicon (M1 ili noviji) ili Intel"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafika sa Metal podrškom"
+       ],
+       [
+        "Prostor",
+        "2 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Nije obavezno"
+       ]
+      ],
+      "linux": [
+       [
+        "Sistem",
+        "64-bitni Linux (Ubuntu 22.04 ili sličan)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Vulkan drajveri (noviji Mesa ili NVIDIA)"
+       ],
+       [
+        "Prostor",
+        "2 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Nije obavezno"
+       ]
+      ]
+     }
+    }
+   },
+   "versions": [],
+   "detect": {
+    "macosBundleId": "com.pbstudios.mouysu",
+    "userData": "MOUYSU",
+    "saves": "^progress\\.json$"
+   },
+   "trophies": [
+    {
+     "id": "job",
+     "icon": "flag",
+     "name": {
+      "en": "First Job",
+      "sr": "Prvi posao"
+     },
+     "text": {
+      "en": "Finish a job.",
+      "sr": "Završi jedan posao."
+     },
+     "when": {
+      "path": "jobs",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "jobs10",
+     "icon": "flag",
+     "name": {
+      "en": "Regular",
+      "sr": "Stalni radnik"
+     },
+     "text": {
+      "en": "Finish 10 jobs.",
+      "sr": "Završi 10 poslova."
+     },
+     "when": {
+      "path": "jobs",
+      "op": "gte",
+      "value": 10
+     }
+    },
+    {
+     "id": "jobs30",
+     "icon": "trophy",
+     "name": {
+      "en": "Hard Worker",
+      "sr": "Vredan radnik"
+     },
+     "text": {
+      "en": "Finish 30 jobs.",
+      "sr": "Završi 30 poslova."
+     },
+     "when": {
+      "path": "jobs",
+      "op": "gte",
+      "value": 30
+     }
+    },
+    {
+     "id": "stunt",
+     "icon": "wheel",
+     "name": {
+      "en": "Off the Ground",
+      "sr": "Iznad zemlje"
+     },
+     "text": {
+      "en": "Land a stunt jump.",
+      "sr": "Izvedi skok i doskoči."
+     },
+     "when": {
+      "path": "stunts",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "stunts25",
+     "icon": "wheel",
+     "name": {
+      "en": "Airborne",
+      "sr": "U vazduhu"
+     },
+     "text": {
+      "en": "Land 25 stunt jumps.",
+      "sr": "Izvedi 25 skokova."
+     },
+     "when": {
+      "path": "stunts",
+      "op": "gte",
+      "value": 25
+     }
+    },
+    {
+     "id": "escape",
+     "icon": "shield",
+     "name": {
+      "en": "Gone",
+      "sr": "Nestao bez traga"
+     },
+     "text": {
+      "en": "Escape the police.",
+      "sr": "Pobegni policiji."
+     },
+     "when": {
+      "path": "escapes",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "escapes10",
+     "icon": "shield",
+     "name": {
+      "en": "Hard to Catch",
+      "sr": "Neuhvatljiv"
+     },
+     "text": {
+      "en": "Escape the police 10 times.",
+      "sr": "Pobegni policiji 10 puta."
+     },
+     "when": {
+      "path": "escapes",
+      "op": "gte",
+      "value": 10
+     }
+    },
+    {
+     "id": "stars5",
+     "icon": "sword",
+     "name": {
+      "en": "Five Stars",
+      "sr": "Pet zvezdica"
+     },
+     "text": {
+      "en": "Get five stars.",
+      "sr": "Dobij pet zvezdica."
+     },
+     "when": {
+      "path": "stars",
+      "op": "gte",
+      "value": 5
+     }
+    },
+    {
+     "id": "bank",
+     "icon": "key",
+     "name": {
+      "en": "Small Bank, Big Day",
+      "sr": "Mala banka, veliki dan"
+     },
+     "text": {
+      "en": "Rob Dockside Credit Union.",
+      "sr": "Opljačkaj Dockside Credit Union."
+     },
+     "when": {
+      "path": "done.heist_dock",
+      "op": "exists"
+     }
+    },
+    {
+     "id": "national",
+     "icon": "trophy",
+     "name": {
+      "en": "The Big One",
+      "sr": "Velika pljačka"
+     },
+     "text": {
+      "en": "Rob Kotsa National Bank.",
+      "sr": "Opljačkaj Kotsa National Bank."
+     },
+     "when": {
+      "path": "done.heist_national",
+      "op": "exists"
+     }
+    },
+    {
+     "id": "race",
+     "icon": "trophy",
+     "name": {
+      "en": "Fastest Downtown",
+      "sr": "Najbrži u centru"
+     },
+     "text": {
+      "en": "Win Midnight Downtown.",
+      "sr": "Pobedi u trci Midnight Downtown."
+     },
+     "when": {
+      "path": "done.race_downtown",
+      "op": "lte",
+      "value": 1
+     }
+    },
+    {
+     "id": "cars5",
+     "icon": "car",
+     "name": {
+      "en": "Collector",
+      "sr": "Kolekcionar"
+     },
+     "text": {
+      "en": "Own 5 cars.",
+      "sr": "Imaj 5 automobila."
+     },
+     "when": {
+      "path": "lists.cars",
+      "op": "count",
+      "value": 5
+     }
+    },
+    {
+     "id": "arms",
+     "icon": "sword",
+     "name": {
+      "en": "Well Stocked",
+      "sr": "Dobro snabdeven"
+     },
+     "text": {
+      "en": "Own 10 weapons.",
+      "sr": "Imaj 10 oružja."
+     },
+     "when": {
+      "path": "lists.arms",
+      "op": "count",
+      "value": 11
+     }
+    },
+    {
+     "id": "home",
+     "icon": "home",
+     "name": {
+      "en": "A Place of Your Own",
+      "sr": "Svoj na svome"
+     },
+     "text": {
+      "en": "Buy a property.",
+      "sr": "Kupi nekretninu."
+     },
+     "when": {
+      "path": "lists.estates",
+      "op": "count",
+      "value": 1
+     }
+    },
+    {
+     "id": "estates",
+     "icon": "home",
+     "name": {
+      "en": "Kotsa City Is Yours",
+      "sr": "Kotsa City je tvoj"
+     },
+     "text": {
+      "en": "Buy all 13 properties.",
+      "sr": "Kupi svih 13 nekretnina."
+     },
+     "when": {
+      "path": "lists.estates",
+      "op": "count",
+      "value": 13
+     }
+    },
+    {
+     "id": "million",
+     "icon": "check",
+     "name": {
+      "en": "Millionaire",
+      "sr": "Milioner"
+     },
+     "text": {
+      "en": "Have $1,000,000.",
+      "sr": "Imaj 1.000.000 dolara."
+     },
+     "when": {
+      "path": "cash",
+      "op": "gte",
+      "value": 1000000
+     }
+    },
+    {
+     "id": "road",
+     "icon": "map",
+     "name": {
+      "en": "Long Way",
+      "sr": "Dug put"
+     },
+     "text": {
+      "en": "Travel 100 km.",
+      "sr": "Pređi 100 km."
+     },
+     "when": {
+      "path": "distance",
+      "op": "gte",
+      "value": 100000
+     }
+    },
+    {
+     "id": "secret",
+     "icon": "map",
+     "name": {
+      "en": "Secret",
+      "sr": "Tajna"
+     },
+     "text": {
+      "en": "Find it yourself.",
+      "sr": "Pronađi sam."
+     },
+     "when": {
+      "path": "far",
+      "op": "gte",
+      "value": 1
      }
     }
    ]
