@@ -20,26 +20,33 @@ var _crates: Array[Node3D] = []
 var _marks := {}                    # station -> label over it
 var _gate: Node3D
 var _cabin := {}
+var _near := 1.0
 
 func _ready() -> void:
 	add_child(_harbor)
 	_cam.fov = 65
 	add_child(_cam)
 	_cam.make_current()
+	var real := not Look.plain()
 	for c: Vector2 in Harbor.CRATES:
-		var b := Harbor.box(Vector3(0.9, 0.9, 0.9), Vector3(c.x, 0.45, c.y), Color("a87b45"))
+		var b: Node3D = Harbor.box(Vector3(0.9, 0.9, 0.9), Vector3(c.x, 0.45, c.y), Color("a87b45")) if not real else (load("res://assets/world/crate.scn") as PackedScene).instantiate()
+		b.position = Vector3(c.x, 0.45, c.y)
+		b.rotation.y = 0.0 if not real else c.x * 1.7 + c.y
 		add_child(b)
 		_crates.append(b)
-	add_child(Harbor.box(Vector3(0.3, 2.6, 0.3), Vector3(0, 1.3, 0), Color("8a4f28")))
-	add_child(Harbor.box(Vector3(0.9, 0.8, 0.9), Vector3(0, 2.4, 0), Kit.BRASS))
+	if not real:
+		add_child(Harbor.box(Vector3(0.3, 2.6, 0.3), Vector3(0, 1.3, 0), Color("8a4f28")))
+		add_child(Harbor.box(Vector3(0.9, 0.8, 0.9), Vector3(0, 2.4, 0), Kit.BRASS))
 	for r: Array in Harbor.RIDES:
 		for i in [1, 2]:
-			add_child(Harbor.box(Vector3(2.4, 0.12, 2.4), Vector3(r[i].x, 0.05, r[i].y), Color("2c7a86")))
+			if not real:
+				add_child(Harbor.box(Vector3(2.4, 0.12, 2.4), Vector3(r[i].x, 0.05, r[i].y), Color("2c7a86")))
 			add_child(_sign(tr(r[0]), r[i], 2.6, Color.WHITE))
 	for s in Harbor.STATIONS.size():
 		var at: Vector2 = Harbor.STATIONS[s][2]
 		var kind: String = Harbor.STATIONS[s][0]
-		add_child(Harbor.box(Vector3(0.7, 1.0, 0.7), Vector3(at.x, 0.5, at.y), Color("b3362a") if kind in ["engine", "bridge"] else Color("d09a3a")))
+		if not real:
+			add_child(Harbor.box(Vector3(0.7, 1.0, 0.7), Vector3(at.x, 0.5, at.y), Color("b3362a") if kind in ["engine", "bridge"] else Color("d09a3a")))
 		var l := _sign(tr(Job.TITLES[kind]), at, 2.2, Color("ffb3a6") if kind in ["engine", "bridge"] else Kit.LAMP)
 		l.no_depth_test = true
 		l.visible = false
@@ -73,6 +80,25 @@ func _on_view() -> void:
 	if v.bridge >= 0 and not _gate:
 		var g := Harbor.gate(v.bridge)
 		_gate = Harbor.box(Vector3(g.size.x, 2.4, g.size.y), Vector3(g.get_center().x, 1.2, g.get_center().y), Color("b3362a"))
+		if not Look.plain():               # a closed gate: strong boards in the warning color
+			_gate.queue_free()
+			_gate = Node3D.new()
+			var wide := maxf(g.size.x, g.size.y)
+			var red := StandardMaterial3D.new()
+			red.albedo_texture = load("res://assets/real/green_metal_rust_c.jpg")
+			red.albedo_color = Color(1.0, 0.30, 0.22)
+			red.uv1_triplanar = true
+			red.roughness = 0.6
+			for k in 9:
+				var bar := Harbor.box(Vector3(0.09, 2.3, 0.09), Vector3(-wide / 2 + wide * k / 8.0, 1.15, 0), Color.WHITE)
+				bar.material_override = red
+				_gate.add_child(bar)
+			for y: float in [0.25, 1.2, 2.2]:
+				var bar := Harbor.box(Vector3(wide, 0.12, 0.12), Vector3(0, y, 0), Color.WHITE)
+				bar.material_override = red
+				_gate.add_child(bar)
+			_gate.position = Vector3(g.get_center().x, 0, g.get_center().y)
+			_gate.rotation.y = 0.0 if g.size.x > g.size.y else PI / 2
 		_gate.set_meta("b", v.bridge)
 		add_child(_gate)
 	if job and v.phase != "play":
@@ -204,8 +230,42 @@ func _process(delta: float) -> void:
 	var head := Vector3(Net.my_pos.x, 1.7, Net.my_pos.y)
 	if figures.has(Net.me):
 		head = figures[Net.me].position + Vector3(0, 1.7, 0)
-	_cam.position = head + Basis.from_euler(Vector3(_pitch, _yaw, 0)) * Vector3(0.5, 0.2, 5.0)
+	var back := Basis.from_euler(Vector3(_pitch, _yaw, 0)) * Vector3(0.5, 0.2, 5.0)
+	var free := 1.0                 # the camera stays outside of the houses and above the ground
+	for i in range(2, 21):
+		var p := head + back * i / 20.0
+		if p.y < 0.25 or (p.y < 9.0 and Harbor.BLOCKS.any(func(r: Rect2) -> bool: return r.grow(0.45).has_point(Vector2(p.x, p.z)))) or (p.y < 2.9 and Harbor.STALLS.any(func(k: int) -> bool: return Harbor.PROPS[k].grow(0.6).has_point(Vector2(p.x, p.z)))):
+			free = (i - 1) / 20.0
+			break
+	_near = free if free < _near else lerpf(_near, free, 1.0 - exp(-5.0 * delta))
+	_cam.position = head + back * _near
 	_cam.rotation = Vector3(_pitch, _yaw, 0)
+
+## A soft cloud with the scarf of the player on it.
+func _puff(n: Node3D, scarf: int) -> void:
+	var m := Figure._paint("puff", {"noise": load("res://assets/world/noise.png")})
+	for i in 16:
+		var a := i * 2.4
+		var ball := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 0.40 - 0.012 * i
+		s.height = s.radius * 1.7
+		s.radial_segments = 24
+		s.rings = 12
+		s.material = m
+		ball.mesh = s
+		ball.position = Vector3(cos(a) * 0.055 * i, 0.28 + 0.16 * sin(i * 1.7), sin(a) * 0.055 * i)
+		ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(ball)
+	var cloth := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.10
+	t.outer_radius = 0.24
+	t.material = Figure._paint("cloth", {"weave_c": load("res://assets/real/wool_boucle_c.jpg"), "weave_n": load("res://assets/real/wool_boucle_n.jpg"), "dye": Figure.SCARF_DYES[scarf], "scale": 1.0, "wool": 1.0})
+	cloth.mesh = t
+	cloth.position.y = 0.62
+	cloth.rotation = Vector3(0.25, 0.4, 0.12)
+	n.add_child(cloth)
 
 func _figures(v: Dictionary) -> void:
 	var now := {}
@@ -242,11 +302,23 @@ func _figures(v: Dictionary) -> void:
 		f.eyes(s.eyes)
 		var rides: bool = not s.ghost and not Harbor.can_stand(s.pos) and Harbor.island_at(s.pos) == ""
 		if rides and not _cabin.has(n):
-			_cabin[n] = Harbor.box(Vector3(1.8, 0.2, 1.8), Vector3(0, -0.1, 0), Color("b3362a"))
+			if Look.plain():
+				_cabin[n] = Harbor.box(Vector3(1.8, 0.2, 1.8), Vector3(0, -0.1, 0), Color("b3362a"))
+			else:
+				var ends := Harbor.RIDES.map(func(r: Array) -> float: return Geometry2D.get_closest_point_to_segment(s.pos, r[1], r[2]).distance_to(s.pos))
+				var which := 0 if ends[0] < ends[1] else 1
+				_cabin[n] = (load(["res://assets/world/cabin.scn", "res://assets/world/lift.scn"][which]) as PackedScene).instantiate()
+				var way: Vector2 = Harbor.RIDES[which][2] - Harbor.RIDES[which][1]
+				_cabin[n].set_meta("way", atan2(-way.x, -way.y))
 			f.add_child(_cabin[n])
 		elif not rides and _cabin.has(n):
 			_cabin[n].queue_free()
 			_cabin.erase(n)
+		if _cabin.has(n) and _cabin[n].has_meta("way"):      # the cabin keeps its direction when the player turns
+			_cabin[n].global_rotation = Vector3(0, _cabin[n].get_meta("way"), 0)
+			var fan := _cabin[n].get_node_or_null("Blades") as Node3D
+			if fan:
+				fan.rotation.y = fmod(Time.get_ticks_msec() * 0.018, TAU)
 
 func _things(delta: float, v: Dictionary) -> void:
 	for c: int in _clouds.keys():
@@ -257,9 +329,12 @@ func _things(delta: float, v: Dictionary) -> void:
 		if not _clouds.has(c) and Net.cast.has(c):
 			var n := Node3D.new()
 			n.position = Vector3(Net.clouds[c].x, 0, Net.clouds[c].y)
-			for p: Vector3 in [Vector3(0, 0.4, 0), Vector3(0.5, 0.3, 0.1), Vector3(-0.5, 0.3, -0.1), Vector3(0.1, 0.3, 0.5)]:
-				n.add_child(Harbor.box(Vector3(0.8, 0.5, 0.7), p, Color("f4f7f6")))
-			n.add_child(Harbor.box(Vector3(1.3, 0.1, 0.25), Vector3(0, 0.72, 0), Figure.SCARVES[int(Net.cast[c].scarf)]))
+			if Look.plain():
+				for p: Vector3 in [Vector3(0, 0.4, 0), Vector3(0.5, 0.3, 0.1), Vector3(-0.5, 0.3, -0.1), Vector3(0.1, 0.3, 0.5)]:
+					n.add_child(Harbor.box(Vector3(0.8, 0.5, 0.7), p, Color("f4f7f6")))
+				n.add_child(Harbor.box(Vector3(1.3, 0.1, 0.25), Vector3(0, 0.72, 0), Figure.SCARVES[int(Net.cast[c].scarf)]))
+			else:
+				_puff(n, int(Net.cast[c].scarf))
 			add_child(n)
 			_clouds[c] = n
 	if v.is_empty():

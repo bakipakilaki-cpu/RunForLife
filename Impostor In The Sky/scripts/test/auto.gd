@@ -518,7 +518,7 @@ func screens() -> void:
 	Net.code = "482915"
 	for n in range(1, 6):
 		Net.players[n] = {"name": ["Mila", "Vuk", "Teo", "Aleksandar_Veliki99", "Luka"][n - 1], "color": n - 1, "symbol": n - 1, "scarf": n % 6, "ready": n != 4, "host": n == 1}
-	for s: Array in [["menu", main.menu], ["setup", main.setup], ["join", main.join], ["practice", main.practise], ["lobby", main.lobby]]:
+	for s: Array in [["menu", main.menu], ["settings", main.settings], ["help", func() -> void: main.help(); _fit("help", main._box); main.close_message()], ["setup", main.setup], ["join", main.join], ["practice", main.practise], ["lobby", main.lobby]]:
 		(s[1] as Callable).call()
 		await wait(0.2)
 		_fit(s[0], main.screen)

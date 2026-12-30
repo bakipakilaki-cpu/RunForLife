@@ -10,6 +10,14 @@ const ISLANDS := {
 const BRIDGES := [Rect2(-35, -2, 22, 4), Rect2(13, -2, 22, 4), Rect2(-2, -33, 4, 20), Rect2(-2, 13, 4, 22)]
 const BLOCKS := [Rect2(-11, -11, 6, 5), Rect2(6, -11, 5, 5), Rect2(-11, 7, 5, 4), Rect2(7, 6, 5, 6), Rect2(-50, -7, 5, 5),
 	Rect2(44, -8, 8, 6), Rect2(-7, -48, 5, 5), Rect2(3, -47, 4, 6), Rect2(-8, 45, 7, 5), Rect2(4, 40, 4, 4)]
+## Small things in the way that do not hide anybody: stalls, the foot of the bell, trees, benches.
+const PROPS := [Rect2(-5.5, 4.3, 1.2, 2.5), Rect2(5.25, -4.5, 2.5, 1.2), Rect2(-14, -14, 1.5, 1.5), Rect2(12.5, -14, 1.5, 1.5), Rect2(-14, 12.5, 1.5, 1.5), Rect2(12.5, 12.5, 1.5, 1.5),
+	Rect2(-8.6, -5.9, 1.2, 0.5), Rect2(6.3, 8.4, 0.5, 1.0), Rect2(-4.8, -7.8, 0.7, 1.6),
+	Rect2(-5.75, -41.2, 2.5, 1.2), Rect2(3.95, -39.2, 2.5, 1.2), Rect2(8.3, -45.75, 1.2, 2.5), Rect2(-9.6, -48.05, 1.2, 2.5), Rect2(-10, -34, 1.5, 1.5), Rect2(-10, -52, 1.5, 1.5),
+	Rect2(-54, 8.5, 1.5, 1.5), Rect2(-35.5, -10, 1.5, 1.5), Rect2(-52.4, 5.2, 1.7, 3.4), Rect2(-45.6, -9.5, 1.6, 1.3), Rect2(-41.6, -9.2, 1.2, 0.5),
+	Rect2(34, -11, 1.5, 1.5), Rect2(53.2, -3.7, 2.0, 4.6), Rect2(51.7, 4.5, 1.8, 1.8), Rect2(40.6, -10.5, 1.8, 0.9), Rect2(44.9, -1.9, 2.5, 0.5),
+	Rect2(-11, 52.5, 1.5, 1.5), Rect2(9.5, 52.5, 1.5, 1.5), Rect2(-5.7, 42.1, 3.4, 1.0), Rect2(-10.7, 41.6, 1.2, 2.8), Rect2(1.2, 45.6, 2.2, 0.8), Rect2(-10.3, 46.6, 1.0, 2.6)]
+const STALLS := [0, 1, 9, 10, 11, 12]          # the ones with a cloth roof: the camera stays out of them
 const BODY := 0.35
 const BELL := Vector2.ZERO
 const GATE := 1.2                   # half the length of a closed piece of bridge
@@ -57,6 +65,9 @@ static func can_stand(p: Vector2, closed := -1) -> bool:
 		return false
 	for b: Rect2 in BLOCKS:
 		if b.grow(BODY).has_point(p):
+			return false
+	for b: Rect2 in PROPS:
+		if b.grow(BODY - 0.1).has_point(p):
 			return false
 	for r: Rect2 in ISLANDS.values():
 		if r.grow(-BODY).has_point(p):
@@ -112,17 +123,72 @@ static func sun() -> DirectionalLight3D:
 
 var _sky: WorldEnvironment
 var _dark := 0.0
+var _sun: DirectionalLight3D
+var _below: ShaderMaterial
+var _fans: Array[Node3D] = []
 
 ## The storm comes over the islands: 0 is a clear day, 1 is a small circle of light.
 func storm(to: float, delta: float, thick: float) -> void:
 	_dark = move_toward(_dark, to, delta)
 	var e := _sky.environment
+	if not Look.plain():
+		e.fog_density = lerpf(0.0011, thick, _dark * _dark)
+		e.fog_light_color = Color("b4c4d6").lerp(Color("39404f"), _dark)
+		e.fog_sky_affect = _dark
+		e.ambient_light_energy = lerpf(0.75, 0.5, _dark)
+		_below.set_shader_parameter("gloom", _dark)
+		_sun.light_energy = lerpf(Look.SUN, 0.12, _dark)
+		return
 	e.fog_enabled = _dark > 0.0
 	e.fog_density = thick * _dark
 	e.fog_light_color = Color("303752")
 	e.background_color = Color("93d2f0").lerp(Color("303752"), _dark)
 
+func _process(delta: float) -> void:
+	for i in _fans.size():
+		_fans[i].rotate_y(delta * (5.0 + i % 3))
+
+## The real town: photo textures, the sky, the sun and the storm below.
+func _real() -> void:
+	_sky = WorldEnvironment.new()
+	_sky.environment = Look.environment()
+	add_child(_sky)
+	_sun = Look.sun()
+	add_child(_sun)
+	var low := Look.storm()
+	_below = low.material_override
+	add_child(low)
+	var town: Node3D = (load("res://assets/world/town.scn") as PackedScene).instantiate()
+	add_child(town)
+	for n: MultiMeshInstance3D in town.find_children("*", "MultiMeshInstance3D", true, false):      # places of the small things
+		n.multimesh.instance_count = int(n.get_meta("count"))
+		n.multimesh.buffer = n.get_meta("places")
+	for e in town.find_children("Blades", "Node3D", true, false):
+		_fans.append(e)
+	if Look.quality() == 0:                 # weak computers: small things are not drawn, or only from near, and make no shadows
+		for n in town.find_children("Grass", "", true, false):
+			(n as Node3D).visible = false
+		for n: GeometryInstance3D in town.find_children("*", "GeometryInstance3D", true, false):
+			if n is MultiMeshInstance3D:
+				n.visibility_range_end = 22.0
+			elif n.get_aabb().get_longest_axis_size() < 1.6:
+				n.visibility_range_end = 28.0
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## The picture setting changed: put everything up again.
+func again() -> void:
+	if Look.plain():
+		return
+	_fans.clear()
+	for c in get_children():
+		c.free()
+	_real()
+
 func _ready() -> void:
+	add_to_group("harbor")
+	if not Look.plain():
+		_real()
+		return
 	_sky = sky()
 	add_child(_sky)
 	add_child(sun())

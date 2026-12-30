@@ -8,6 +8,7 @@ const Lobby := preload("res://scripts/ui/lobby.gd")
 const Practice := preload("res://scripts/ui/practice.gd")
 const Pause := preload("res://scripts/ui/pause.gd")
 const Meeting := preload("res://scripts/ui/meeting.gd")
+const Options := preload("res://scripts/ui/settings.gd")
 const Over := preload("res://scripts/ui/over.gd")
 
 const PREFS := "user://settings.cfg"
@@ -26,10 +27,13 @@ var _box: Control
 
 func _ready() -> void:
 	_keys()
+	Look.apply(get_tree().root)
+	if Look.full():
+		Look.set_full(true)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_back = TextureRect.new()
-	_back.texture = load("res://assets/ui/harbor.svg")
+	_back.texture = load("res://assets/ui/harbor.jpg")
 	_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_back.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -90,6 +94,14 @@ func open(s: Control) -> void:
 func menu() -> void:
 	_scenery(true)
 	open(Menu.new())
+
+func settings(from_round := false) -> void:
+	var s := Options.new()
+	s.from_round = from_round
+	open(s)
+
+func help() -> void:
+	message(tr("The Crew does small jobs to lift the town. High enough: the Crew wins. The Impostor breaks things and catches players who are alone. Talk, vote and find out who it is."), [], tr("How to play"))
 
 func setup(editing := false) -> void:
 	_scenery(true)

@@ -16,7 +16,7 @@ func _ready() -> void:
 	n.add_theme_stylebox_override("normal", Kit.style(Kit.LAMP, Kit.LAMP, 0, 12))
 	add_child(n)
 	var y := 372
-	for b: Array in [[tr("Continue"), "main", func() -> void: main.pause(false)], [tr("Settings"), "second", Callable()], [tr("How to play"), "second", Callable()], [tr("End practice") if Net.practice else tr("Leave room"), "danger", _leave]]:
+	for b: Array in [[tr("Continue"), "main", func() -> void: main.pause(false)], [tr("Settings"), "second", func() -> void: main.settings(true)], [tr("How to play"), "second", func() -> void: main.help()], [tr("End practice") if Net.practice else tr("Leave room"), "danger", _leave]]:
 		var btn := Kit.button(b[0], b[1], b[2], Rect2(160, y, 580, 104), 40)
 		btn.disabled = not (b[2] as Callable).is_valid()
 		add_child(btn)

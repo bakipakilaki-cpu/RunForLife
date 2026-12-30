@@ -1415,7 +1415,7 @@
     "status": "released",
     "price": "Free",
     "releaseDate": "2026-12-30",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "iits-v",
     "coop": false,
@@ -1781,23 +1781,31 @@
     "screens": [
       {
         "name": "town",
-        "alt": "Sky Harbor from above in the early version: five floating islands of gray boxes, joined by bridges over the storm"
+        "alt": "Sky Harbor from above: five floating islands with stone houses, a lighthouse and wooden bridges over the storm"
       },
       {
         "name": "square",
-        "alt": "The town square with a player in a red coat, the bell and simple gray houses"
+        "alt": "Players in colored flight coats with goggles and scarves stand by the bell on the town square"
       },
       {
-        "name": "bridge",
-        "alt": "A player in a white coat walks over a bridge to the Engine House"
+        "name": "round",
+        "alt": "A player in a red coat runs to the bridge to the Market. The jobs and the height of the town are on the screen"
       },
       {
         "name": "market",
-        "alt": "The bridge to the Market with two players on it"
+        "alt": "The Market: stalls with fruit under striped roofs, old houses and strings of lamps"
+      },
+      {
+        "name": "cable-car",
+        "alt": "A player rides the cable car high above the clouds, with the lighthouse behind"
+      },
+      {
+        "name": "storm",
+        "alt": "The storm is over the town: it is dark and the Impostor sees another player by the bell"
       }
     ],
     "about": [
-      "This is an early version. Whole rounds work, but the town is still made of gray boxes, and there is no sound yet. The real look of Sky Harbor, sounds and Serbian come in later versions, for free.",
+      "This is an early version. Whole rounds work and the town now looks real, with photo textures, real people and a real sky. There is no sound yet. Sounds and Serbian come in later versions, for free.",
       "Sky Harbor stands on five floating islands. Its height is one big number that everybody sees. The Crew does small jobs that lift the town. When it is high enough, the Crew wins. If it falls into the storm, the Impostor wins.",
       "Nobody knows who the Impostor is. The Impostor stops the engines, closes bridges, calls the storm and catches players who are alone. Did you find a scarf without its owner? Tell everybody, talk about it with ready-made sentences, and vote.",
       "The game is completely free. There are no ads and nothing is for sale."
@@ -1874,15 +1882,15 @@
         ],
         [
           "Memory",
-          "4 GB RAM"
+          "8 GB RAM"
         ],
         [
           "Graphics",
-          "Any GPU with OpenGL 3.3"
+          "Any GPU with Vulkan or OpenGL 3.3. A graphics card is better"
         ],
         [
           "Storage",
-          "300 MB available space"
+          "500 MB available space"
         ],
         [
           "Internet",
@@ -1904,15 +1912,15 @@
         ],
         [
           "Memory",
-          "4 GB RAM"
+          "8 GB RAM"
         ],
         [
           "Graphics",
-          "Any Mac GPU with OpenGL 3.3"
+          "Any Mac GPU. Apple silicon is better"
         ],
         [
           "Storage",
-          "300 MB available space"
+          "500 MB available space"
         ],
         [
           "Internet",
@@ -1934,15 +1942,15 @@
         ],
         [
           "Memory",
-          "4 GB RAM"
+          "8 GB RAM"
         ],
         [
           "Graphics",
-          "Any GPU with OpenGL 3.3"
+          "Any GPU with Vulkan or OpenGL 3.3. A graphics card is better"
         ],
         [
           "Storage",
-          "300 MB available space"
+          "500 MB available space"
         ],
         [
           "Internet",
@@ -1977,8 +1985,8 @@
         "Yes. No ads, nothing for sale, and no paid pass."
       ],
       [
-        "Why is everything made of gray boxes?",
-        "This is an early version. The rules, the jobs and playing online work, and now we make the real town. Updates are free and arrive in the PB Studios App."
+        "The game is slow on my laptop. What can I do?",
+        "Open Settings and choose Low. The picture is a bit softer and the game is much faster. Computers without a strong graphics card start with Low."
       ],
       [
         "How do I play with friends?",
@@ -2013,7 +2021,9 @@
       "Developed and published by PB Studios.",
       "Made with the Godot Engine.",
       "Online connection: webrtc-native by the Godot Engine contributors, with libdatachannel. All licenses are in LICENSES.txt in the download.",
-      "Town, rules, pictures and code: made for this game."
+      "Town, rules and code: made for this game.",
+      "People: Microsoft Rocketbox Avatar Library (MIT license), changed for this game.",
+      "Photo textures, small models and the sky: Poly Haven (CC0). Thank you!"
     ],
     "home": {
       "title": "One of you wants the town to fall.",

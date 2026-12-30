@@ -3,8 +3,8 @@
 A free online game for 4 to 8 friends, made with Godot 4.7. No ads and nothing for sale.
 / Besplatna igra za 4 do 8 prijatelja.
 
-**Early version 0.3: whole rounds with computer players, still with gray boxes.** Roles, 8 jobs, 3 sabotages, meetings with
-votes, ghosts, an end screen, computer players and practice. There are no sounds, Serbian texts or real pictures yet. A
+**Early version 0.4: whole rounds with computer players, in a realistic town.** Roles, 8 jobs, 3 sabotages, meetings with
+votes, ghosts, an end screen, computer players and practice. There are no sounds or Serbian texts yet. A
 round needs at least 4 players; computer players count.
 
 ## How playing together works
@@ -26,6 +26,15 @@ round needs at least 4 players; computer players count.
   An online round counts when at least two real players are in it.
 * The wait between two catches depends on the group (`FAIR` in `scripts/round/logic.gd`), so that both sides win about
   half of the rounds between computer players. It is not measured with real people yet.
+
+## The town
+
+* `scripts/bake/` builds the town (houses, islands, stalls, machines) from photo textures and saves it as
+  `assets/world/town.scn`. After a change: `godot --headless --path . -s scripts/bake/bake.gd`
+* `Harbor.can_stand()` in `scripts/world/harbor.gd` is the one truth about where a player may be. New big things in the
+  town need a place in `PROPS` there too.
+* The picture is Low, Normal or High (`scripts/world/look.gd`). Computers without a strong graphics card start with Low.
+* Tests without a screen use simple gray boxes, so they stay fast. `-- --look` builds the real town in them too.
 
 ## Good to know
 
@@ -73,3 +82,6 @@ The exported game has no self-tests (`exclude_filter` in the presets). How to re
 
 * [webrtc-native](https://github.com/godotengine/webrtc-native) 1.2.2, the official Godot plugin, in `addons/webrtc_native`
   with its licenses. Only the parts for Windows, macOS and Linux are here.
+* People and their movements: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT license,
+  changed for this game (coat, cap, goggles, scarf).
+* Photo textures, small models and the sky: [Poly Haven](https://polyhaven.com), CC0.

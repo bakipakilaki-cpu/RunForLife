@@ -1,11 +1,27 @@
 [
   {
+    "slug": "impostor-in-the-sky-real-town",
+    "date": "2026-12-30",
+    "title": "Impostor In The Sky: the real town is here",
+    "excerpt": "Version 0.4.0 replaces the gray boxes with a realistic town on five floating islands. It is a free update.",
+    "image": "/assets/games/impostor-in-the-sky/hero.webp",
+    "imageAlt": "Sky Harbor: old houses, a bridge and a lighthouse on floating islands above the clouds",
+    "body": [
+      "The gray boxes are gone. Sky Harbor now has stone streets, old houses with tiled roofs, a lighthouse, a market with fruit stalls, a workshop and an engine house with a tall chimney. All of it is made with photo textures.",
+      "Players are real people now, in colored flight coats with goggles and long scarves. The cable car and the wind lift carry you over the clouds.",
+      "New Settings: choose Low, Normal or High picture, and full screen. Low is for weak laptops.",
+      "Update the game in the PB Studios App. Everybody in a room needs the same version. Sounds and Serbian come later."
+    ],
+    "link": "/games/impostor-in-the-sky/",
+    "linkText": "See Impostor In The Sky"
+  },
+  {
     "slug": "impostor-in-the-sky-early-version",
     "date": "2026-12-30",
     "title": "Impostor In The Sky: play the early version free",
     "excerpt": "Our new online game for up to 8 friends is in the PB Studios App. It still has gray boxes, but whole rounds work.",
     "image": "/assets/games/impostor-in-the-sky/hero.webp",
-    "imageAlt": "Drawing of Sky Harbor: small houses on floating islands above a dark storm",
+    "imageAlt": "Sky Harbor: old houses, a bridge and a lighthouse on floating islands above the clouds",
     "body": [
       "Impostor In The Sky is out as an early version for Windows, macOS and Linux. It is free, with no ads and nothing for sale.",
       "The Crew lifts a flying town above the storm. One of you is the Impostor and wants it to fall. Make a room, give your friends the number, and computer players take the empty places.",

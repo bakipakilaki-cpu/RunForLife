@@ -18,18 +18,24 @@ var _colors: Array[Button] = []
 var _symbol: TextureRect
 var _scarf: ColorRect
 var _asked := false
+var _real := false
 
 func _ready() -> void:
 	_world = Node3D.new()
 	add_child(_world)
-	_world.add_child(Harbor.sky())
-	_world.add_child(Harbor.sun())
-	_world.add_child(Harbor.box(Vector3(60, 0.3, 30), Vector3(0, -9, -30), Color("303752")))
-	for i in 14:
-		_world.add_child(Harbor.box(Vector3(0.68, 0.2, 2.6), Vector3(-6.2 + i * 0.71, -0.1, 0), Color("b87646") if i % 2 else Color("a8683a")))
+	_real = not Look.plain()
+	if _real:                       # everybody stands on the town square, in front of the bell
+		var town := Harbor.new()
+		town.position = Vector3(0, 0, -7.4)
+		_world.add_child(town)
+	else:
+		_world.add_child(Harbor.sky())
+		_world.add_child(Harbor.sun())
+		for i in 14:
+			_world.add_child(Harbor.box(Vector3(0.68, 0.2, 2.6), Vector3(-6.2 + i * 0.71, -0.1, 0), Color("b87646") if i % 2 else Color("a8683a")))
 	_cam = Camera3D.new()
-	_cam.fov = 20
-	_cam.position = Vector3(0, 5.0, 18.8)
+	_cam.fov = 35.0 if _real else 20.0
+	_cam.position = Vector3(0, 2.7, 10.6) if _real else Vector3(0, 5.0, 18.8)
 	_world.add_child(_cam)
 	_cam.look_at(Vector3(0, 1.45, 0))
 	_cam.make_current()
@@ -79,6 +85,8 @@ func _ready() -> void:
 	_ready_btn = Kit.button("", "main", func() -> void: Net.set_ready(not Net.players[Net.me].ready), Rect2(1596, 888, 284, 74), 29)
 	add_child(_ready_btn)
 	_why = Kit.label("", 22, Kit.WHITE, Rect2(1080, 972, 372, 92))
+	_why.add_theme_color_override("font_outline_color", Kit.INK)
+	_why.add_theme_constant_override("outline_size", 10)
 	add_child(_why)
 	if Net.is_host:
 		_start = Kit.button(tr("Start"), "main", Net.start_round, Rect2(1460, 980, 420, 74), 34)
@@ -93,6 +101,8 @@ func _frame() -> void:
 	var narrow := v.x / v.y < 16.0 / 9.0
 	_cam.keep_aspect = Camera3D.KEEP_WIDTH if narrow else Camera3D.KEEP_HEIGHT
 	_cam.fov = 34.8 if narrow else 20.0
+	if _real:                       # nearer, with a wider look: the same size, but one can see the town
+		_cam.fov = 58.0 if narrow else 35.0
 	if not _tags.is_empty():
 		_people()
 
