@@ -176,7 +176,7 @@ function footer() {
         ${socials.length ? `<div class="socials">${socials.map(([k, url]) => `<a href="${esc(url)}" rel="noopener" target="_blank">${esc(SOCIAL_NAMES[k] || k)}</a>`).join('')}</div>` : ''}
       </div>
       <nav class="footer-cols" aria-label="Footer">
-        <div><h2>Games</h2>${games.map((g) => `<a href="/games/${g.slug}/">${esc(g.shortTitle)}</a>`).join('')}<a href="/play/">Run For Life 2D</a><a href="/games/">All games</a></div>
+        <div><h2>Games</h2>${games.map((g) => `<a href="/games/${g.slug}/">${esc(g.shortTitle)}</a>`).join('')}<a href="/run/for/life/2d/">Run For Life 2D</a><a href="/games/">All games</a></div>
         <div><h2>Studio</h2><a href="/app/">PB Studios App</a><a href="/about/">About PB Studios</a><a href="/news/">News</a><a href="/press/">Press kit</a><a href="${KOFI}" rel="noopener" target="_blank">Tip us on Ko-fi</a></div>
         <div><h2>Help</h2>${games.map((g) => `<a href="/games/${g.slug}/#requirements">${esc(g.shortTitle)} requirements</a><a href="/games/${g.slug}/#faq">${esc(g.shortTitle)} FAQ</a>`).join('')}</div>
       </nav>
@@ -282,7 +282,7 @@ function capsule(g, lazy = true) {
 /* Games that run on the website itself, with nothing to download. */
 function browserCard() {
   const tags = 'action single player local co-op browser games 2d';
-  return `<a class="cap" href="/play/" data-search="run for life 2d ${tags}" data-tags="${tags}">
+  return `<a class="cap" href="/run/for/life/2d/" data-search="run for life 2d ${tags}" data-tags="${tags}">
   <span class="cap-img"><img src="/assets/games/run-for-life-2d/capsule.webp" width="600" height="800" alt="Run For Life 2D cover art"></span>
   <span class="cap-kind">Browser game</span>
   <span class="cap-title">Run For Life 2D</span>
@@ -418,11 +418,11 @@ function pageHome() {
 </section>
 
 <section class="wrap playside">
-  <a class="playside-img" href="/play/"><img src="/assets/games/run-for-life-2d/cover.webp" width="1600" height="900" alt="Run For Life 2D: Stefan and Luka run through a dark cave with a lantern" loading="lazy"></a>
+  <a class="playside-img" href="/run/for/life/2d/"><img src="/assets/games/run-for-life-2d/cover.webp" width="1600" height="900" alt="Run For Life 2D: Stefan and Luka run through a dark cave with a lantern" loading="lazy"></a>
   <div>
     <h2>Got five minutes? Play Run For Life 2D here.</h2>
     <p>A small free game right in your browser. Stefan and Luka share one lantern, and the dark is right behind them. Alone or two on one screen, on a computer or a phone.</p>
-    <a class="btn btn-primary" href="/play/"><span>Play now</span></a>
+    <a class="btn btn-primary" href="/run/for/life/2d/"><span>Play now</span></a>
   </div>
 </section>
 
@@ -894,9 +894,9 @@ function pagePlay() {
 </section>
 <script src="/assets/js/run-for-life-2d.js?v=${VRV}" defer></script>`;
   return layout({
-    path: '/play/', title: 'Run For Life 2D: free browser game for 1 or 2 players | PB Studios', description: 'Play Run For Life 2D free in your browser. A father, a son and one lantern run through dark caves. For one or two players, on a computer or a phone.',
+    path: '/run/for/life/2d/', title: 'Run For Life 2D: free browser game for 1 or 2 players | PB Studios', description: 'Play Run For Life 2D free in your browser. A father, a son and one lantern run through dark caves. For one or two players, on a computer or a phone.',
     image: '/assets/games/run-for-life-2d/og.jpg', imageAlt: 'Run For Life 2D: Stefan and Luka run through a dark cave with a lantern', active: '/games/', body,
-    jsonld: [ldBreadcrumbs([['Store', '/'], ['Games', '/games/'], ['Run For Life 2D', '/play/']]), { '@type': 'VideoGame', name: 'Run For Life 2D', url: abs('/play/'), image: abs('/assets/games/run-for-life-2d/og.jpg'), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', availability: 'https://schema.org/InStock' }, publisher: { '@id': abs('/#organization') } }],
+    jsonld: [ldBreadcrumbs([['Store', '/'], ['Games', '/games/'], ['Run For Life 2D', '/run/for/life/2d/']]), { '@type': 'VideoGame', name: 'Run For Life 2D', url: abs('/run/for/life/2d/'), image: abs('/assets/games/run-for-life-2d/og.jpg'), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any', numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2 }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', availability: 'https://schema.org/InStock' }, publisher: { '@id': abs('/#organization') } }],
   });
 }
 
@@ -1402,7 +1402,7 @@ const pages = [
   ['/', pageHome(), '1.0', 'weekly'],
   ['/games/', pageGames(), '0.9', 'weekly'],
   ...games.map((g) => [`/games/${g.slug}/`, pageGame(g), '1.0', 'weekly']),
-  ['/play/', pagePlay(), '0.9', 'monthly'],
+  ['/run/for/life/2d/', pagePlay(), '0.9', 'monthly'],
   ['/app/', pageApp(), '0.9', 'weekly'],
   ['/news/', pageNews(), '0.7', 'weekly'],
   ...news.map((n) => [`/news/${n.slug}/`, pagePost(n), '0.6', 'yearly', n.date]),

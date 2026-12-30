@@ -3,6 +3,10 @@
     "site": "pbstudios",
     "public": "dist",
     "trailingSlash": true,
+    "redirects": [
+      { "source": "/play{,/}", "destination": "/run/for/life/2d/", "type": 302 },
+      { "source": "/sr/play{,/}", "destination": "/sr/run/for/life/2d/", "type": 302 }
+    ],
     "ignore": ["firebase.json", "**/.*"],
     "headers": [
       {

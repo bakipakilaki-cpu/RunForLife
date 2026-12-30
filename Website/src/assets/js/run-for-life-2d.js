@@ -1,4 +1,4 @@
-/* Run For Life 2D: the small browser game on /play/. One file, no libraries, no network.
+/* Run For Life 2D: the small browser game on /run/for/life/2d/. One file, no libraries, no network.
    Part 1 (Sim) is the rules and knows nothing about the screen, so tests can run it in Node.
    Part 2 draws, plays sound and reads keys, touches and controllers. All art and sound is made by this code. */
 (function () {
