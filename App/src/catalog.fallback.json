@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T11:19:44.091Z",
+ "generated": "2026-12-30T11:44:31.596Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -1727,6 +1727,700 @@
       "path": "paints",
       "op": "count",
       "value": 3
+     }
+    }
+   ]
+  },
+  {
+   "slug": "impostor-in-the-sky",
+   "status": "released",
+   "repo": "bakipakilaki-cpu/RunForLife",
+   "tagPrefix": "iits-v",
+   "assets": {
+    "windows": "ImpostorInTheSky-Windows.zip",
+    "macos": "ImpostorInTheSky-macOS.zip",
+    "linux": "ImpostorInTheSky-Linux.zip"
+   },
+   "launch": {
+    "windows": "ImpostorInTheSky.exe",
+    "macos": "Impostor In The Sky.app",
+    "linux": "ImpostorInTheSky.x86_64"
+   },
+   "page": "https://pbstudios.web.app/games/impostor-in-the-sky/",
+   "icon": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/icon-256.png",
+   "images": {
+    "capsule": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/capsule.webp",
+    "wide": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/wide.webp",
+    "hero": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/hero.webp",
+    "heroCoop": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/hero.webp",
+    "logo": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/logo.webp",
+    "og": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/og.jpg"
+   },
+   "screens": [
+    {
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/town.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/town-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/square.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/square-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/bridge.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/bridge-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/market.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/market-thumb.webp"
+    }
+   ],
+   "releaseDate": "2026-12-30",
+   "text": {
+    "en": {
+     "title": "Impostor In The Sky",
+     "shortTitle": "Impostor In The Sky",
+     "kind": "Early version",
+     "price": "Free",
+     "tagline": "Keep the town in the sky. Find who wants it to fall.",
+     "summary": "A town flies above an endless storm. The Crew keeps it in the air, and an Impostor wants it to fall. Play online with up to 8 friends, or practise alone with computer players.",
+     "about": [
+      "This is an early version. Whole rounds work, but the town is still made of gray boxes, and there is no sound yet. The real look of Sky Harbor, sounds and Serbian come in later versions, for free.",
+      "Sky Harbor stands on five floating islands. Its height is one big number that everybody sees. The Crew does small jobs that lift the town. When it is high enough, the Crew wins. If it falls into the storm, the Impostor wins.",
+      "Nobody knows who the Impostor is. The Impostor stops the engines, closes bridges, calls the storm and catches players who are alone. Did you find a scarf without its owner? Tell everybody, talk about it with ready-made sentences, and vote.",
+      "The game is completely free. There are no ads and nothing is for sale."
+     ],
+     "genres": [
+      "Party",
+      "Strategy"
+     ],
+     "features": [
+      "Online Multiplayer",
+      "Single Player",
+      "Computer Players",
+      "Controller Support"
+     ],
+     "players": "1–8 (online)",
+     "languages": "English",
+     "highlights": [
+      {
+       "title": "Play with friends",
+       "text": "Make a room and give your friends the 6-digit number. Computer players take the empty places."
+      },
+      {
+       "title": "Practise alone",
+       "text": "Play whole rounds with computer players, without internet and without an account."
+      },
+      {
+       "title": "Stolen faces",
+       "text": "The Impostor can look like a player they caught for 20 seconds. Did you really see who you think you saw?"
+      },
+      {
+       "title": "The storm",
+       "text": "When the storm comes over the islands, you see only a few steps. But the eyes of the Impostor glow."
+      },
+      {
+       "title": "Ghosts still help",
+       "text": "Caught players finish their jobs as ghosts and can push one box with the wind to give a sign."
+      },
+      {
+       "title": "Safe for everybody",
+       "text": "There is no typing and no voice, only ready-made sentences. A room can be found only with its number."
+      }
+     ],
+     "screens": [
+      "Sky Harbor from above in the early version: five floating islands of gray boxes, joined by bridges over the storm",
+      "The town square with a player in a red coat, the bell and simple gray houses",
+      "A player in a white coat walks over a bridge to the Engine House",
+      "The bridge to the Market with two players on it"
+     ],
+     "requirements": {
+      "note": "This early version was tested on a Mac with Apple silicon. On Windows and Linux it is new.",
+      "windows": [
+       [
+        "OS",
+        "Windows 10 or 11 (64-bit)"
+       ],
+       [
+        "Processor",
+        "Dual-core 64-bit CPU or better"
+       ],
+       [
+        "Memory",
+        "4 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Any GPU with OpenGL 3.3"
+       ],
+       [
+        "Storage",
+        "300 MB available space"
+       ],
+       [
+        "Internet",
+        "Needed to play with friends, not for practice"
+       ],
+       [
+        "Controller",
+        "Optional: Xbox or PlayStation controller"
+       ]
+      ],
+      "macos": [
+       [
+        "OS",
+        "macOS 12 Monterey or newer"
+       ],
+       [
+        "Processor",
+        "Dual-core 64-bit CPU or better"
+       ],
+       [
+        "Memory",
+        "4 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Any Mac GPU with OpenGL 3.3"
+       ],
+       [
+        "Storage",
+        "300 MB available space"
+       ],
+       [
+        "Internet",
+        "Needed to play with friends, not for practice"
+       ],
+       [
+        "Controller",
+        "Optional: Xbox or PlayStation controller"
+       ]
+      ],
+      "linux": [
+       [
+        "OS",
+        "64-bit Linux (Ubuntu 22.04 or similar)"
+       ],
+       [
+        "Processor",
+        "Dual-core 64-bit CPU or better"
+       ],
+       [
+        "Memory",
+        "4 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Any GPU with OpenGL 3.3"
+       ],
+       [
+        "Storage",
+        "300 MB available space"
+       ],
+       [
+        "Internet",
+        "Needed to play with friends, not for practice"
+       ],
+       [
+        "Controller",
+        "Optional: Xbox or PlayStation controller"
+       ]
+      ]
+     }
+    },
+    "sr": {
+     "title": "Impostor In The Sky",
+     "shortTitle": "Impostor In The Sky",
+     "kind": "Rana verzija",
+     "price": "Besplatno",
+     "tagline": "Zadrži grad na nebu. Otkrij ko želi da padne.",
+     "summary": "Grad leti iznad beskrajne oluje. Posada ga drži u vazduhu, a uljez želi da padne. Igraj online, do 8 prijatelja, ili vežbaj sam sa kompjuterskim igračima.",
+     "about": [
+      "Ovo je rana verzija. Cele partije rade, ali grad je još od sivih kocki i nema zvuka. Pravi izgled grada, zvuk i srpski jezik stižu u sledećim verzijama, besplatno.",
+      "Sky Harbor stoji na pet letećih ostrva. Visina grada je jedan veliki broj koji svi vide. Posada radi male poslove koji podižu grad. Kad je dovoljno visoko, pobeđuje posada. Ako padne u oluju, pobeđuje uljez.",
+      "Niko ne zna ko je uljez. Uljez zaustavlja motore, zatvara mostove, zove oluju i hvata igrače koji su sami. Našao si šal bez vlasnika? Javi svima, razgovarajte gotovim rečenicama i glasajte.",
+      "Igra je potpuno besplatna. Nema reklama i ništa se ne prodaje."
+     ],
+     "genres": [
+      "Društvena",
+      "Strategija"
+     ],
+     "features": [
+      "Online za više igrača",
+      "Jedan igrač",
+      "Kompjuterski igrači",
+      "Podrška za kontroler"
+     ],
+     "players": "1–8 (online)",
+     "languages": "Engleski",
+     "highlights": [
+      {
+       "title": "Igraj sa prijateljima",
+       "text": "Napravi sobu i daj prijateljima broj od 6 cifara. Kompjuterski igrači popunjavaju prazna mesta."
+      },
+      {
+       "title": "Vežbaj sam",
+       "text": "Igraj cele partije sa kompjuterskim igračima, bez interneta i bez naloga."
+      },
+      {
+       "title": "Ukradena lica",
+       "text": "Uljez može 20 sekundi da izgleda kao igrač kog je uhvatio. Da li si stvarno video onoga koga misliš?"
+      },
+      {
+       "title": "Oluja",
+       "text": "Kad oluja pređe preko ostrva, vidiš samo nekoliko koraka. Ali oči uljeza svetle."
+      },
+      {
+       "title": "Duhovi i dalje pomažu",
+       "text": "Uhvaćeni igrači završavaju poslove kao duhovi i mogu vetrom da pomere jednu kutiju kao znak."
+      },
+      {
+       "title": "Bezbedno za sve",
+       "text": "Nema kucanja ni glasa, samo gotove rečenice. Soba se može naći samo pomoću svog broja."
+      }
+     ],
+     "screens": [
+      "Sky Harbor odozgo u ranoj verziji: pet letećih ostrva od sivih kocki, spojenih mostovima iznad oluje",
+      "Gradski trg sa igračem u crvenom kaputu, zvonom i jednostavnim sivim kućama",
+      "Igrač u belom kaputu ide preko mosta ka mašinskoj kući",
+      "Most ka pijaci i dva igrača na njemu"
+     ],
+     "requirements": {
+      "note": "Ova rana verzija je testirana na Macu sa Apple čipom. Na Windowsu i Linuxu je nova.",
+      "windows": [
+       [
+        "Sistem",
+        "Windows 10 ili 11 (64-bit)"
+       ],
+       [
+        "Procesor",
+        "64-bitni procesor sa dva jezgra ili bolji"
+       ],
+       [
+        "Memorija",
+        "4 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Bilo koja grafička karta sa OpenGL 3.3"
+       ],
+       [
+        "Prostor",
+        "300 MB slobodnog prostora"
+       ],
+       [
+        "Internet",
+        "Potreban za igru sa prijateljima, ne i za vežbu"
+       ],
+       [
+        "Kontroler",
+        "Opciono: Xbox ili PlayStation kontroler"
+       ]
+      ],
+      "macos": [
+       [
+        "Sistem",
+        "macOS 12 Monterey ili noviji"
+       ],
+       [
+        "Procesor",
+        "64-bitni procesor sa dva jezgra ili bolji"
+       ],
+       [
+        "Memorija",
+        "4 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Bilo koja Mac grafika sa OpenGL 3.3"
+       ],
+       [
+        "Prostor",
+        "300 MB slobodnog prostora"
+       ],
+       [
+        "Internet",
+        "Potreban za igru sa prijateljima, ne i za vežbu"
+       ],
+       [
+        "Kontroler",
+        "Opciono: Xbox ili PlayStation kontroler"
+       ]
+      ],
+      "linux": [
+       [
+        "Sistem",
+        "64-bitni Linux (Ubuntu 22.04 ili sličan)"
+       ],
+       [
+        "Procesor",
+        "64-bitni procesor sa dva jezgra ili bolji"
+       ],
+       [
+        "Memorija",
+        "4 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Bilo koja grafička karta sa OpenGL 3.3"
+       ],
+       [
+        "Prostor",
+        "300 MB slobodnog prostora"
+       ],
+       [
+        "Internet",
+        "Potreban za igru sa prijateljima, ne i za vežbu"
+       ],
+       [
+        "Kontroler",
+        "Opciono: Xbox ili PlayStation kontroler"
+       ]
+      ]
+     }
+    }
+   },
+   "versions": [
+    {
+     "version": "0.3.0",
+     "tag": "iits-v0.3.0",
+     "date": "2026-12-30",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/iits-v0.3.0/ImpostorInTheSky-Windows.zip",
+       "size": 40169730,
+       "sha256": "30f6840cb683cc72f620b6d5468be16a8cc98b4972d94070aa0813fef605ffd7"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/iits-v0.3.0/ImpostorInTheSky-macOS.zip",
+       "size": 63438034,
+       "sha256": "02692b1a8543c5b165289db1cab4c83971dc73633920a8f78368e834551f31a3"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/iits-v0.3.0/ImpostorInTheSky-Linux.zip",
+       "size": 30659160,
+       "sha256": "b262a72b2752a39f3cd814460b65a54fc05855cd762f80f83f027d2cbfdab7b4"
+      }
+     }
+    }
+   ],
+   "detect": {
+    "macosBundleId": "com.pbstudios.impostorinthesky",
+    "userDir": "ImpostorInTheSky"
+   },
+   "trophies": [
+    {
+     "id": "first",
+     "icon": "door",
+     "name": {
+      "en": "Lift-Off",
+      "sr": "Uzletanje"
+     },
+     "text": {
+      "en": "Play your first online round.",
+      "sr": "Odigraj prvu online partiju."
+     },
+     "when": {
+      "path": "rounds",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "jobs",
+     "icon": "wrench",
+     "name": {
+      "en": "Sky Mechanic",
+      "sr": "Nebeski mehaničar"
+     },
+     "text": {
+      "en": "Finish 25 jobs as Crew.",
+      "sr": "Završi 25 poslova kao posada."
+     },
+     "when": {
+      "path": "jobs",
+      "op": "gte",
+      "value": 25
+     }
+    },
+    {
+     "id": "all_jobs",
+     "icon": "menu",
+     "name": {
+      "en": "Handy With Everything",
+      "sr": "Majstor za sve"
+     },
+     "text": {
+      "en": "Finish each of the 8 kinds of jobs.",
+      "sr": "Završi svaku od 8 vrsta poslova."
+     },
+     "when": {
+      "path": "job_kinds",
+      "op": "count",
+      "value": 8
+     }
+    },
+    {
+     "id": "crew_win",
+     "icon": "home",
+     "name": {
+      "en": "Above the Clouds",
+      "sr": "Iznad oblaka"
+     },
+     "text": {
+      "en": "Win a round as Crew.",
+      "sr": "Pobedi u partiji kao posada."
+     },
+     "when": {
+      "path": "wins_crew",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "crew_ten",
+     "icon": "shield",
+     "name": {
+      "en": "Pride of Sky Harbor",
+      "sr": "Ponos nebeske luke"
+     },
+     "text": {
+      "en": "Win 10 rounds as Crew.",
+      "sr": "Pobedi u 10 partija kao posada."
+     },
+     "when": {
+      "path": "wins_crew",
+      "op": "gte",
+      "value": 10
+     }
+    },
+    {
+     "id": "imp_win",
+     "icon": "skull",
+     "name": {
+      "en": "Bad Weather",
+      "sr": "Loše vreme"
+     },
+     "text": {
+      "en": "Win a round as the Impostor.",
+      "sr": "Pobedi u partiji kao uljez."
+     },
+     "when": {
+      "path": "wins_impostor",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "imp_ten",
+     "icon": "sword",
+     "name": {
+      "en": "Master of the Storm",
+      "sr": "Gospodar oluje"
+     },
+     "text": {
+      "en": "Win 10 rounds as the Impostor.",
+      "sr": "Pobedi u 10 partija kao uljez."
+     },
+     "when": {
+      "path": "wins_impostor",
+      "op": "gte",
+      "value": 10
+     }
+    },
+    {
+     "id": "both",
+     "icon": "coop",
+     "name": {
+      "en": "Two Faces",
+      "sr": "Dva lica"
+     },
+     "text": {
+      "en": "Win a round as Crew and a round as the Impostor.",
+      "sr": "Pobedi jednom kao posada i jednom kao uljez."
+     },
+     "when": {
+      "all": [
+       {
+        "path": "wins_crew",
+        "op": "gte",
+        "value": 1
+       },
+       {
+        "path": "wins_impostor",
+        "op": "gte",
+        "value": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": "vote",
+     "icon": "check",
+     "name": {
+      "en": "Sharp Eye",
+      "sr": "Oštro oko"
+     },
+     "text": {
+      "en": "Vote for an Impostor who then leaves in the balloon.",
+      "sr": "Glasaj za uljeza koji zatim odlazi balonom."
+     },
+     "when": {
+      "path": "right_votes",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "votes",
+     "icon": "trophy",
+     "name": {
+      "en": "Harbor Detective",
+      "sr": "Lučki detektiv"
+     },
+     "text": {
+      "en": "Do that 10 times.",
+      "sr": "Uradi to 10 puta."
+     },
+     "when": {
+      "path": "right_votes",
+      "op": "gte",
+      "value": 10
+     }
+    },
+    {
+     "id": "found",
+     "icon": "note",
+     "name": {
+      "en": "Only a Scarf",
+      "sr": "Samo šal"
+     },
+     "text": {
+      "en": "Find a caught player and tell everybody.",
+      "sr": "Pronađi uhvaćenog igrača i javi svima."
+     },
+     "when": {
+      "path": "found",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "engine",
+     "icon": "update",
+     "name": {
+      "en": "Engine Doctor",
+      "sr": "Doktor za motore"
+     },
+     "text": {
+      "en": "Start a stopped engine 5 times.",
+      "sr": "Pokreni zaustavljen motor 5 puta."
+     },
+     "when": {
+      "path": "engines",
+      "op": "gte",
+      "value": 5
+     }
+    },
+    {
+     "id": "bridge",
+     "icon": "map",
+     "name": {
+      "en": "Bridge Builder",
+      "sr": "Čuvar mostova"
+     },
+     "text": {
+      "en": "Open a closed bridge.",
+      "sr": "Otvori zatvoren most."
+     },
+     "when": {
+      "path": "bridges",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "ghost",
+     "icon": "heart",
+     "name": {
+      "en": "Still Helping",
+      "sr": "I dalje pomažem"
+     },
+     "text": {
+      "en": "Finish 5 jobs as a ghost.",
+      "sr": "Završi 5 poslova kao duh."
+     },
+     "when": {
+      "path": "ghost_jobs",
+      "op": "gte",
+      "value": 5
+     }
+    },
+    {
+     "id": "wind",
+     "icon": "globe",
+     "name": {
+      "en": "Ghost Wind",
+      "sr": "Vetar duhova"
+     },
+     "text": {
+      "en": "Push a box with the wind.",
+      "sr": "Pomeri kutiju vetrom."
+     },
+     "when": {
+      "path": "winds",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "face",
+     "icon": "user",
+     "name": {
+      "en": "Stolen Face",
+      "sr": "Ukradeno lice"
+     },
+     "text": {
+      "en": "Look like a player you caught.",
+      "sr": "Uzmi izgled uhvaćenog igrača."
+     },
+     "when": {
+      "path": "faces",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "full",
+     "icon": "friends",
+     "name": {
+      "en": "Full Harbor",
+      "sr": "Puna luka"
+     },
+     "text": {
+      "en": "Finish a round with 8 players.",
+      "sr": "Završi partiju sa 8 igrača."
+     },
+     "when": {
+      "path": "full_rounds",
+      "op": "gte",
+      "value": 1
+     }
+    },
+    {
+     "id": "fifty",
+     "icon": "clock",
+     "name": {
+      "en": "Old Friend of the Sky",
+      "sr": "Stari prijatelj neba"
+     },
+     "text": {
+      "en": "Play 50 rounds.",
+      "sr": "Odigraj 50 partija."
+     },
+     "when": {
+      "path": "rounds",
+      "op": "gte",
+      "value": 50
      }
     }
    ]
