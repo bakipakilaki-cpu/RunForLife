@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T11:44:31.596Z",
+ "generated": "2026-12-30T12:55:23.456Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -1766,12 +1766,20 @@
      "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/square-thumb.webp"
     },
     {
-     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/bridge.webp",
-     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/bridge-thumb.webp"
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/round.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/round-thumb.webp"
     },
     {
      "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/market.webp",
      "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/market-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/cable-car.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/cable-car-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/storm.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/impostor-in-the-sky/screens/storm-thumb.webp"
     }
    ],
    "releaseDate": "2026-12-30",
@@ -1784,7 +1792,7 @@
      "tagline": "Keep the town in the sky. Find who wants it to fall.",
      "summary": "A town flies above an endless storm. The Crew keeps it in the air, and an Impostor wants it to fall. Play online with up to 8 friends, or practise alone with computer players.",
      "about": [
-      "This is an early version. Whole rounds work, but the town is still made of gray boxes, and there is no sound yet. The real look of Sky Harbor, sounds and Serbian come in later versions, for free.",
+      "This is an early version. Whole rounds work and the town now looks real, with photo textures, real people and a real sky. There is no sound yet. Sounds and Serbian come in later versions, for free.",
       "Sky Harbor stands on five floating islands. Its height is one big number that everybody sees. The Crew does small jobs that lift the town. When it is high enough, the Crew wins. If it falls into the storm, the Impostor wins.",
       "Nobody knows who the Impostor is. The Impostor stops the engines, closes bridges, calls the storm and catches players who are alone. Did you find a scarf without its owner? Tell everybody, talk about it with ready-made sentences, and vote.",
       "The game is completely free. There are no ads and nothing is for sale."
@@ -1828,10 +1836,12 @@
       }
      ],
      "screens": [
-      "Sky Harbor from above in the early version: five floating islands of gray boxes, joined by bridges over the storm",
-      "The town square with a player in a red coat, the bell and simple gray houses",
-      "A player in a white coat walks over a bridge to the Engine House",
-      "The bridge to the Market with two players on it"
+      "Sky Harbor from above: five floating islands with stone houses, a lighthouse and wooden bridges over the storm",
+      "Players in colored flight coats with goggles and scarves stand by the bell on the town square",
+      "A player in a red coat runs to the bridge to the Market. The jobs and the height of the town are on the screen",
+      "The Market: stalls with fruit under striped roofs, old houses and strings of lamps",
+      "A player rides the cable car high above the clouds, with the lighthouse behind",
+      "The storm is over the town: it is dark and the Impostor sees another player by the bell"
      ],
      "requirements": {
       "note": "This early version was tested on a Mac with Apple silicon. On Windows and Linux it is new.",
@@ -1846,15 +1856,15 @@
        ],
        [
         "Memory",
-        "4 GB RAM"
+        "8 GB RAM"
        ],
        [
         "Graphics",
-        "Any GPU with OpenGL 3.3"
+        "Any GPU with Vulkan or OpenGL 3.3. A graphics card is better"
        ],
        [
         "Storage",
-        "300 MB available space"
+        "500 MB available space"
        ],
        [
         "Internet",
@@ -1876,15 +1886,15 @@
        ],
        [
         "Memory",
-        "4 GB RAM"
+        "8 GB RAM"
        ],
        [
         "Graphics",
-        "Any Mac GPU with OpenGL 3.3"
+        "Any Mac GPU. Apple silicon is better"
        ],
        [
         "Storage",
-        "300 MB available space"
+        "500 MB available space"
        ],
        [
         "Internet",
@@ -1906,15 +1916,15 @@
        ],
        [
         "Memory",
-        "4 GB RAM"
+        "8 GB RAM"
        ],
        [
         "Graphics",
-        "Any GPU with OpenGL 3.3"
+        "Any GPU with Vulkan or OpenGL 3.3. A graphics card is better"
        ],
        [
         "Storage",
-        "300 MB available space"
+        "500 MB available space"
        ],
        [
         "Internet",
@@ -1935,7 +1945,7 @@
      "tagline": "Zadrži grad na nebu. Otkrij ko želi da padne.",
      "summary": "Grad leti iznad beskrajne oluje. Posada ga drži u vazduhu, a uljez želi da padne. Igraj online, do 8 prijatelja, ili vežbaj sam sa kompjuterskim igračima.",
      "about": [
-      "Ovo je rana verzija. Cele partije rade, ali grad je još od sivih kocki i nema zvuka. Pravi izgled grada, zvuk i srpski jezik stižu u sledećim verzijama, besplatno.",
+      "Ovo je rana verzija. Cele runde rade, a grad sada izgleda stvarno: teksture sa fotografija, pravi ljudi i pravo nebo. Zvuka još nema. Zvuk i srpski stižu u sledećim verzijama, besplatno.",
       "Sky Harbor stoji na pet letećih ostrva. Visina grada je jedan veliki broj koji svi vide. Posada radi male poslove koji podižu grad. Kad je dovoljno visoko, pobeđuje posada. Ako padne u oluju, pobeđuje uljez.",
       "Niko ne zna ko je uljez. Uljez zaustavlja motore, zatvara mostove, zove oluju i hvata igrače koji su sami. Našao si šal bez vlasnika? Javi svima, razgovarajte gotovim rečenicama i glasajte.",
       "Igra je potpuno besplatna. Nema reklama i ništa se ne prodaje."
@@ -1979,10 +1989,12 @@
       }
      ],
      "screens": [
-      "Sky Harbor odozgo u ranoj verziji: pet letećih ostrva od sivih kocki, spojenih mostovima iznad oluje",
-      "Gradski trg sa igračem u crvenom kaputu, zvonom i jednostavnim sivim kućama",
-      "Igrač u belom kaputu ide preko mosta ka mašinskoj kući",
-      "Most ka pijaci i dva igrača na njemu"
+      "Sky Harbor odozgo: pet letećih ostrva sa kamenim kućama, svetionikom i drvenim mostovima iznad oluje",
+      "Igrači u šarenim letačkim kaputima, sa naočarima i šalovima, stoje pored zvona na gradskom trgu",
+      "Igrač u crvenom kaputu trči ka mostu za pijacu. Na ekranu su poslovi i visina grada",
+      "Pijaca: tezge sa voćem ispod prugastih krovova, stare kuće i nizovi lampica",
+      "Igrač se vozi žičarom visoko iznad oblaka, a iza njega je svetionik",
+      "Oluja je iznad grada: mračno je, a uljez vidi drugog igrača pored zvona"
      ],
      "requirements": {
       "note": "Ova rana verzija je testirana na Macu sa Apple čipom. Na Windowsu i Linuxu je nova.",
@@ -1997,15 +2009,15 @@
        ],
        [
         "Memorija",
-        "4 GB RAM"
+        "8 GB RAM"
        ],
        [
         "Grafika",
-        "Bilo koja grafička karta sa OpenGL 3.3"
+        "Bilo koja grafika sa Vulkan ili OpenGL 3.3. Bolje je sa grafičkom karticom"
        ],
        [
         "Prostor",
-        "300 MB slobodnog prostora"
+        "500 MB slobodnog prostora"
        ],
        [
         "Internet",
@@ -2027,15 +2039,15 @@
        ],
        [
         "Memorija",
-        "4 GB RAM"
+        "8 GB RAM"
        ],
        [
         "Grafika",
-        "Bilo koja Mac grafika sa OpenGL 3.3"
+        "Bilo koja Mac grafika. Apple silicon je bolji"
        ],
        [
         "Prostor",
-        "300 MB slobodnog prostora"
+        "500 MB slobodnog prostora"
        ],
        [
         "Internet",
@@ -2057,15 +2069,15 @@
        ],
        [
         "Memorija",
-        "4 GB RAM"
+        "8 GB RAM"
        ],
        [
         "Grafika",
-        "Bilo koja grafička karta sa OpenGL 3.3"
+        "Bilo koja grafika sa Vulkan ili OpenGL 3.3. Bolje je sa grafičkom karticom"
        ],
        [
         "Prostor",
-        "300 MB slobodnog prostora"
+        "500 MB slobodnog prostora"
        ],
        [
         "Internet",
@@ -2080,6 +2092,28 @@
     }
    },
    "versions": [
+    {
+     "version": "0.4.0",
+     "tag": "iits-v0.4.0",
+     "date": "2026-12-30",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/iits-v0.4.0/ImpostorInTheSky-Windows.zip",
+       "size": 187829890,
+       "sha256": "64e0c32f12145611879ea964a84174f4058e7c00f223f426f7048bf55acfd8ff"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/iits-v0.4.0/ImpostorInTheSky-macOS.zip",
+       "size": 212209200,
+       "sha256": "19fa0f43ee5fdfa2d10832c2de8913411433afee4b783638b4a781d637539bbe"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/iits-v0.4.0/ImpostorInTheSky-Linux.zip",
+       "size": 178244463,
+       "sha256": "ee5598e06bf04f3b431df2e15eee0027a0f9e1d5199a2d66213554830e5873b6"
+      }
+     }
+    },
     {
      "version": "0.3.0",
      "tag": "iits-v0.3.0",
