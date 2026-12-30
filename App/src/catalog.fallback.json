@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T11:15:09.247Z",
+ "generated": "2026-12-30T11:19:44.091Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -12,33 +12,33 @@
    "linuxDeb": "PB-Studios-Linux.deb",
    "macosZip": "PB-Studios-macOS.zip"
   },
-  "latest": "1.4.2",
+  "latest": "1.4.3",
   "date": "2026-12-30",
   "files": {
    "windows": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.2/PB-Studios-Windows-Setup.exe",
-    "size": 123191617,
-    "sha256": "b7449c65905f4abbd191ed197624b0247ccbb02c06282d15f95e81d9470705c6"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-Windows-Setup.exe",
+    "size": 123192880,
+    "sha256": "3d29ada40846fdccf630f3e6a65d8e9e80a57e54b7f245ebddd4382b8c840dd1"
    },
    "macos": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.2/PB-Studios-macOS.dmg",
-    "size": 246664694,
-    "sha256": "0710d9be56c09769992dd36aa2a8d675babb6dafe0ed66f9c82249174dfe77da"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-macOS.dmg",
+    "size": 247212163,
+    "sha256": "d10a5c22959a4900caf5815d31b1a872943f8a1e93997b75a237fe9d1014d22e"
    },
    "linux": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.2/PB-Studios-Linux.AppImage",
-    "size": 127380267,
-    "sha256": "ddbe1f12f02eebcc4829943e26341a04be0f4216361cca37326b676dea170cf3"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-Linux.AppImage",
+    "size": 127384393,
+    "sha256": "507a719927543b5f95ed9248ce2dfa7526017e42e10c20288998d86e2ef5ceb6"
    },
    "linuxDeb": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.2/PB-Studios-Linux.deb",
-    "size": 103152920,
-    "sha256": "c135e6acf027097d3dc1ddde31c5388fa93663b9efdde0abbfe3b722ff142fc6"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-Linux.deb",
+    "size": 103361764,
+    "sha256": "d37509923bbec36315f2e598d8c1af758ef31d15617a4d62abd4ab6427fd63f4"
    },
    "macosZip": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.2/PB-Studios-macOS.zip",
-    "size": 226218830,
-    "sha256": "1985d9373714e5ee7e1e4ac9a7bfacbedbc60d583f073f33849be66ca368d1b7"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-macOS.zip",
+    "size": 225922312,
+    "sha256": "c800ed5ce357c29943b2f59fc81db9a342f3793f47da05aacdc974dc92da8f68"
    }
   },
   "page": "https://pbstudios.web.app/app/"
