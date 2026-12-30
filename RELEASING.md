@@ -36,6 +36,23 @@ The price is in two places: `Website/src/data/games.json` (what the pages show) 
 (what players really pay). Prices of the cars and Coin packs are in the database, `shop/drivers-of-race`; a new pack also
 needs its amount in `DriversOfRace/scripts/autoload/garage.gd` (`PACKS`).
 
+## Impostor In The Sky (a free online game)
+
+The game is in `Impostor In The Sky/`. Its releases have the tag `iits-vX.Y.Z` and are never "Latest" (that is always Run For Life I).
+
+1. If the room rules changed, publish the database rules first (see `Accounts/README.md`), then a new app if the app changed.
+2. Set the version in `Impostor In The Sky/project.godot`, `export_presets.cfg` (three places) and `Website/src/data/games.json`.
+   Players can only play together with the same version.
+3. Run the tests in `Impostor In The Sky/README.md`, commit and push.
+4. Export the three presets and zip them as `ImpostorInTheSky-Windows.zip`, `-macOS.zip` and `-Linux.zip`, each with `LICENSES.txt`
+   (files at the top of the zip, the macOS export is already a zip). Then:
+
+   ```bash
+   gh release create iits-vX.Y.Z --target main --latest=false --title "Impostor In The Sky X.Y.Z" ImpostorInTheSky-*.zip
+   ```
+
+5. `cd Website && GITHUB_TOKEN=$(gh auth token) npm run deploy`, then commit `App/src/catalog.fallback.json`.
+
 ## The first release, for reference
 
 1. Update the version in `Run For Life I/export_presets.cfg` (`application/file_version`, `application/product_version`,

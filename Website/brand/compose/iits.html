@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* Impostor In The Sky: every cover from the harbor drawing of the game's own menu.
+   ?capsule 600x800, ?wide 1280x720, ?hero 1920x820, ?og 1200x630, ?logo 1500x420, ?icon 1024x1024 */
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+.bg{position:absolute;inset:0;background:url("../../../Impostor In The Sky/assets/ui/harbor.svg") center/cover}
+.logo{position:absolute;display:block}
+body.k-capsule .bg{background-size:auto 104%;background-position:50% 100%}
+text{font:700 100px Georgia,'Times New Roman',serif;fill:#ffe2a0;stroke:#16283a;stroke-width:11;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
+.two{display:none}
+body.k-capsule .one{display:none} body.k-capsule .two{display:block;width:540px;left:30px;top:300px}
+body.k-wide .one{width:1000px;left:140px;top:276px}
+body.k-og .one{width:960px;left:120px;top:236px}
+body.k-logo .bg,body.k-icon .logo,body.k-hero .logo,body.k-icon .bg{display:none}
+body.k-logo .one{width:1440px;left:30px;top:105px}
+body.k-hero .bg{background-position:50% 60%}
+.tile{display:none}
+body.k-icon .tile{display:block;position:absolute;left:40px;top:40px;width:944px;height:944px}
+</style></head><body><div class="bg"></div><svg class="logo one" viewBox="0 0 1100 140"><text x="550" y="102">Impostor In The Sky</text></svg><svg class="logo two" viewBox="0 0 620 250"><text x="310" y="102">Impostor</text><text x="310" y="212">In The Sky</text></svg>
+<svg class="tile" viewBox="0 0 944 944"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9fdc"/><stop offset=".55" stop-color="#93d2f0"/><stop offset=".8" stop-color="#ffe3ae"/></linearGradient><clipPath id="c"><rect width="944" height="944" rx="208"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="944" height="944" fill="url(#s)"/>
+<path d="M0 742c70-60 150-52 200-8 60-70 170-64 216 2 54-54 146-54 194 4 60-66 170-60 218 6 40-34 90-38 116-18v216H0z" fill="#303752"/>
+<path d="M0 838c80-50 160-40 214 0 60-54 170-50 220 2 60-46 150-44 200 4 70-52 200-52 310 0v100H0z" fill="#232942"/>
+<path d="M232 566h480l-92 118-78 26-60 92-70-96-92-28z" fill="#6b5a4c"/><path d="M212 540h520l-20 42H232z" fill="#5fa15a"/>
+<path d="M452 802h40v44h-40z" fill="#b9812f"/><path d="M352 838c60-22 180-22 240 0-60 22-180 22-240 0z" fill="#e0a93f"/>
+<path d="M300 366h180v176H300z" fill="#f3dfbd"/><path d="M272 376l118-128 118 128z" fill="#b5502f"/><path d="M530 306h120v236H530z" fill="#e8c997"/><path d="M506 316l84-120 84 120z" fill="#246078"/>
+<path d="M336 416h44v52h-44zM404 416h44v52h-44zM566 356h48v60h-48z" fill="#ffd35c"/><path d="M364 490h52v52h-52zM566 474h48v68h-48z" fill="#5b3620"/>
+<path d="M590 196v-62" stroke="#5b3620" stroke-width="12"/><path d="M596 130c50 12 74-14 116 4-30 16-26 42-116 34z" fill="#e4572e"/></g></svg>
+<script>const k='k-'+location.search.slice(1);document.body.classList.add(k)</script></body></html>

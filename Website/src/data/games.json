@@ -1406,5 +1406,620 @@
       "screen": "town",
       "color": "#2a2f33"
     }
+  },
+  {
+    "slug": "impostor-in-the-sky",
+    "title": "Impostor In The Sky",
+    "shortTitle": "Impostor In The Sky",
+    "kind": "Early version",
+    "status": "released",
+    "price": "Free",
+    "releaseDate": "2026-12-30",
+    "version": "0.3.0",
+    "repo": "bakipakilaki-cpu/RunForLife",
+    "tagPrefix": "iits-v",
+    "coop": false,
+    "maxPlayers": 8,
+    "playersText": "One to eight players",
+    "assets": {
+      "windows": "ImpostorInTheSky-Windows.zip",
+      "macos": "ImpostorInTheSky-macOS.zip",
+      "linux": "ImpostorInTheSky-Linux.zip"
+    },
+    "launch": {
+      "windows": "ImpostorInTheSky.exe",
+      "macos": "Impostor In The Sky.app",
+      "linux": "ImpostorInTheSky.x86_64"
+    },
+    "icon": "/assets/games/impostor-in-the-sky/icon-256.png",
+    "detect": {
+      "macosBundleId": "com.pbstudios.impostorinthesky",
+      "userDir": "ImpostorInTheSky"
+    },
+    "trophies": [
+      {
+        "id": "first",
+        "icon": "door",
+        "name": {
+          "en": "Lift-Off",
+          "sr": "Uzletanje"
+        },
+        "text": {
+          "en": "Play your first online round.",
+          "sr": "Odigraj prvu online partiju."
+        },
+        "when": {
+          "path": "rounds",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "jobs",
+        "icon": "wrench",
+        "name": {
+          "en": "Sky Mechanic",
+          "sr": "Nebeski mehaničar"
+        },
+        "text": {
+          "en": "Finish 25 jobs as Crew.",
+          "sr": "Završi 25 poslova kao posada."
+        },
+        "when": {
+          "path": "jobs",
+          "op": "gte",
+          "value": 25
+        }
+      },
+      {
+        "id": "all_jobs",
+        "icon": "menu",
+        "name": {
+          "en": "Handy With Everything",
+          "sr": "Majstor za sve"
+        },
+        "text": {
+          "en": "Finish each of the 8 kinds of jobs.",
+          "sr": "Završi svaku od 8 vrsta poslova."
+        },
+        "when": {
+          "path": "job_kinds",
+          "op": "count",
+          "value": 8
+        }
+      },
+      {
+        "id": "crew_win",
+        "icon": "home",
+        "name": {
+          "en": "Above the Clouds",
+          "sr": "Iznad oblaka"
+        },
+        "text": {
+          "en": "Win a round as Crew.",
+          "sr": "Pobedi u partiji kao posada."
+        },
+        "when": {
+          "path": "wins_crew",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "crew_ten",
+        "icon": "shield",
+        "name": {
+          "en": "Pride of Sky Harbor",
+          "sr": "Ponos nebeske luke"
+        },
+        "text": {
+          "en": "Win 10 rounds as Crew.",
+          "sr": "Pobedi u 10 partija kao posada."
+        },
+        "when": {
+          "path": "wins_crew",
+          "op": "gte",
+          "value": 10
+        }
+      },
+      {
+        "id": "imp_win",
+        "icon": "skull",
+        "name": {
+          "en": "Bad Weather",
+          "sr": "Loše vreme"
+        },
+        "text": {
+          "en": "Win a round as the Impostor.",
+          "sr": "Pobedi u partiji kao uljez."
+        },
+        "when": {
+          "path": "wins_impostor",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "imp_ten",
+        "icon": "sword",
+        "name": {
+          "en": "Master of the Storm",
+          "sr": "Gospodar oluje"
+        },
+        "text": {
+          "en": "Win 10 rounds as the Impostor.",
+          "sr": "Pobedi u 10 partija kao uljez."
+        },
+        "when": {
+          "path": "wins_impostor",
+          "op": "gte",
+          "value": 10
+        }
+      },
+      {
+        "id": "both",
+        "icon": "coop",
+        "name": {
+          "en": "Two Faces",
+          "sr": "Dva lica"
+        },
+        "text": {
+          "en": "Win a round as Crew and a round as the Impostor.",
+          "sr": "Pobedi jednom kao posada i jednom kao uljez."
+        },
+        "when": {
+          "all": [
+            {
+              "path": "wins_crew",
+              "op": "gte",
+              "value": 1
+            },
+            {
+              "path": "wins_impostor",
+              "op": "gte",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "vote",
+        "icon": "check",
+        "name": {
+          "en": "Sharp Eye",
+          "sr": "Oštro oko"
+        },
+        "text": {
+          "en": "Vote for an Impostor who then leaves in the balloon.",
+          "sr": "Glasaj za uljeza koji zatim odlazi balonom."
+        },
+        "when": {
+          "path": "right_votes",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "votes",
+        "icon": "trophy",
+        "name": {
+          "en": "Harbor Detective",
+          "sr": "Lučki detektiv"
+        },
+        "text": {
+          "en": "Do that 10 times.",
+          "sr": "Uradi to 10 puta."
+        },
+        "when": {
+          "path": "right_votes",
+          "op": "gte",
+          "value": 10
+        }
+      },
+      {
+        "id": "found",
+        "icon": "note",
+        "name": {
+          "en": "Only a Scarf",
+          "sr": "Samo šal"
+        },
+        "text": {
+          "en": "Find a caught player and tell everybody.",
+          "sr": "Pronađi uhvaćenog igrača i javi svima."
+        },
+        "when": {
+          "path": "found",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "engine",
+        "icon": "update",
+        "name": {
+          "en": "Engine Doctor",
+          "sr": "Doktor za motore"
+        },
+        "text": {
+          "en": "Start a stopped engine 5 times.",
+          "sr": "Pokreni zaustavljen motor 5 puta."
+        },
+        "when": {
+          "path": "engines",
+          "op": "gte",
+          "value": 5
+        }
+      },
+      {
+        "id": "bridge",
+        "icon": "map",
+        "name": {
+          "en": "Bridge Builder",
+          "sr": "Čuvar mostova"
+        },
+        "text": {
+          "en": "Open a closed bridge.",
+          "sr": "Otvori zatvoren most."
+        },
+        "when": {
+          "path": "bridges",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "ghost",
+        "icon": "heart",
+        "name": {
+          "en": "Still Helping",
+          "sr": "I dalje pomažem"
+        },
+        "text": {
+          "en": "Finish 5 jobs as a ghost.",
+          "sr": "Završi 5 poslova kao duh."
+        },
+        "when": {
+          "path": "ghost_jobs",
+          "op": "gte",
+          "value": 5
+        }
+      },
+      {
+        "id": "wind",
+        "icon": "globe",
+        "name": {
+          "en": "Ghost Wind",
+          "sr": "Vetar duhova"
+        },
+        "text": {
+          "en": "Push a box with the wind.",
+          "sr": "Pomeri kutiju vetrom."
+        },
+        "when": {
+          "path": "winds",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "face",
+        "icon": "user",
+        "name": {
+          "en": "Stolen Face",
+          "sr": "Ukradeno lice"
+        },
+        "text": {
+          "en": "Look like a player you caught.",
+          "sr": "Uzmi izgled uhvaćenog igrača."
+        },
+        "when": {
+          "path": "faces",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "full",
+        "icon": "friends",
+        "name": {
+          "en": "Full Harbor",
+          "sr": "Puna luka"
+        },
+        "text": {
+          "en": "Finish a round with 8 players.",
+          "sr": "Završi partiju sa 8 igrača."
+        },
+        "when": {
+          "path": "full_rounds",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "fifty",
+        "icon": "clock",
+        "name": {
+          "en": "Old Friend of the Sky",
+          "sr": "Stari prijatelj neba"
+        },
+        "text": {
+          "en": "Play 50 rounds.",
+          "sr": "Odigraj 50 partija."
+        },
+        "when": {
+          "path": "rounds",
+          "op": "gte",
+          "value": 50
+        }
+      }
+    ],
+    "tagline": "Keep the town in the sky. Find who wants it to fall.",
+    "metaTitle": "Impostor In The Sky: free online game for 4 to 8 friends | PB Studios",
+    "metaDescription": "Impostor In The Sky is a free online game for up to 8 friends on Windows, macOS and Linux. Keep a flying town above the storm and find the Impostor. Early version.",
+    "summary": "A town flies above an endless storm. The Crew keeps it in the air, and an Impostor wants it to fall. Play online with up to 8 friends, or practise alone with computer players.",
+    "genres": [
+      "Party",
+      "Strategy"
+    ],
+    "features": [
+      "Online Multiplayer",
+      "Single Player",
+      "Computer Players",
+      "Controller Support"
+    ],
+    "players": "1–8 (online)",
+    "engine": "Godot 4.7",
+    "languages": "English",
+    "images": {
+      "capsule": "/assets/games/impostor-in-the-sky/capsule.webp",
+      "wide": "/assets/games/impostor-in-the-sky/wide.webp",
+      "hero": "/assets/games/impostor-in-the-sky/hero.webp",
+      "heroCoop": "/assets/games/impostor-in-the-sky/hero.webp",
+      "logo": "/assets/games/impostor-in-the-sky/logo.webp",
+      "og": "/assets/games/impostor-in-the-sky/og.jpg"
+    },
+    "screens": [
+      {
+        "name": "town",
+        "alt": "Sky Harbor from above in the early version: five floating islands of gray boxes, joined by bridges over the storm"
+      },
+      {
+        "name": "square",
+        "alt": "The town square with a player in a red coat, the bell and simple gray houses"
+      },
+      {
+        "name": "bridge",
+        "alt": "A player in a white coat walks over a bridge to the Engine House"
+      },
+      {
+        "name": "market",
+        "alt": "The bridge to the Market with two players on it"
+      }
+    ],
+    "about": [
+      "This is an early version. Whole rounds work, but the town is still made of gray boxes, and there is no sound yet. The real look of Sky Harbor, sounds and Serbian come in later versions, for free.",
+      "Sky Harbor stands on five floating islands. Its height is one big number that everybody sees. The Crew does small jobs that lift the town. When it is high enough, the Crew wins. If it falls into the storm, the Impostor wins.",
+      "Nobody knows who the Impostor is. The Impostor stops the engines, closes bridges, calls the storm and catches players who are alone. Did you find a scarf without its owner? Tell everybody, talk about it with ready-made sentences, and vote.",
+      "The game is completely free. There are no ads and nothing is for sale."
+    ],
+    "highlights": [
+      {
+        "title": "Play with friends",
+        "text": "Make a room and give your friends the 6-digit number. Computer players take the empty places."
+      },
+      {
+        "title": "Practise alone",
+        "text": "Play whole rounds with computer players, without internet and without an account."
+      },
+      {
+        "title": "Stolen faces",
+        "text": "The Impostor can look like a player they caught for 20 seconds. Did you really see who you think you saw?"
+      },
+      {
+        "title": "The storm",
+        "text": "When the storm comes over the islands, you see only a few steps. But the eyes of the Impostor glow."
+      },
+      {
+        "title": "Ghosts still help",
+        "text": "Caught players finish their jobs as ghosts and can push one box with the wind to give a sign."
+      },
+      {
+        "title": "Safe for everybody",
+        "text": "There is no typing and no voice, only ready-made sentences. A room can be found only with its number."
+      }
+    ],
+    "controls": [
+      [
+        "Move / camera",
+        "Left stick / right stick",
+        "WASD / mouse"
+      ],
+      [
+        "Do a job, ring the bell, ride",
+        "A / Cross",
+        "E"
+      ],
+      [
+        "Tell everybody about a scarf",
+        "Y / Triangle",
+        "R"
+      ],
+      [
+        "Catch a player (Impostor), push a box (ghost)",
+        "X / Square",
+        "Q"
+      ],
+      [
+        "Break something (Impostor)",
+        "LB / L1",
+        "F"
+      ],
+      [
+        "Menu",
+        "Start / Options",
+        "Esc"
+      ]
+    ],
+    "controlsNote": "Keys cannot be changed yet. That comes in a later version.",
+    "requirements": {
+      "note": "This early version was tested on a Mac with Apple silicon. On Windows and Linux it is new.",
+      "windows": [
+        [
+          "OS",
+          "Windows 10 or 11 (64-bit)"
+        ],
+        [
+          "Processor",
+          "Dual-core 64-bit CPU or better"
+        ],
+        [
+          "Memory",
+          "4 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Any GPU with OpenGL 3.3"
+        ],
+        [
+          "Storage",
+          "300 MB available space"
+        ],
+        [
+          "Internet",
+          "Needed to play with friends, not for practice"
+        ],
+        [
+          "Controller",
+          "Optional: Xbox or PlayStation controller"
+        ]
+      ],
+      "macos": [
+        [
+          "OS",
+          "macOS 12 Monterey or newer"
+        ],
+        [
+          "Processor",
+          "Dual-core 64-bit CPU or better"
+        ],
+        [
+          "Memory",
+          "4 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Any Mac GPU with OpenGL 3.3"
+        ],
+        [
+          "Storage",
+          "300 MB available space"
+        ],
+        [
+          "Internet",
+          "Needed to play with friends, not for practice"
+        ],
+        [
+          "Controller",
+          "Optional: Xbox or PlayStation controller"
+        ]
+      ],
+      "linux": [
+        [
+          "OS",
+          "64-bit Linux (Ubuntu 22.04 or similar)"
+        ],
+        [
+          "Processor",
+          "Dual-core 64-bit CPU or better"
+        ],
+        [
+          "Memory",
+          "4 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Any GPU with OpenGL 3.3"
+        ],
+        [
+          "Storage",
+          "300 MB available space"
+        ],
+        [
+          "Internet",
+          "Needed to play with friends, not for practice"
+        ],
+        [
+          "Controller",
+          "Optional: Xbox or PlayStation controller"
+        ]
+      ]
+    },
+    "install": {
+      "windows": [
+        "To play with friends, install the game in the PB Studios App (1.4.1 or newer) and sign in. The app is free.",
+        "Press Play in the app.",
+        "Only want to practise? Download the .zip, extract it and run ImpostorInTheSky.exe. If SmartScreen appears, click More info, then Run anyway."
+      ],
+      "macos": [
+        "To play with friends, install the game in the PB Studios App (1.4.1 or newer) and sign in. The app is free.",
+        "Press Play in the app.",
+        "Only want to practise? Download the .zip and open the game. The first time, right-click it and choose Open."
+      ],
+      "linux": [
+        "To play with friends, install the game in the PB Studios App (1.4.1 or newer) and sign in. The app is free.",
+        "Press Play in the app.",
+        "Only want to practise? Download the .zip, extract it and run ./ImpostorInTheSky.x86_64."
+      ]
+    },
+    "faq": [
+      [
+        "Is it really free?",
+        "Yes. No ads, nothing for sale, and no paid pass."
+      ],
+      [
+        "Why is everything made of gray boxes?",
+        "This is an early version. The rules, the jobs and playing online work, and now we make the real town. Updates are free and arrive in the PB Studios App."
+      ],
+      [
+        "How do I play with friends?",
+        "Everybody installs the game in the PB Studios App and signs in. One player presses Make a room and gives the 6-digit number to the others. They press Join a room."
+      ],
+      [
+        "Can I play alone?",
+        "Yes. Press Practise and play with computer players. You need no internet and no account for that."
+      ],
+      [
+        "How many players do we need?",
+        "A round needs at least 4, and computer players count. So two friends are enough."
+      ],
+      [
+        "It says Could not connect. What now?",
+        "The computers connect directly to each other, and some internet connections do not allow that. Try again, or let another friend make the room."
+      ],
+      [
+        "Can the others see my internet address?",
+        "Your computers connect directly, so players in one room could find out each other's internet address (IP). Play with people you know."
+      ],
+      [
+        "Can the host cheat?",
+        "The computer of the player who makes the room runs the round, so a changed game on that computer could cheat. Play with friends you trust."
+      ],
+      [
+        "Is the game in Serbian?",
+        "Not yet. Serbian comes in a later version."
+      ]
+    ],
+    "credits": [
+      "Developed and published by PB Studios.",
+      "Made with the Godot Engine.",
+      "Online connection: webrtc-native by the Godot Engine contributors, with libdatachannel. All licenses are in LICENSES.txt in the download.",
+      "Town, rules, pictures and code: made for this game."
+    ],
+    "home": {
+      "title": "One of you wants the town to fall.",
+      "text": "Lift Sky Harbor above the storm together, and find out who is breaking the engines. For up to 8 friends, with computer players in the empty places.",
+      "screen": "town",
+      "color": "#246078"
+    }
   }
 ]

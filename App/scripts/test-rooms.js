@@ -252,7 +252,8 @@ async function badLink(p) {
           say('the host sees both leave, and closes the game', await h);
         })(),
         (async () => {
-          const { code } = await luka.call('/room/make', { version, max: 4 });
+          const mine = fs.readFileSync(path.join(process.env.GAME, 'project.godot'), 'utf8').match(/config\/version="(.+)"/)[1];      // the same version as the game that joins
+          const { code } = await luka.call('/room/make', { version: mine, max: 4 });
           say('a host who never answers: no endless loading', await run(sara, ['--test=nobody', `--code=${code}`]));
           await luka.call('/room/leave');
         })(),

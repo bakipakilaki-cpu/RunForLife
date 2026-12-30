@@ -158,10 +158,10 @@
     return list;
   };
   const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
-  const gameVersionsFrom = (list, assets) => list.filter((r) => /^v\d+\.\d+\.\d+$/.test(r.tag)).map((r) => {
+  const gameVersionsFrom = (list, assets, prefix) => list.filter((r) => r.tag.startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(r.tag.slice(prefix.length))).map((r) => {
     const files = {};
     Object.entries(assets).forEach(([os, f]) => { const a = r.assets.find((x) => x.name === f); if (a) files[os] = { url: a.url, size: a.size }; });
-    return { version: r.tag.slice(1), date: r.date, files };
+    return { version: r.tag.slice(prefix.length), date: r.date, files };
   }).filter((v) => Object.keys(v.files).length).sort((a, b) => cmpVer(b.version, a.version));
   const fmtDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString(SRB ? 'sr-Latn-RS' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -221,7 +221,7 @@
     // and the buttons switch on by themselves on release day.
     if (!repo) return;
     let live;
-    try { live = gameVersionsFrom(await releasesOf(repo), assets); } catch (e) { return; }
+    try { live = gameVersionsFrom(await releasesOf(repo), assets, box.dataset.prefix || 'v'); } catch (e) { return; }
     if (!live.length) return;
     versions = live;
     fillSelect();

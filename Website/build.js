@@ -37,7 +37,8 @@ const shelf = [...games].sort((x, y) => String(y.releaseDate || '').localeCompar
 // A paid game: "priceCents" and "paidAssets" (locked files, only the PB Studios App opens them) instead of "assets".
 const paid = (g) => g.priceCents > 0;
 const osesOf = (g) => Object.keys(g.paidAssets || g.assets);
-const dlUrl = (g, os) => `https://github.com/${g.repo}/releases/latest/download/${g.assets[os]}`;
+// "Latest" on GitHub is always Run For Life I, so a game with its own tagPrefix names its version.
+const dlUrl = (g, os) => (g.tagPrefix ? `https://github.com/${g.repo}/releases/download/${g.tagPrefix}${g.version}/${g.assets[os]}` : `https://github.com/${g.repo}/releases/latest/download/${g.assets[os]}`);
 const OS_NAMES = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 const fmtSize = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB');
 const semverCmp = (a, b) => {
@@ -86,8 +87,8 @@ function gameVersions(g) {
   }).filter((v) => Object.keys(v.files).length);
   list.sort((a, b) => semverCmp(b.version, a.version));
   if (!list.length && released(g) && g.version && !paid(g)) {
-    list = [{ version: g.version, tag: 'v' + g.version, date: g.releaseDate || '',
-      files: Object.fromEntries(Object.entries(g.assets).map(([os, f]) => [os, { url: `https://github.com/${g.repo}/releases/download/v${g.version}/${f}` }])) }];
+    list = [{ version: g.version, tag: prefix + g.version, date: g.releaseDate || '',
+      files: Object.fromEntries(Object.entries(g.assets).map(([os, f]) => [os, { url: `https://github.com/${g.repo}/releases/download/${prefix}${g.version}/${f}` }])) }];
   }
   return list;
 }
@@ -319,7 +320,7 @@ function downloadBox(g) {
   const top = vers[0];
   const fileUrl = (os) => (top && top.files[os] ? top.files[os].url : dlUrl(g, os));
   const sizeTxt = (os) => (top && top.files[os] && top.files[os].size ? `.zip · ${fmtSize(top.files[os].size)}` : '.zip');
-  return `<div class="dl" data-download data-repo="${esc(g.repo)}" data-status="${esc(g.status)}" data-assets='${esc(JSON.stringify(g.assets))}' data-title="${esc(g.shortTitle)}" data-slug="${esc(g.slug)}">
+  return `<div class="dl" data-download data-repo="${esc(g.repo)}" data-prefix="${esc(g.tagPrefix || 'v')}" data-status="${esc(g.status)}" data-assets='${esc(JSON.stringify(g.assets))}' data-title="${esc(g.shortTitle)}" data-slug="${esc(g.slug)}">
   <a class="btn btn-app btn-block${rel ? '' : ' is-disabled'}" data-app-link href="pbstudios://install/${esc(g.slug)}">${I.pb}<span>Install with PB Studios App</span></a>
   <p class="dl-note dl-app-note" data-app-hint>One click to install, update or go back to any version. <a href="/app/">Get the app</a></p>
   <div class="dl-or"><span>or download the game</span></div>
@@ -388,7 +389,7 @@ function appDownloadBox() {
 const showGames = [
   ...shelf.map((g) => ({
     title: g.title, page: `/games/${g.slug}/`, hero: g.images.hero, logo: g.images.logo, releaseDate: g.releaseDate, tagline: g.tagline, summary: g.summary,
-    facts: `${osesOf(g).map((o) => OS_NAMES[o]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${/2/.test(g.players) ? 'One or two players' : 'One player'}. In English and Serbian.`,
+    facts: `${osesOf(g).map((o) => OS_NAMES[o]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${g.playersText || (/2/.test(g.players) ? 'One or two players' : 'One player')}. ${g.languages === 'English' ? 'In English' : 'In English and Serbian'}.`,
     button: !released(g) ? 'Coming soon' : paid(g) ? `Buy for ${g.price}` : 'Download free', more: ['/app/', 'Get the app'],
     home: { image: `/assets/games/${g.slug}/screens/${g.home.screen}.webp`, alt: g.screens.find((s) => s.name === g.home.screen).alt, ...g.home },
   })),
@@ -534,8 +535,8 @@ function pageGame(g) {
     gamePlatform: ['PC', 'Mac', 'Linux'],
     operatingSystem: oses.map((o) => OS_NAMES[o]).join(', '),
     applicationCategory: 'GameApplication',
-    playMode: g.coop === false ? ['SinglePlayer'] : ['SinglePlayer', 'CoOp'],
-    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: g.coop === false ? 1 : 2 },
+    playMode: g.maxPlayers ? ['SinglePlayer', 'MultiPlayer'] : g.coop === false ? ['SinglePlayer'] : ['SinglePlayer', 'CoOp'],
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: g.maxPlayers || (g.coop === false ? 1 : 2) },
     inLanguage: 'en',
     author: { '@id': abs('/#organization') },
     publisher: { '@id': abs('/#organization') },
@@ -1317,7 +1318,7 @@ function pageFriends() {
 const MONTHS_SR = { January: 'januar', February: 'februar', March: 'mart', April: 'april', May: 'maj', June: 'jun', July: 'jul', August: 'avgust', September: 'septembar', October: 'oktobar', November: 'novembar', December: 'decembar' };
 const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
 const missing = new Set();
-const KEEP = new Set(['Drivers of Race', 'Run For Life I: Escape the Veil, Drivers of Race', 'LT / L2', ...games.flatMap((g) => (g.cars || []).map((c) => c[0])), 'Lipa Ring', 'Ctrl', 'Esc', 'Shift', 'Tab', 'Godot 4.7', 'Linux', 'Windows', 'macOS', 'PB Studios', 'Run For Life I', 'website', 'summary_large_image', 'pbstudios.web.app',
+const KEEP = new Set(['Drivers of Race', 'Impostor In The Sky', 'Sky Harbor', 'Run For Life I: Escape the Veil, Drivers of Race', 'LT / L2', ...games.flatMap((g) => (g.cars || []).map((c) => c[0])), 'Lipa Ring', 'Ctrl', 'Esc', 'Shift', 'Tab', 'Godot 4.7', 'Linux', 'Windows', 'macOS', 'PB Studios', 'Run For Life I', 'website', 'summary_large_image', 'pbstudios.web.app',
   'en_US', 'sr_RS', 'PB', 'STUDIOS', 'Srpski', 'SR', 'RB / R1', 'RT / R2', 'LB / L1',
   'curl -fsSL https://pbstudios.web.app/install.sh | sh', 'irm https://pbstudios.web.app/install.ps1 | iex']);
 function trSR(raw) {
