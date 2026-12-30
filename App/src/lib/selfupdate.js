@@ -14,8 +14,15 @@ const ASSET = {
   linux: process.env.APPIMAGE ? 'PB-Studios-Linux.AppImage' : 'PB-Studios-Linux.deb',
 };
 
-async function check({ repo, prefix, current }) {
-  const { data } = await getJSON(`https://api.github.com/repos/${repo}/releases?per_page=50`);
+// site: what our website says about the newest app, for when GitHub does not answer (too many questions from one connection).
+async function check({ repo, prefix, current, site }) {
+  let data;
+  try { ({ data } = await getJSON(`https://api.github.com/repos/${repo}/releases?per_page=50`)); } catch (e) {
+    const f = site && site.files && Object.values(site.files).find((x) => x.url.endsWith('/' + ASSET[PLATFORM]));
+    if (!f || !f.sha256) throw e;
+    if (cmpVer(site.latest, current) <= 0) return { available: false, latest: current };
+    return { available: true, latest: site.latest, date: site.date || '', url: f.url, size: f.size, sha256: f.sha256 };
+  }
   const rel = data.filter((r) => !r.draft && !r.prerelease && r.tag_name.startsWith(prefix))
     .map((r) => ({ version: r.tag_name.slice(prefix.length), date: (r.published_at || '').slice(0, 10), notes: r.body || '', assets: r.assets || [] }))
     .sort((a, b) => cmpVer(b.version, a.version))[0];

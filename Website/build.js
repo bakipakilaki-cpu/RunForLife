@@ -104,7 +104,7 @@ function appRelease() {
   const files = {};
   for (const [k, name] of Object.entries(A.assets)) {
     const a = top && top.assets.find((x) => x.name === name);
-    files[k] = { url: `https://github.com/${A.repo}/releases/download/${A.tagPrefix}${version}/${name}`, size: a ? a.size : 0 };
+    files[k] = { url: `https://github.com/${A.repo}/releases/download/${A.tagPrefix}${version}/${name}`, size: a ? a.size : 0, ...(a && a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
   }
   return { version, date: top ? top.date : '', files };
 }
@@ -805,7 +805,7 @@ function catalog() {
     schema: 1,
     generated: new Date().toISOString(),
     site: site.url,
-    app: { repo: site.app.repo, tagPrefix: site.app.tagPrefix, assets: site.app.assets, latest: A.version, page: abs('/app/') },
+    app: { repo: site.app.repo, tagPrefix: site.app.tagPrefix, assets: site.app.assets, latest: A.version, date: A.date, files: A.files, page: abs('/app/') },
     games: games.map((g) => ({
       slug: g.slug,
       status: g.status,

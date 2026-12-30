@@ -5,6 +5,7 @@ const path = require('path');
 const { PLATFORM, readJSON, writeJSON, cmpVer, defaultLibraryDir, getJSON } = require('./lib/util');
 const games = require('./lib/games');
 const selfupdate = require('./lib/selfupdate');
+const releases = require('./lib/releases');
 const trophies = require('./lib/trophies');
 const accountLib = require('./lib/account');
 const gamelink = require('./lib/gamelink');
@@ -92,16 +93,18 @@ function notify(kind, text, slug) {
 }
 
 /* ---------- catalog and versions ---------- */
-async function refreshCatalog() {
+let lastCatalog = 0;
+async function refreshCatalog(ask = true) {      // ask = false: only our own website, not GitHub
   if (TEST) { useTestGame(); push(); return; }
   try {
     const { data } = await getJSON(CATALOG_URL);
     if (data && Array.isArray(data.games)) { catalog = data; writeJSON(F.cache, data); }
     online = true;
+    lastCatalog = Date.now();
   } catch { online = false; }
   for (const g of catalog.games) if (!versions[g.slug]) versions[g.slug] = g.paidVersions || g.versions || [];
   push();
-  await Promise.all(catalog.games.map(refreshVersions));
+  await Promise.all(catalog.games.map((g) => refreshVersions(g, ask)));
   push();
 }
 
@@ -114,26 +117,10 @@ function useTestGame() {
   versions[slug] = [{ version: TEST.version, date: TEST.game.releaseDate, files: { [PLATFORM]: { url: '', size: 0 } } }];
 }
 
-async function refreshVersions(g) {
-  const prefix = g.tagPrefix || 'v';
-  const re = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\d+\\.\\d+\\.\\d+)$');
-  const key = g.repo;
-  try {
-    const c = relCache[key] || {};
-    const res = await getJSON(`https://api.github.com/repos/${g.repo}/releases?per_page=100`, { etag: c.etag });
-    if (!res.notModified) { relCache[key] = { etag: res.etag, data: res.data.map((r) => ({ tag: r.tag_name, draft: r.draft, prerelease: r.prerelease, date: (r.published_at || '').slice(0, 10), assets: (r.assets || []).map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url, digest: a.digest || '' })) })) }; writeJSON(F.rel, relCache); }
-  } catch { /* offline or rate-limited: use the cache or the catalog snapshot */ }
-  const rels = relCache[key] && relCache[key].data;
-  if (!rels) return;
-  const list = rels.filter((r) => !r.draft && !r.prerelease && re.test(r.tag)).map((r) => {
-    const files = {};
-    // Files of a paid game are locked. They are listed apart from "assets", so apps older than 1.3 do not offer them.
-    for (const [os, name] of Object.entries(g.paidAssets || g.assets)) {
-      const a = r.assets.find((x) => x.name === name);
-      if (a) files[os] = { url: a.url, size: a.size, ...(g.paidAssets ? { locked: true } : {}), ...(a.digest.startsWith('sha256:') ? { sha256: a.digest.slice(7) } : {}) };
-    }
-    return { version: re.exec(r.tag)[1], date: r.date, files };
-  }).filter((v) => Object.keys(v.files).length).sort((a, b) => cmpVer(b.version, a.version));
+const askGitHub = releases.reader(relCache, () => writeJSON(F.rel, relCache));
+async function refreshVersions(g, ask = true) {
+  const fresh = ask && await askGitHub(g.repo);
+  const list = releases.versionsFor(g, (relCache[g.repo] || {}).data, fresh);
   if (list.length) versions[g.slug] = list;
 }
 
@@ -229,7 +216,7 @@ async function checkAppUpdate(manual) {
   if (appUpdate.state === 'downloading') return;
   appUpdate = { ...appUpdate, state: 'checking' }; push();
   try {
-    const info = await selfupdate.check({ repo: APP_REPO, prefix: APP_PREFIX, current: app.getVersion() });
+    const info = await selfupdate.check({ repo: APP_REPO, prefix: APP_PREFIX, current: app.getVersion(), site: catalog.app });
     appUpdate = info.available ? { state: 'available', ...info, can: selfupdate.canApply(app) } : { state: 'latest', latest: info.latest };
     if (info.available && !manual) notify('info', T(`PB Studios ${info.latest} is ready. Press Update and restart.`, `PB Studios ${info.latest} je spreman. Pritisni Ažuriraj i restartuj.`));
   } catch { appUpdate = { state: 'error' }; }
@@ -558,6 +545,8 @@ app.whenReady().then(async () => {
   autoUpdate();
   checkAppUpdate(false);
   setInterval(() => { refreshCatalog().then(autoUpdate); checkAppUpdate(false); }, 3 * 60 * 60 * 1000);
+  // Somebody comes back to the app: a new version should be there without closing the app first.
+  app.on('browser-window-focus', () => { if (!TEST && Date.now() - lastCatalog > 15 * 60 * 1000) { lastCatalog = Date.now(); refreshCatalog(false).then(autoUpdate); } });
 
   // macOS: offer to move the app into Applications so it can update itself.
   if (!TEST && PLATFORM === 'macos' && app.isPackaged && !app.isInApplicationsFolder()) {
