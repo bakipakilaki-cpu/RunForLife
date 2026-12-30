@@ -1415,7 +1415,7 @@
     "status": "released",
     "price": "Free",
     "releaseDate": "2026-12-30",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "iits-v",
     "coop": false,
@@ -1769,7 +1769,7 @@
     ],
     "players": "1–8 (online)",
     "engine": "Godot 4.7",
-    "languages": "English",
+    "languages": "English and Serbian (Srpski)",
     "images": {
       "capsule": "/assets/games/impostor-in-the-sky/capsule.webp",
       "wide": "/assets/games/impostor-in-the-sky/wide.webp",
@@ -1805,7 +1805,7 @@
       }
     ],
     "about": [
-      "This is an early version. Whole rounds work and the town now looks real, with photo textures, real people and a real sky. There is no sound yet. Sounds and Serbian come in later versions, for free.",
+      "This is an early version. Whole rounds work in a town that looks real, with sounds and music, in English and Serbian. More comes in later versions, for free.",
       "Sky Harbor stands on five floating islands. Its height is one big number that everybody sees. The Crew does small jobs that lift the town. When it is high enough, the Crew wins. If it falls into the storm, the Impostor wins.",
       "Nobody knows who the Impostor is. The Impostor stops the engines, closes bridges, calls the storm and catches players who are alone. Did you find a scarf without its owner? Tell everybody, talk about it with ready-made sentences, and vote.",
       "The game is completely free. There are no ads and nothing is for sale."
@@ -1868,7 +1868,7 @@
         "Esc"
       ]
     ],
-    "controlsNote": "Keys cannot be changed yet. That comes in a later version.",
+    "controlsNote": "These are the usual keys. You can choose your own in Settings.",
     "requirements": {
       "note": "This early version was tested on a Mac with Apple silicon. On Windows and Linux it is new.",
       "windows": [
@@ -2014,7 +2014,7 @@
       ],
       [
         "Is the game in Serbian?",
-        "Not yet. Serbian comes in a later version."
+        "Yes. Choose Srpski in Settings. The buttons, jobs and all sentences in the meetings are in Serbian too."
       ]
     ],
     "credits": [

@@ -1,5 +1,21 @@
 [
   {
+    "slug": "impostor-in-the-sky-sounds-and-serbian",
+    "date": "2026-12-30",
+    "title": "Impostor In The Sky: sounds, Serbian and your own keys",
+    "excerpt": "Version 0.5.0 brings sounds and music, the whole game in Serbian, and your own keys. It is a free update.",
+    "image": "/assets/games/impostor-in-the-sky/hero.webp",
+    "imageAlt": "Sky Harbor: old houses, a bridge and a lighthouse on floating islands above the clouds",
+    "body": [
+      "You can hear Sky Harbor now: steps on stone and wood, the wind, the big engine, the bell and the thunder. When an engine stops, everybody hears it. The menu has its own music.",
+      "The whole game speaks Serbian too, also the sentences in the meetings. Choose English or Srpski in Settings.",
+      "Choose your own keys and controller buttons, and set the mouse speed, the sounds, the music and bigger text.",
+      "Update the game in the PB Studios App. Everybody in a room needs the same version."
+    ],
+    "link": "/games/impostor-in-the-sky/",
+    "linkText": "See Impostor In The Sky"
+  },
+  {
     "slug": "impostor-in-the-sky-real-town",
     "date": "2026-12-30",
     "title": "Impostor In The Sky: the real town is here",

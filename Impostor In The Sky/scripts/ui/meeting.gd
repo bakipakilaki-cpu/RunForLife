@@ -16,7 +16,7 @@ var _first: Button
 
 func _ready() -> void:
 	add_child(Kit.panel(Rect2(110, 40, 1700, 1000)))
-	_title = Kit.label("", 38, Kit.CREAM, Rect2(160, 60, 1240, 100))
+	_title = Kit.label("", 34, Kit.CREAM, Rect2(160, 60, 1240, 100))
 	add_child(_title)
 	_time = Kit.label("", 38, Kit.CREAM, Rect2(1420, 60, 340, 100), HORIZONTAL_ALIGNMENT_RIGHT)
 	add_child(_time)
@@ -25,7 +25,7 @@ func _ready() -> void:
 	numbers.sort()
 	for n: int in numbers:
 		var p: Dictionary = Net.cast[n]
-		var b := Kit.button("      " + str(p.name) + ("  (%s)" % tr("you") if n == Net.me else ""), "second", _choose.bind(n), Rect2(160, y, 740, 74), 28)
+		var b := Kit.button("      " + str(p.name) + ("  (%s)" % tr("you") if n == Net.me and not Net.practice else ""), "second", _choose.bind(n), Rect2(160, y, 740, 74), 28)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		add_child(b)
 		var dot := Panel.new()

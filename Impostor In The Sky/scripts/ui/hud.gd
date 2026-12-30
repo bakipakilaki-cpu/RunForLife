@@ -13,6 +13,7 @@ var _toast: Label
 var _toast_end := 0.0
 var _powers: Panel
 var _reveal: Control
+var _sizes := {}                    # label -> size of the text without "Big"
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,19 +31,30 @@ func _ready() -> void:
 	top.add_child(_fill)
 	_height = Kit.label("", 44, Kit.CREAM, Rect2(24, 14, 200, 66))
 	top.add_child(_height)
-	_role = _line(Rect2(40, 30, 540, 50), 32, HORIZONTAL_ALIGNMENT_LEFT)
-	_jobs = _line(Rect2(40, 84, 560, 420), 26, HORIZONTAL_ALIGNMENT_LEFT)
+	_role = _line(Rect2(40, 22, 560, 130), 32, HORIZONTAL_ALIGNMENT_LEFT)
+	_role.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_jobs = _line(Rect2(40, 112, 640, 560), 26, HORIZONTAL_ALIGNMENT_LEFT)
 	_jobs.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_news = _line(Rect2(560, 124, 800, 110), 30, HORIZONTAL_ALIGNMENT_CENTER)
+	_news = _line(Rect2(490, 124, 940, 150), 30, HORIZONTAL_ALIGNMENT_CENTER)
 	_news.add_theme_color_override("font_color", Color("ffb3a6"))
-	_keys = _line(Rect2(360, 860, 1200, 190), 30, HORIZONTAL_ALIGNMENT_CENTER)
-	_toast = _line(Rect2(460, 780, 1000, 60), 30, HORIZONTAL_ALIGNMENT_CENTER)
+	_keys = _line(Rect2(360, 840, 1200, 226), 30, HORIZONTAL_ALIGNMENT_CENTER)
+	_toast = _line(Rect2(460, 774, 1000, 62), 30, HORIZONTAL_ALIGNMENT_CENTER)
 	Net.view_changed.connect(_draw_view)
 	Net.refused.connect(func(why: String) -> void: toast(_why(why)))
 	_draw_view()
 
+static func big() -> bool:
+	return Prefs.read("look", "big", false)
+
+## The language or the size of the text changed: write everything again.
+func fresh() -> void:
+	for l: Label in _sizes:
+		l.add_theme_font_size_override("font_size", int(_sizes[l] * (1.25 if big() else 1.0)))
+	_draw_view()
+
 func _line(at: Rect2, size: int, align: HorizontalAlignment) -> Label:
-	var l := Kit.label("", size, Color.WHITE, at, align)
+	var l := Kit.label("", int(size * (1.25 if big() else 1.0)), Color.WHITE, at, align)
+	_sizes[l] = size
 	l.add_theme_constant_override("outline_size", 10)
 	l.add_theme_color_override("font_outline_color", Kit.INK)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,6 +85,7 @@ func _draw_view() -> void:
 		var s: Array = Harbor.STATIONS[j.s]
 		lines.append(("[x] " if j.done else "[  ] ") + tr(Job.TITLES[s[0]]) + " (" + tr(s[1]) + ")")
 	_jobs.text = "\n".join(lines)
+	_jobs.position.y = _role.position.y + _role.get_line_count() * _role.get_line_height() + 12      # a long name makes two lines
 	if v.phase == "reveal" and not _reveal:
 		_show_role(v)
 	elif v.phase != "reveal" and _reveal:
@@ -84,7 +97,7 @@ func _draw_view() -> void:
 func _show_role(v: Dictionary) -> void:
 	_reveal = Kit.panel(Rect2(460, 300, 1000, 420), Color("5a1f1a") if v.role == "impostor" else Kit.WOOD)
 	add_child(_reveal)
-	_reveal.add_child(Kit.label(_role.text, 60, Kit.CREAM, Rect2(40, 40, 920, 150), HORIZONTAL_ALIGNMENT_CENTER))
+	_reveal.add_child(Kit.label(_role.text, 54, Kit.CREAM, Rect2(40, 40, 920, 150), HORIZONTAL_ALIGNMENT_CENTER))
 	_reveal.add_child(Kit.label(tr("Bring the town down into the storm, or catch the Crew one by one. Nobody may see it.") if v.role == "impostor"
 		else tr("Do your jobs to lift the town above the storm. Find out who the Impostor is."), 34, Kit.WHITE, Rect2(60, 200, 880, 170), HORIZONTAL_ALIGNMENT_CENTER))
 
@@ -109,7 +122,7 @@ func _process(_dt: float) -> void:
 		keys.append(o.text)
 	if v.role == "impostor" and v.alive and v.phase == "play":
 		var wait := ceili(v.break_at - t)
-		keys.append("F: " + (tr("Break something") if wait <= 0 else tr("Break something (%d s)") % wait))
+		keys.append(Keys.hint("powers") + ": " + (tr("Break something") if wait <= 0 else tr("Break something (%d s)") % wait))
 		if v.face_of:
 			keys.append(tr("You look like %s: %d s") % [Net.name_of(v.face_of), maxi(0, ceili(v.face_end - t))])
 	_keys.text = "" if main.round_scene.job else "\n".join(keys)

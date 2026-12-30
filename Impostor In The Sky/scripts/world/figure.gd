@@ -29,8 +29,12 @@ var _was := Vector2.INF
 var _speed := 0.0
 var _now := ""
 
+static var _symbols: Array = []
+
 static func symbol(i: int) -> Texture2D:
-	return load("res://assets/symbols/%s.svg" % SYMBOLS[clampi(i, 0, SYMBOLS.size() - 1)])
+	if _symbols.is_empty():        # kept for good: a picture that nobody holds is gone before it is drawn
+		_symbols = SYMBOLS.map(func(n: String) -> Texture2D: return load("res://assets/symbols/%s.svg" % n))
+	return _symbols[clampi(i, 0, SYMBOLS.size() - 1)]
 
 func eyes(on: bool) -> void:
 	if on and not _eyes:

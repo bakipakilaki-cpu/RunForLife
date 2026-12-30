@@ -70,7 +70,7 @@ func _row(key: String, text: String, hint: String, col: int, line: int) -> void:
 		return
 	add_child(Kit.button("−", "second", _step.bind(key, -1), Rect2(at.x + 378, at.y + 8, 62, 62), 36))
 	add_child(Kit.button("+", "second", _step.bind(key, 1), Rect2(at.x + 586, at.y + 8, 62, 62), 36))
-	var l := Kit.label("", 32, Kit.CREAM, Rect2(at.x + 444, at.y + 8, 138, 62), HORIZONTAL_ALIGNMENT_CENTER)
+	var l := Kit.label("", 27 if key == "speed" else 32, Kit.CREAM, Rect2(at.x + 441, at.y + 8, 144, 62), HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(l)
 	_show[key] = l
 

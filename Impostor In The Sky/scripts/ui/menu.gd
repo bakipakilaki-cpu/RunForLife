@@ -14,14 +14,14 @@ func _ready() -> void:
 	add_child(col)
 	for b: Array in [[tr("Make a room"), "main", func() -> void: main.online(func() -> void: main.setup())],
 		[tr("Join a room"), "second", func() -> void: main.online(func() -> void: main.join())],
-		[tr("Practise"), "second", func() -> void: main.practise()], [tr("Settings"), "second", func() -> void: main.settings()], [tr("Quit"), "danger", func() -> void: get_tree().quit()]]:
+		[tr("Practise"), "second", func() -> void: main.practise()], [tr("Settings"), "second", func() -> void: main.settings()], [tr("Quit"), "danger", func() -> void: main.quit()]]:
 		var btn := Kit.button(b[0], b[1], b[2], Rect2(0, 0, 560, 92), 38)
 		btn.disabled = not (b[2] as Callable).is_valid()
 		col.add_child(btn)
 		if not _first:
 			_first = btn
 	var n: Dictionary = Net.notes()
-	var line := tr("Early version %s. Sounds and Serbian texts come later.") % Net.version()
+	var line := tr("Early version %s") % Net.version()
 	if n.worked + n.failed > 0:
 		line += "\n" + tr("Connections on this computer: %d worked, %d did not.") % [n.worked, n.failed]
 	var small := Kit.label(line, 26, Kit.WHITE, Rect2(360, 930, 1200, 90), HORIZONTAL_ALIGNMENT_CENTER)

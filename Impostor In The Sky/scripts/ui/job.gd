@@ -8,11 +8,11 @@ signal closed
 
 const TITLES := {"valves": "Turn the valves in order", "sail": "Catch the flying sail", "cable": "Fix the cable", "feed": "Feed the engine", "lift": "Steer the wind lift",
 	"lamp": "Clean the lighthouse lamp", "boxes": "Tie down the boxes", "radio": "Tune the radio", "engine": "Start the engine again", "bridge": "Open the bridge"}
-const HELP := {"valves": "Choose with left and right. Turn 1, 2, 3, 4 with E or a click.", "sail": "Press E or click when the sail is over the mast. Three times.",
-	"cable": "Choose the same sign with up and down, then press E or click.", "feed": "Hold E or the mouse button. Let go in the green part. Three times.",
-	"lift": "Keep the lift in the middle with left and right, or with the mouse.", "lamp": "Move over the dirt and press E or click.",
+const HELP := {"valves": "Choose with left and right. Turn 1, 2, 3, 4 with {use} or a click.", "sail": "Press {use} or click when the sail is over the mast. Three times.",
+	"cable": "Choose the same sign with up and down, then press {use} or click.", "feed": "Hold {use} or the mouse button. Let go in the green part. Three times.",
+	"lift": "Keep the lift in the middle with left and right, or with the mouse.", "lamp": "Move over the dirt and press {use} or click.",
 	"boxes": "Pull left, right, left, right. With the mouse, click the two sides.", "radio": "Move left and right until the sound is strong, then wait.",
-	"engine": "Hold E or the mouse button.", "bridge": "Hold E or the mouse button."}
+	"engine": "Hold {use} or the mouse button.", "bridge": "Hold {use} or the mouse button."}
 const W := 900.0
 const H := 380.0
 
@@ -39,6 +39,7 @@ var _click := false
 var _down := false
 var _mouse := Vector2.INF
 var _end := false
+var _beat := 0.0
 
 func _ready() -> void:
 	add_child(Kit.panel(Rect2(460, 210, 1000, 660)))
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_area.draw.connect(_paint)
 	_area.gui_input.connect(_on_mouse)
 	add_child(_area)
-	add_child(Kit.label(tr(HELP[kind]), 28, Kit.WHITE, Rect2(510, 690, 900, 76), HORIZONTAL_ALIGNMENT_CENTER))
+	add_child(Kit.label(Keys.say(tr(HELP[kind])), 28, Kit.WHITE, Rect2(510, 690, 900, 76), HORIZONTAL_ALIGNMENT_CENTER))
 	var back := ColorRect.new()
 	back.color = Kit.INK
 	back.position = Vector2(560, 780)
@@ -59,7 +60,7 @@ func _ready() -> void:
 	_bar.position = back.position
 	_bar.size = Vector2(0, 22)
 	add_child(_bar)
-	add_child(Kit.label(tr("Esc: stop"), 24, Kit.SOFT, Rect2(510, 812, 900, 40), HORIZONTAL_ALIGNMENT_CENTER))
+	add_child(Kit.label(Keys.say(tr("{stop}: stop")), 24, Kit.SOFT, Rect2(510, 812, 900, 40), HORIZONTAL_ALIGNMENT_CENTER))
 	begin()
 
 func begin() -> void:
@@ -112,7 +113,10 @@ func _process(dt: float) -> void:
 		return
 	pause = maxf(0.0, pause - dt)
 	if progress < 1.0:
-		_run(dt, float(i.dir), bool(i.press) and pause <= 0.0, bool(i.held), i.step, i.get("mouse", Vector2.INF), bool(i.get("click", false)))
+		var was := [count, dirty.size(), x, progress]
+		var press: bool = bool(i.press) and pause <= 0.0
+		_run(dt, float(i.dir), press, bool(i.held), i.step, i.get("mouse", Vector2.INF), bool(i.get("click", false)))
+		_sounds(dt, press, bool(i.held), was)
 	elif not _end and _t >= least + 0.3:      # nobody is quicker than the host believes
 		_end = true
 		finished.emit()
@@ -197,6 +201,41 @@ func _run(dt: float, dir: float, press: bool, held: bool, step: Vector2i, mouse:
 		"engine", "bridge":
 			good = good + dt if held else maxf(0.0, good - dt * 2.0)
 			progress = good / (5.0 if kind == "engine" else 3.0)
+
+func _sounds(dt: float, press: bool, held: bool, was: Array) -> void:
+	var up: bool = count > was[0]
+	match kind:
+		"valves", "sail", "cable":
+			if up:
+				Sound.play({"valves": "valve", "sail": "flap", "cable": "spark"}[kind], 0.0, 0.05)
+				Sound.play("good", 0.0, 0.0)
+			elif press and (kind != "valves" or count < was[0] or order[sel] > count):
+				Sound.play("bad")
+		"feed":
+			if up:
+				Sound.play("shovel", 0.0, 0.08)
+			elif was[2] > 0.0 and x == 0.0:
+				Sound.play("bad")
+		"lamp":
+			if dirty.size() < was[1]:
+				Sound.play("wipe", 0.0, 0.1)
+		"boxes":
+			if up:
+				Sound.play("rope", 0.0, 0.1)
+		"radio":
+			var near := clampf(1.0 - absf(x - target) * 4.0, 0.0, 1.0)
+			Sound.loop("tune", near * near, 0.3)
+			Sound.loop("static", 1.0 - 0.85 * near, 0.3)
+		"lift": Sound.loop("ride", 0.5, 0.5)
+		"engine", "bridge":
+			_beat -= dt
+			if held and _beat <= 0.0:
+				_beat = 0.55
+				Sound.play("valve", 0.0, 0.1)
+
+func _exit_tree() -> void:
+	for n: String in {"radio": ["tune", "static"], "lift": ["ride"]}.get(kind, []):
+		Sound.loop(n, 0.0, 0.3)
 
 func _box(r: Rect2, c: Color, edge := Color.TRANSPARENT) -> void:
 	_area.draw_rect(r, c)

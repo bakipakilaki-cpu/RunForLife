@@ -1,7 +1,6 @@
 class_name Look
 ## How the town is lit and how much of it a computer has to draw.
 
-const PREFS := "user://settings.cfg"
 const DAY := "res://assets/sky/day.exr"
 const SKY := 1.35
 const SUN := 2.3
@@ -15,9 +14,7 @@ static func plain() -> bool:
 
 static func quality() -> int:
 	if level < 0:
-		var f := ConfigFile.new()
-		f.load(PREFS)
-		level = clampi(int(f.get_value("look", "level", _guess())), 0, 2)
+		level = clampi(Prefs.read("look", "level", _guess()), 0, 2)
 	return level
 
 ## The first time the game decides by itself: computers without a graphics card of their own start with Low.
@@ -27,25 +24,17 @@ static func _guess() -> int:
 		return 1
 	return 0 if type in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU] or not strong() else 1
 
-static func _keep(key: String, value: Variant) -> void:
-	var f := ConfigFile.new()
-	f.load(PREFS)
-	f.set_value("look", key, value)
-	f.save(PREFS)
-
 static func choose(q: int, tree: SceneTree) -> void:
 	level = q
-	_keep("level", q)
+	Prefs.write("look", "level", q)
 	apply(tree.root)
 	tree.call_group("harbor", "again")
 
 static func full() -> bool:
-	var f := ConfigFile.new()
-	f.load(PREFS)
-	return bool(f.get_value("look", "full", false))
+	return Prefs.read("look", "full", false)
 
 static func set_full(on: bool) -> void:
-	_keep("full", on)
+	Prefs.write("look", "full", on)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 

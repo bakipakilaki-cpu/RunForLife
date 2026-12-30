@@ -9,9 +9,8 @@ const Practice := preload("res://scripts/ui/practice.gd")
 const Pause := preload("res://scripts/ui/pause.gd")
 const Meeting := preload("res://scripts/ui/meeting.gd")
 const Options := preload("res://scripts/ui/settings.gd")
+const KeyScreen := preload("res://scripts/ui/keys.gd")
 const Over := preload("res://scripts/ui/over.gd")
-
-const PREFS := "user://settings.cfg"
 
 var screen: Control                  # what is open now
 var round_scene: Round
@@ -26,7 +25,10 @@ var _phase := ""
 var _box: Control
 
 func _ready() -> void:
-	_keys()
+	get_tree().root.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED      # the scripts translate; names of players stay as they are
+	get_tree().auto_accept_quit = false
+	Words.setup()
+	Keys.setup()
 	Look.apply(get_tree().root)
 	if Look.full():
 		Look.set_full(true)
@@ -58,29 +60,6 @@ func _ready() -> void:
 			add_child(t)
 			break
 
-func _keys() -> void:
-	var keys := {"go_forward": [KEY_W, KEY_UP], "go_back": [KEY_S, KEY_DOWN], "go_left": [KEY_A, KEY_LEFT], "go_right": [KEY_D, KEY_RIGHT], "game_menu": [KEY_ESCAPE], "use": [KEY_E], "catch": [KEY_Q], "find": [KEY_R], "powers": [KEY_F]}
-	var sticks := {"go_forward": [JOY_AXIS_LEFT_Y, -1.0], "go_back": [JOY_AXIS_LEFT_Y, 1.0], "go_left": [JOY_AXIS_LEFT_X, -1.0], "go_right": [JOY_AXIS_LEFT_X, 1.0],
-		"look_up": [JOY_AXIS_RIGHT_Y, -1.0], "look_down": [JOY_AXIS_RIGHT_Y, 1.0], "look_left": [JOY_AXIS_RIGHT_X, -1.0], "look_right": [JOY_AXIS_RIGHT_X, 1.0]}
-	for a: String in keys.keys() + sticks.keys():
-		if not InputMap.has_action(a):
-			InputMap.add_action(a, 0.2)
-	for a: String in keys:
-		for k: Key in keys[a]:
-			var e := InputEventKey.new()
-			e.physical_keycode = k
-			InputMap.action_add_event(a, e)
-	for a: String in sticks:
-		var e := InputEventJoypadMotion.new()
-		e.axis = sticks[a][0]
-		e.axis_value = sticks[a][1]
-		InputMap.action_add_event(a, e)
-	var buttons := {"game_menu": JOY_BUTTON_START, "use": JOY_BUTTON_A, "catch": JOY_BUTTON_X, "find": JOY_BUTTON_Y, "powers": JOY_BUTTON_LEFT_SHOULDER}
-	for a: String in buttons:
-		var e := InputEventJoypadButton.new()
-		e.button_index = buttons[a]
-		InputMap.action_add_event(a, e)
-
 func open(s: Control) -> void:
 	if screen:
 		screen.queue_free()
@@ -91,14 +70,54 @@ func open(s: Control) -> void:
 		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_stage.add_child(s)
 
+func quit(code := 0) -> void:
+	for n in [round_scene, hud, screen]:
+		if n:
+			n.queue_free()
+	round_scene = null
+	hud = null
+	screen = null
+	await get_tree().process_frame
+	await Sound.hush()
+	get_tree().quit(code)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit()
+
 func menu() -> void:
 	_scenery(true)
 	open(Menu.new())
 
-func settings(from_round := false) -> void:
+func settings(from_round := false, at := "language") -> void:
 	var s := Options.new()
 	s.from_round = from_round
+	s.at = at
 	open(s)
+
+func keys(from_round := false) -> void:
+	var s := KeyScreen.new()
+	s.from_round = from_round
+	open(s)
+
+## Darker behind a screen that is open during the round.
+func shade(s: Control) -> void:
+	var c := ColorRect.new()
+	c.color = Color(0.07, 0.09, 0.16, 0.34)
+	c.position = Vector2(-2000, -2000)
+	c.size = Vector2(6000, 6000)
+	s.add_child(c)
+
+func speak(language: String) -> void:
+	Words.choose(language)
+	if round_scene:
+		round_scene.name_signs()
+		hud.fresh()
+
+func big_text(on: bool) -> void:
+	Prefs.write("look", "big", on)
+	if hud:
+		hud.fresh()
 
 func help() -> void:
 	message(tr("The Crew does small jobs to lift the town. High enough: the Crew wins. The Impostor breaks things and catches players who are alone. Talk, vote and find out who it is."), [], tr("How to play"))
@@ -126,6 +145,7 @@ func lobby() -> void:
 	open(Lobby.new())
 
 func _scenery(on: bool) -> void:
+	Sound.loop("menu", 1.0, 3.0)
 	_back.visible = on
 	_phase = ""
 	if hud:
@@ -138,6 +158,7 @@ func _scenery(on: bool) -> void:
 
 func _on_round() -> void:
 	_scenery(false)
+	Sound.loop("menu", 0.0, 2.0)
 	open(null)
 	round_scene = Round.new()
 	add_child(round_scene)
@@ -194,6 +215,9 @@ func _on_left(reason: String) -> void:
 
 func shown_code() -> String:
 	return "••• •••" if streamer else Kit.number(Net.code)
+
+func _input(e: InputEvent) -> void:
+	Keys.watch(e)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if _box:
@@ -269,15 +293,12 @@ func online(then: Callable) -> void:
 	if why != "":
 		message(problem_text(why), [[tr("OK"), "main", Callable()], [tr("Practise"), "second", practise]])
 		return
-	var f := ConfigFile.new()
-	f.load(PREFS)
-	if f.get_value("told", "address", false):
+	if Prefs.read("told", "address", false):
 		then.call()
 		return
 	message(tr("Your computer connects directly to your friends. Players in a room could find out each other's internet address (IP)."),
 		[[tr("I understand"), "main", func() -> void:
-			f.set_value("told", "address", true)
-			f.save(PREFS)
+			Prefs.write("told", "address", true)
 			then.call()], [tr("Back"), "second", Callable()]], tr("Before you play online"))
 
 func problem_text(why: String, seconds := 0) -> String:

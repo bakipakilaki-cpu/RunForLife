@@ -5,11 +5,7 @@ var main: Node
 var _first: Button
 
 func _ready() -> void:
-	var shade := ColorRect.new()
-	shade.color = Color(0.07, 0.09, 0.16, 0.34)
-	shade.position = Vector2(-2000, -2000)
-	shade.size = Vector2(6000, 6000)
-	add_child(shade)
+	main.shade(self)
 	add_child(Kit.panel(Rect2(110, 150, 680, 800)))
 	add_child(Kit.title(tr("Menu"), 450, 84))
 	var n := Kit.label(tr("Practice: the round waits for you.") if Net.practice else tr("The round does not stop.") + "\n" + tr("Your friends are still playing."), 29, Color("2b1a06"), Rect2(160, 242, 580, 106))

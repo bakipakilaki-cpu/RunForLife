@@ -47,6 +47,7 @@ static func label(text: String, size := 30, color := WHITE, at := Rect2(), align
 	if at.size != Vector2.ZERO:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size = at.size
+		l.set_meta("place", at.size)     # tests: a label grows when its text is too long
 	return l
 
 static func title(text: String, center_x: float, y: float) -> Label:
@@ -84,6 +85,10 @@ static func button(text: String, kind: String, act: Callable, at := Rect2(), siz
 	if at.size.x > 0 and at.size.x < 100:      # small square buttons
 		for st: String in ["normal", "hover", "pressed", "disabled"]:
 			slim(b.get_theme_stylebox(st) as StyleBoxFlat)
+	b.pressed.connect(Sound.play.bind("click"))
+	b.focus_entered.connect(func() -> void:      # only when the player moves from button to button
+		if ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
+			Sound.play("move"))
 	if act.is_valid():
 		b.pressed.connect(act)
 	return b

@@ -21,6 +21,7 @@ var _marks := {}                    # station -> label over it
 var _gate: Node3D
 var _cabin := {}
 var _near := 1.0
+var _signs := {}                    # label -> its English text
 
 func _ready() -> void:
 	add_child(_harbor)
@@ -41,24 +42,26 @@ func _ready() -> void:
 		for i in [1, 2]:
 			if not real:
 				add_child(Harbor.box(Vector3(2.4, 0.12, 2.4), Vector3(r[i].x, 0.05, r[i].y), Color("2c7a86")))
-			add_child(_sign(tr(r[0]), r[i], 2.6, Color.WHITE))
+			add_child(_sign(r[0], r[i], 2.6, Color.WHITE))
 	for s in Harbor.STATIONS.size():
 		var at: Vector2 = Harbor.STATIONS[s][2]
 		var kind: String = Harbor.STATIONS[s][0]
 		if not real:
 			add_child(Harbor.box(Vector3(0.7, 1.0, 0.7), Vector3(at.x, 0.5, at.y), Color("b3362a") if kind in ["engine", "bridge"] else Color("d09a3a")))
-		var l := _sign(tr(Job.TITLES[kind]), at, 2.2, Color("ffb3a6") if kind in ["engine", "bridge"] else Kit.LAMP)
+		var l := _sign(Job.TITLES[kind], at, 2.2, Color("ffb3a6") if kind in ["engine", "bridge"] else Kit.LAMP)
 		l.no_depth_test = true
 		l.visible = false
 		add_child(l)
 		_marks[s] = l
+	add_child(Ears.new(self))
 	Net.view_changed.connect(_on_view)
 	Net.refused.connect(func(_why: String) -> void: close_job(false))
 	_on_view()
 
 func _sign(text: String, at: Vector2, y: float, color: Color) -> Label3D:
 	var l := Label3D.new()
-	l.text = text
+	l.text = tr(text)
+	_signs[l] = text
 	l.font_size = 34
 	l.outline_size = 10
 	l.modulate = color
@@ -67,6 +70,14 @@ func _sign(text: String, at: Vector2, y: float, color: Color) -> Label3D:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position = Vector3(at.x, y, at.y)
 	return l
+
+## After the language changed.
+func name_signs() -> void:
+	for l: Label3D in _signs:
+		l.text = tr(_signs[l])
+
+func look_way() -> float:
+	return _yaw
 
 func _on_view() -> void:
 	var v: Dictionary = Net.view
@@ -122,7 +133,7 @@ func offers() -> Array:
 	if v.alive:
 		for c: int in Net.clouds:
 			if (Net.clouds[c] as Vector2).distance_to(at) <= RoundLogic.FIND_REACH and Harbor.clear(at, Net.clouds[c]):
-				out.append({"key": "find", "text": tr("R: Tell everybody about the scarf of %s") % Net.name_of(c), "what": "find", "arg": 0})
+				out.append({"key": "find", "text": Keys.hint("find") + ": " + tr("Tell everybody about the scarf of %s") % Net.name_of(c), "what": "find", "arg": 0})
 				break
 	if v.role == "impostor" and v.alive:
 		var target := 0
@@ -135,11 +146,11 @@ func offers() -> Array:
 		if t < v.catch_at:
 			out.append({"key": "", "text": tr("Next catch in %d s") % ceili(v.catch_at - t), "what": "", "arg": 0})
 		elif target:
-			out.append({"key": "catch", "text": tr("Q: Catch %s") % Net.name_of(target), "what": "catch", "arg": target})
+			out.append({"key": "catch", "text": Keys.hint("catch") + ": " + tr("Catch %s") % Net.name_of(target), "what": "catch", "arg": target})
 	if not v.alive and v.wind:
 		for c in v.crates.size():
 			if (v.crates[c] as Vector2).distance_to(at) <= 4.0:
-				out.append({"key": "catch", "text": tr("Q: Push the box with the wind (once)"), "what": "wind", "arg": c})
+				out.append({"key": "catch", "text": Keys.hint("catch") + ": " + tr("Push the box with the wind (once)"), "what": "wind", "arg": c})
 				break
 	var best := -1
 	var near := RoundLogic.REACH - 0.1
@@ -149,15 +160,15 @@ func offers() -> Array:
 			near = d
 			best = s
 	if best >= 0:
-		out.append({"key": "use", "text": "E: " + tr(Job.TITLES[Harbor.STATIONS[best][0]]), "what": "job", "arg": best})
+		out.append({"key": "use", "text": Keys.hint("use") + ": " + tr(Job.TITLES[Harbor.STATIONS[best][0]]), "what": "job", "arg": best})
 	elif v.alive:
 		for r: Array in Harbor.RIDES:
 			for i in [1, 2]:
 				if (r[i] as Vector2).distance_to(at) < RoundLogic.REACH - 0.1:
-					out.append({"key": "use", "text": "E: " + tr("Ride: %s") % tr(r[0]), "what": "ride", "arg": 0})
+					out.append({"key": "use", "text": Keys.hint("use") + ": " + tr("Ride: %s") % tr(r[0]), "what": "ride", "arg": 0})
 		if at.length() < RoundLogic.FIND_REACH and v.bell:
 			var wait := ceili(v.bell_at - t)
-			out.append({"key": "use" if wait <= 0 else "", "text": "E: " + (tr("Ring the bell (once)") if wait <= 0 else tr("The bell is ready in %d s") % wait), "what": "bell", "arg": 0})
+			out.append({"key": "use" if wait <= 0 else "", "text": (Keys.hint("use") + ": " + tr("Ring the bell (once)")) if wait <= 0 else tr("The bell is ready in %d s") % wait, "what": "bell", "arg": 0})
 	return out
 
 func press(key: String) -> void:
@@ -178,6 +189,7 @@ func open_job(s: int) -> void:
 	job_station = s
 	Net.do("job", s)
 	job.finished.connect(func() -> void:
+		Sound.play("job_done")
 		Net.do("job_done", s)
 		close_job(false))
 	job.closed.connect(close_job.bind(true))
@@ -195,8 +207,8 @@ func close_job(tell: bool) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and not paused and not job and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_yaw -= e.relative.x * 0.003
-		_pitch = clampf(_pitch - e.relative.y * 0.003, -1.1, 0.25)
+		_yaw -= e.relative.x * 0.003 * Keys.turn
+		_pitch = clampf(_pitch - e.relative.y * 0.003 * Keys.turn, -1.1, 0.25)
 	if paused or job:
 		return
 	for k: String in ["use", "catch", "find"]:
@@ -211,8 +223,8 @@ func _process(delta: float) -> void:
 	var m := steer
 	if not paused and not job:
 		var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
-		_yaw -= look.x * 2.6 * delta
-		_pitch = clampf(_pitch - look.y * 1.8 * delta, -1.1, 0.25)
+		_yaw -= look.x * 2.6 * delta * Keys.turn
+		_pitch = clampf(_pitch - look.y * 1.8 * delta * Keys.turn, -1.1, 0.25)
 		m += Input.get_vector("go_left", "go_right", "go_forward", "go_back").rotated(-_yaw)
 	m = m.limit_length(1.0) if walk else Vector2.ZERO
 	Net.my_moving = m.length() > 0.1

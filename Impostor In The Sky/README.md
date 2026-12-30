@@ -3,9 +3,9 @@
 A free online game for 4 to 8 friends, made with Godot 4.7. No ads and nothing for sale.
 / Besplatna igra za 4 do 8 prijatelja.
 
-**Early version 0.4: whole rounds with computer players, in a realistic town.** Roles, 8 jobs, 3 sabotages, meetings with
-votes, ghosts, an end screen, computer players and practice. There are no sounds or Serbian texts yet. A
-round needs at least 4 players; computer players count.
+**Early version 0.5: whole rounds with computer players, in a realistic town.** Roles, 8 jobs, 3 sabotages, meetings with
+votes, ghosts, an end screen, computer players and practice, with sounds and music, in English and Serbian. A round needs
+at least 4 players; computer players count.
 
 ## How playing together works
 
@@ -36,6 +36,17 @@ round needs at least 4 players; computer players count.
 * The picture is Low, Normal or High (`scripts/world/look.gd`). Computers without a strong graphics card start with Low.
 * Tests without a screen use simple gray boxes, so they stay fast. `-- --look` builds the real town in them too.
 
+## Sounds, languages and keys
+
+* `tools/make_sounds.py` makes every sound and the music from nothing (it uses the sound maths of Run For Life I and
+  ffmpeg). `python3 tools/make_sounds.py bell` makes only one. How loud each one is: `LOUD` in `scripts/autoload/sound.gd`.
+* `scripts/world/ears.gd` decides what a player hears in a round. It knows only what that player may know anyway, so nobody
+  can hear who the Impostor is. New sounds must keep it like that.
+* The scripts are in English and `scripts/autoload/words.gd` has the Serbian. After a new text: `python3 tools/check_texts.py`.
+  Names of players must fit in any sentence without changing, so write "Uhvati: Mila", not "Uhvati Milu".
+* Keys and controller buttons are in `scripts/autoload/keys.gd`. In a text write `{use}` and not the letter E.
+* All settings are in `user://settings.cfg`. Tests never read or change that file.
+
 ## Good to know
 
 * **A cheating host is possible.** The host's computer decides everything and knows the roles. A guest with a changed
@@ -60,8 +71,8 @@ cd Accounts && GAME="$PWD/../Impostor In The Sky" npm run test:rooms
 ```
 
 The second one starts local copies of the database, one host and seven players. `PART=game` runs only the games and
-`PART=ends` only the rooms that end badly. `godot --headless --path . -- --test=screens` checks that every menu fits, and
-`--test=jobs` does every small job, and `--test=practice --role=crew` (or `impostor`) plays a practice round. More tests:
+`PART=ends` only the rooms that end badly. `godot --headless --path . -- --test=screens` checks that every menu fits (also with `--lang=sr` and `--big`),
+`--test=options` tries own keys, the language and the sounds, `--test=jobs` does every small job, and `--test=practice --role=crew` (or `impostor`) plays a practice round. More tests:
 
 * `godot --headless --path . -s scripts/test/rounds.gd -- --rounds=100`: whole rounds without a network, and cheating.
   Luck moves one run by about 5 wins, so run it a few times before you change the balance

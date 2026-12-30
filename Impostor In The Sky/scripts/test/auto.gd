@@ -24,7 +24,7 @@ func check(what: String, good: bool) -> void:
 
 func done(text: String) -> void:
 	print("RESULT %s: %s%s" % ["OK" if _bad.is_empty() else "FAILED", text, "" if _bad.is_empty() else " | " + ", ".join(_bad)])
-	get_tree().quit(0 if _bad.is_empty() else 1)
+	main.quit(0 if _bad.is_empty() else 1)
 
 func wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
@@ -511,6 +511,8 @@ func stun() -> void:
 ## Opens every screen and looks for text that does not fit or lies outside the picture.
 func screens() -> void:
 	get_tree().root.size = Vector2i(1920, 1080)
+	if _arg.has("big"):
+		main.big_text(true)
 	await wait(0.2)
 	Net.state = "lobby"
 	Net.is_host = true
@@ -518,7 +520,7 @@ func screens() -> void:
 	Net.code = "482915"
 	for n in range(1, 6):
 		Net.players[n] = {"name": ["Mila", "Vuk", "Teo", "Aleksandar_Veliki99", "Luka"][n - 1], "color": n - 1, "symbol": n - 1, "scarf": n % 6, "ready": n != 4, "host": n == 1}
-	for s: Array in [["menu", main.menu], ["settings", main.settings], ["help", func() -> void: main.help(); _fit("help", main._box); main.close_message()], ["setup", main.setup], ["join", main.join], ["practice", main.practise], ["lobby", main.lobby]]:
+	for s: Array in [["menu", main.menu], ["settings", main.settings], ["keys", main.keys], ["help", func() -> void: main.help(); _fit("help", main._box); main.close_message()], ["setup", main.setup], ["join", main.join], ["practice", main.practise], ["lobby", main.lobby]]:
 		(s[1] as Callable).call()
 		await wait(0.2)
 		_fit(s[0], main.screen)
@@ -575,7 +577,7 @@ func screens() -> void:
 	g.act(crew[1], "find", 0)
 	g.act(crew[1], "say", 20 + bad)
 	await show.call("talk")
-	check("the meeting is open", main.screen != null and main.screen._log.text.contains("I think it is"))
+	check("the meeting is open", main.screen != null and main.screen._log.text.contains(tr("I think it is %s.").get_slice("%s", 0)))
 	main.screen._choose(crew[1])
 	await show.call("chosen")
 	g.tick(60.1)
@@ -588,6 +590,153 @@ func screens() -> void:
 	await show.call("over")
 	check("the end is open", main.screen.get_script().resource_path.ends_with("over.gd"))
 	done("all screens")
+
+## Own keys, the language and the sounds. All with real key presses, in a practice round.
+func options() -> void:
+	var press := func(k: Key, down := true) -> void:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		e.keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		await wait(0.05)
+	var tap := func(k: Key) -> void:
+		await press.call(k)
+		await press.call(k, false)
+	var button := func(b: JoyButton) -> void:
+		for down: bool in [true, false]:
+			var e := InputEventJoypadButton.new()
+			e.button_index = b
+			e.pressed = down
+			Input.parse_input_event(e)
+			await wait(0.05)
+	var does := func(k: Key, a: String) -> bool:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		e.pressed = true
+		return e.is_action(a)
+	main.keys()
+	await wait(0.2)
+	var s: Control = main.screen
+	var ask := func(a: String, k: Key) -> void:      # like a player: choose the row, wait a moment, press the key
+		s._ask(a, false)
+		await wait(0.2)
+		await tap.call(k)
+	await ask.call("use", KEY_T)
+	check("T does jobs now, E does not", does.call(KEY_T, "use") and not does.call(KEY_E, "use") and s._rows.use[0].text == "T")
+	await ask.call("use", KEY_W)
+	check("two actions change places", does.call(KEY_W, "use") and does.call(KEY_T, "go_forward") and does.call(KEY_UP, "go_forward") and not does.call(KEY_W, "go_forward"))
+	await ask.call("catch", KEY_UP)
+	check("an arrow can get another job", does.call(KEY_UP, "catch") and not does.call(KEY_UP, "go_forward"))
+	await ask.call("find", KEY_ESCAPE)
+	check("Esc leaves it and stays in the screen", does.call(KEY_R, "find") and s._wait == "" and main.screen == s)
+	s._ask("use", true)
+	await wait(0.2)
+	await button.call(JOY_BUTTON_Y)
+	check("controller buttons change places", Keys.button.use == JOY_BUTTON_Y and Keys.button.find == JOY_BUTTON_A)
+	s._ask("use", true)
+	await wait(0.2)
+	await button.call(JOY_BUTTON_B)
+	check("B always means back", s._wait == "" and Keys.button.use == JOY_BUTTON_Y)
+	s._ask("use", false)
+	await wait(0.2)
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_RIGHT
+	m.pressed = true
+	Input.parse_input_event(m)
+	await wait(0.1)
+	check("a mouse button works", m.is_action("use") and s._rows.use[0].text == tr("Right mouse button"))
+	for a: String in Keys.key:
+		check("only one key: " + a, Keys.key.values().count(Keys.key[a]) == 1)
+	Keys.reset()
+	check("the usual keys are back", does.call(KEY_E, "use") and does.call(KEY_W, "go_forward") and does.call(KEY_UP, "go_forward") and not m.is_action("use") and Keys.button.use == JOY_BUTTON_A)
+	Keys.key.use = KEY_E
+	await ask.call("use", KEY_G)
+	await ask.call("go_forward", KEY_I)
+
+	Sound.set_volume("music", 0)
+	check("music off", AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Effects")))
+	Sound.set_volume("music", 6)
+	Net.practise(Net.NORMAL.merged({"players": 8, "impostors": 2}, true), "crew")
+	await wait(0.3)
+	check("the start sounds", Sound.heard.has("reveal") and Sound.level("menu") == 0.0)
+	await until(func() -> bool: return Net.view.phase == "play", 8)
+	Net.bots.team.clear()            # only I am awake
+	var g: RoundLogic = Net.logic
+	for n: int in g.people:
+		g.people[n].role = "impostor" if n > 6 else "crew"
+	var hears := func(n: String, what: Callable, most := 1.5) -> void:
+		Sound.heard.clear()
+		what.call()
+		check("one hears: " + n, await until(func() -> bool: return Sound.heard.has(n), most))
+	main.round_scene._yaw = 0.0
+	Net.my_pos = Vector2(0, 5)
+	g.people[1].pos = Net.my_pos
+	var from: Vector2 = Net.my_pos
+	await press.call(KEY_W)
+	await wait(0.3)
+	check("the old key does not walk", Net.my_pos.distance_to(from) < 0.1)
+	await press.call(KEY_W, false)
+	Sound.heard.clear()
+	await press.call(KEY_I)
+	await wait(1.2)
+	await press.call(KEY_I, false)
+	check("the new key walks, with steps (%d)" % Sound.heard.count("stone"), Net.my_pos.y < from.y - 2.0 and Sound.heard.count("stone") in range(2, 6))
+	Net.my_pos = Vector2(0, 1.5)
+	g.people[1].pos = Net.my_pos
+	g.bell_at = 0.0
+	await wait(0.2)
+	var offers: String = str(main.round_scene.offers())
+	check("the hint shows my key: " + offers, offers.contains("G: "))
+	await button.call(JOY_BUTTON_DPAD_UP)
+	check("with a controller it shows the button", str(main.round_scene.offers()).contains("A: "))
+	await tap.call(KEY_SHIFT)
+	main.speak("sr")
+	check("Serbian at once", str(main.round_scene.offers()).contains("Zvoni") and main.hud._role.text == "Ti si u posadi" and main.round_scene._signs.keys().any(func(l: Label3D) -> bool: return l.text == "Žičara"))
+	main.speak("en")
+	check("and English again", main.hud._role.text == "You are Crew")
+	await hears.call("engine_stop", func() -> void: g.engine_off = true)
+	check("the big engine is quiet", not main.round_scene.find_children("*", "AudioStreamPlayer3D", true, false).any(func(p: AudioStreamPlayer3D) -> bool: return p.playing and p.max_distance == 45.0))
+	await hears.call("engine_start", func() -> void: g.engine_off = false)
+	await hears.call("gate_close", func() -> void:
+		g.bridge = 1
+		g.bridge_end = g.t + 30.0)
+	await hears.call("gate_open", func() -> void: g.bridge = -1)
+	await hears.call("storm_comes", func() -> void: g.storm_end = g.t + 1.0)
+	check("the storm is loud", Sound.level("storm") == 1.0)
+	await hears.call("slide", func() -> void: g.crates[1] += Vector2(1, 0))
+	g.people[2].pos = Vector2(2, 1.5)
+	await wait(0.5)
+	await hears.call("puff", func() -> void:
+		g.people[2].alive = false
+		g.people[2].out = "caught"
+		g.clouds[2] = Vector2(2, 1.5))
+	g.height = 200.0
+	await hears.call("no", func() -> void: Net.do("catch", 3))
+	g.bell_at = 0.0
+	await wait(0.2)
+	Sound.heard.clear()
+	await tap.call(KEY_G)            # the new key rings the bell
+	check("my key rings the bell", await until(func() -> bool: return Sound.heard.has("bell"), 2))
+	var other: int = g.alive().filter(func(n: int) -> bool: return n != 1)[0]
+	await hears.call("say", func() -> void: g.act(other, "say", 110))
+	await hears.call("tick", func() -> void: g.phase_end = g.t + 4.0, 3.0)
+	await until(func() -> bool: return Net.view.phase == "vote", 6)
+	await hears.call("stamp", func() -> void: g.act(other, "vote", other))
+	await hears.call("balloon", func() -> void:
+		for n: int in g.alive():
+			g.act(n, "vote", other))
+	await until(func() -> bool: return Net.view.phase == "play", 12)
+	await hears.call("caught", func() -> void:
+		g.people[1].alive = false
+		g.people[1].out = "caught")
+	await hears.call("win", func() -> void: g._finish("crew", "height"))
+	Net.leave()
+	main.menu()
+	await wait(0.3)
+	check("music in the menu, no wind", Sound.level("menu") == 1.0 and Sound.level("wind") == 0.0 and Sound.level("storm") == 0.0)
+	Keys.reset()
+	done("keys, language and sounds")
 
 func _fit(where: String, n: Node) -> void:
 	for c in n.get_children():
@@ -603,6 +752,10 @@ func _fit(where: String, n: Node) -> void:
 				check("%s: '%s' needs %s" % [where, c.text, need], false)
 			if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF:
 				var h: float = c.get_line_count() * c.get_line_height()
-				if h > c.size.y + 1:
+				var place: Vector2 = c.get_meta("place", c.size)
+				for w: String in c.text.replace("\n", " ").split(" "):      # a word must not break in the middle
+					var wide: float = c.get_theme_font("font").get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x
+					check("%s: '%s' is too wide" % [where, w], wide <= place.x)
+				if h > place.y + 1 and c.get_line_count() > 1:
 					check("%s: '%s' is %d lines" % [where, c.text, c.get_line_count()], false)
 		_fit(where, c)
