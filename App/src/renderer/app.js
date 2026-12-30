@@ -78,6 +78,8 @@
   const OSK = { macos: 'mac', windows: 'win', linux: 'lin' };
 
   const game = (slug) => S.catalog.games.find((g) => g.slug === slug);
+  // Every game counts the same: lists go newest first, and the big pictures take turns (see "taking turns").
+  const shelf = () => [...S.catalog.games].sort((a, b) => String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')));
   const vers = (slug) => S.versions[slug] || [];
   const rec = (slug) => S.installs[slug];
   const hasUpdate = (slug) => { const r = rec(slug), v = vers(slug)[0]; return !!(r && v && !r.pinned && cmpVer(v.version, r.version) > 0); };
@@ -206,17 +208,53 @@
     if (badge && j) badge.style.setProperty('--p', (j.total ? j.done / j.total : 0) * 100 + '%');
   }
 
+  /* ---------- taking turns: the sign-in background and the store picture show one game after another ---------- */
+  const TURN_MS = 7000;
+  let turnAt = Math.floor(Math.random() * 1000);   // not always the same game first when the app starts
+  let turnTimer = null;
+  const turn = (n) => (n ? turnAt % n : 0);
+  const turnDots = (list, now) => (list.length < 2 ? '' : `<div class="turn-dots">${list.map((g, i) => `<button type="button" data-turn-to="${i}" class="${i === now ? 'on' : ''}" aria-label="${esc(txt(g).shortTitle)}" title="${esc(txt(g).shortTitle)}"></button>`).join('')}</div>`);
+  function showTurn() {
+    $$('[data-turns]').forEach((box) => {
+      const slides = $$('[data-turn]', box), now = turn(slides.length);
+      slides.forEach((el, i) => { el.classList.toggle('on', i === now); el.inert = i !== now; });
+      $$('[data-turn-to]', box).forEach((el, i) => el.classList.toggle('on', i === now));
+    });
+  }
+  function startTurns() {
+    clearInterval(turnTimer);
+    turnTimer = setInterval(() => {
+      // Wait while someone is about to press a button in the store picture.
+      if (document.hidden || $('.heroes .hero-copy:hover, .heroes .hero-copy :focus-visible')) return;
+      turnAt += 1; showTurn();
+    }, TURN_MS);
+  }
+  function renderAuthShow(show) {
+    const box = $('#auth-show');
+    box.hidden = !show;
+    if (!show) { box.innerHTML = ''; box.dataset.sig = ''; return; }
+    const list = shelf(), sig = JSON.stringify([lang(), list.map((g) => [g.slug, g.images.hero, g.images.logo])]);
+    if (sig === box.dataset.sig) return;            // typing or an error message must not restart the pictures
+    box.dataset.sig = sig;
+    const now = turn(list.length);
+    box.innerHTML = list.map((g, i) => `<div class="auth-slide${i === now ? ' on' : ''}" data-turn><img src="${esc(g.images.hero)}" alt="" decoding="async"><div class="auth-game"><img src="${esc(g.images.logo)}" alt="${esc(txt(g).title)}"><p>${esc(txt(g).tagline)}</p></div></div>`).join('') + turnDots(list, now);
+  }
+
   /* ---------- views ---------- */
   function viewStore() {
-    const list = S.catalog.games.filter((g) => !query || (txt(g).title + ' ' + (txt(g).genres || []).join(' ')).toLowerCase().includes(query));
-    const f = S.catalog.games[0];
-    const hero = f && !query ? `<section class="hero" style="--img:url('${esc(f.images.hero)}')">
+    const all = shelf();
+    const list = all.filter((g) => !query || (txt(g).title + ' ' + (txt(g).genres || []).join(' ')).toLowerCase().includes(query));
+    const now = turn(all.length);
+    const hero = all.length && !query ? `<section class="heroes" data-turns>
+      ${all.map((f, i) => `<div class="hero${i === now ? ' on' : ''}" data-turn${i === now ? '' : ' inert'}><img src="${esc(f.images.hero)}" alt="" decoding="async">
       <div class="hero-copy">
-        <span class="kicker">${esc(t('featured'))} · ${esc(priceText(f))}</span>
+        <span class="kicker">${esc(f.status === 'released' ? priceText(f) : t('comingSoon'))}</span>
         <img class="hero-logo" src="${esc(f.images.logo)}" alt="${esc(txt(f).title)}">
         <p>${esc(txt(f).tagline)}</p>
         <div class="row">${actionButton(f.slug, true)}<button class="btn btn-glass btn-lg" type="button" data-open="${esc(f.slug)}">${esc(t('about'))}</button></div>
       </div>
+      </div>`).join('')}
+      ${turnDots(all, now)}
     </section>` : '';
     const teasers = query ? [] : (S.catalog.teasers || []);
     return `${hero}
@@ -411,6 +449,7 @@
     const show = a.status !== 'signedIn';
     document.body.classList.toggle('locked', show);
     box.hidden = !show;
+    renderAuthShow(show);
     if (!show) { lastAuthSig = ''; return; }
     const sig = JSON.stringify([a.status, a.waitingGoogle, a.error, a.suggestion, authView, authMsg, authBusy, lang(), S.dark]);
     if (sig === lastAuthSig) return;
@@ -574,7 +613,8 @@
     if (!b) return;
     const d = b.dataset;
     if (d.buyClose !== undefined) { buy = null; renderBuy(); if (!d.install) return; }
-    if (d.authView) { authView = d.authView; authMsg = null; renderAuth(); }
+    if (d.turnTo !== undefined) { turnAt = Number(d.turnTo); showTurn(); startTurns(); }
+    else if (d.authView) { authView = d.authView; authMsg = null; renderAuth(); }
     else if (d.authGoogle !== undefined) authRun(() => window.pb.account.google());
     else if (d.authGoogleCancel !== undefined) window.pb.account.cancelGoogle();
     else if (d.authCodeCancel !== undefined) { authMsg = null; authVals.code = ""; window.pb.account.cancelCode(); }
@@ -696,5 +736,6 @@
   });
   window.pb.onNavigate((n) => go(n.view === 'game' ? { view: 'game', slug: n.slug } : { view: n.view }));
   intro();
+  startTurns();
   window.pb.state().then((s) => { S = s; render(true); window.pb.ready(); });
 })();

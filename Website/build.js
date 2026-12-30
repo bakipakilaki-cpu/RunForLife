@@ -32,6 +32,8 @@ const JSV = hashOf(path.join(SRC, 'assets/js/site.js'));
 const VRV = hashOf(path.join(SRC, 'assets/js/run-for-life-2d.js'));
 const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const released = (g) => g.status === 'released';
+// Every game counts the same: no main game. Lists go newest first and the big pictures take turns.
+const shelf = [...games].sort((x, y) => String(y.releaseDate || '').localeCompare(String(x.releaseDate || '')));
 // A paid game: "priceCents" and "paidAssets" (locked files, only the PB Studios App opens them) instead of "assets".
 const paid = (g) => g.priceCents > 0;
 const osesOf = (g) => Object.keys(g.paidAssets || g.assets);
@@ -280,6 +282,15 @@ function capsule(g, lazy = true) {
 }
 
 /* Games that run on the website itself, with nothing to download. */
+const BROWSER_GAME = {
+  title: 'Run For Life 2D', page: '/run/for/life/2d/', hero: '/assets/games/run-for-life-2d/cover.webp', flip: true, releaseDate: '2026-12-29',
+  tagline: 'One lantern. The dark is right behind you.',
+  summary: 'A small free game right in your browser. Stefan and Luka share one lantern, and the dark is right behind them. Alone or two on one screen, on a computer or a phone.',
+  facts: 'In your browser. One or two players. In English and Serbian.',
+  button: 'Play now', more: ['/games/', 'All games'],
+  home: { title: 'Got five minutes?', image: '/assets/games/run-for-life-2d/cover.webp', alt: 'Run For Life 2D: Stefan and Luka run through a dark cave with a lantern', color: '#17414f',
+    text: "Stefan and Luka share one lantern. When one of them falls, jump and catch his light before the ring runs out." },
+};
 function browserCard() {
   const tags = 'action single player local co-op browser games 2d';
   return `<a class="cap" href="/run/for/life/2d/" data-search="run for life 2d ${tags}" data-tags="${tags}">
@@ -371,71 +382,68 @@ function appDownloadBox() {
 </div>`;
 }
 
+/* ---------- the show: every game gets the same slide, one after another ----------
+   Used on the home page and behind the sign-in pages. The small script right after the slides picks
+   the first one by chance, before anything is painted; site.js does the rest. */
+const showGames = [
+  ...shelf.map((g) => ({
+    title: g.title, page: `/games/${g.slug}/`, hero: g.images.hero, logo: g.images.logo, releaseDate: g.releaseDate, tagline: g.tagline, summary: g.summary,
+    facts: `${osesOf(g).map((o) => OS_NAMES[o]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${/2/.test(g.players) ? 'One or two players' : 'One player'}. In English and Serbian.`,
+    button: !released(g) ? 'Coming soon' : paid(g) ? `Buy for ${g.price}` : 'Download free', more: ['/app/', 'Get the app'],
+    home: { image: `/assets/games/${g.slug}/screens/${g.home.screen}.webp`, alt: g.screens.find((s) => s.name === g.home.screen).alt, ...g.home },
+  })),
+  BROWSER_GAME,
+].sort((x, y) => String(y.releaseDate || '').localeCompare(String(x.releaseDate || '')));
+const showLogo = (g) => (g.logo ? `<img class="show-logo" src="${g.logo}" width="1500" height="420" alt="${esc(g.title)}">` : `<span class="show-logo show-word">${esc(g.title)}</span>`);
+const showDots = () => `<div class="show-dots">${showGames.map((g, i) => `<button type="button" data-goto="${i}" aria-label="${esc(g.title)}" title="${esc(g.title)}"${i === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>`;
+const SHOW_START = `<script>(function (box) { var s = box.querySelectorAll('[data-slide]'), k = Math.floor(Math.random() * s.length); for (var i = 0; i < s.length; i++) s[i].classList.toggle('is-active', i === k); })(document.currentScript.parentNode);</script>`;
+
+/* Sign in, sign up and reset: the form on the left, the games taking turns behind it. */
+const authStage = (section) => `
+<div class="auth-stage">
+  <div class="auth-show" data-show>
+    ${showGames.map((g, i) => `<div class="show-slide${i === 0 ? ' is-active' : ''}" data-slide><img class="show-bg${g.flip ? ' flip' : ''}" src="${g.hero}" alt=""><div class="auth-game">${showLogo(g)}<p>${esc(g.tagline)}</p></div></div>`).join('\n    ')}
+    ${SHOW_START}
+    ${showDots()}
+  </div>${section}
+</div>`;
+
 /* ---------- pages ---------- */
 function pageHome() {
-  const g = games[0];
-  const S = `/assets/games/${g.slug}/screens/`;
-  const page = `/games/${g.slug}/`;
-  const caves = [
-    ['weeping-caves', 'The Weeping Caves', 'Blue crystals, black water, and things that crawl on the walls.'],
-    ['foreman', 'The Foreman', 'He still holds his pickaxe. He still wants you to work.'],
-    ['weeper', 'The Weeper', 'You hear her crying long before you see her.'],
-    ['warden', 'The Hollow Warden', 'The first man the portal ever took.'],
-    ['veil', 'The Veil Gate', 'The last cave before the way home.'],
-  ];
-  const alt = (n) => g.screens.find((s) => s.name === n).alt;
   const body = `
-<section class="opening">
-  <picture>
-    <source media="(max-width: 900px)" srcset="/assets/games/${g.slug}/camp-1200.webp">
-    <img class="opening-img" src="/assets/games/${g.slug}/camp-2400.webp" width="2400" height="1350" alt="${esc(alt('camp'))}" fetchpriority="high">
-  </picture>
-  <div class="wrap opening-in">
-    <img class="opening-logo" src="${g.images.logo}" width="1500" height="420" alt="${esc(g.title)}">
-    <h1>${esc(g.tagline)}</h1>
-    <p class="opening-text">${esc(g.summary)}</p>
-    <div class="row"><a class="btn btn-primary btn-lg" href="${page}">${I.download}<span>Download free</span></a><a class="btn btn-ghost btn-lg" href="/app/">Get the app</a></div>
-    <p class="opening-facts">Windows, macOS and Linux. One or two players. In English and Serbian.</p>
-  </div>
+<section class="opening" data-show aria-label="Our games">
+  <h1 class="sr">PB Studios: ${esc(site.tagline)}</h1>
+  ${showGames.map((g, i) => `<div class="show-slide${i === 0 ? ' is-active' : ''}" data-slide>
+    <img class="show-bg${g.flip ? ' flip' : ''}" src="${g.hero}" alt="">
+    <div class="wrap opening-in"><div data-show-copy>
+      ${showLogo(g)}
+      <h2>${esc(g.tagline)}</h2>
+      <p class="opening-text">${esc(g.summary)}</p>
+      <div class="row"><a class="btn btn-primary btn-lg" href="${g.page}"><span>${esc(g.button)}</span></a><a class="btn btn-ghost btn-lg" href="${g.more[0]}">${esc(g.more[1])}</a></div>
+      <p class="opening-facts">${esc(g.facts)}</p>
+    </div></div>
+  </div>`).join('\n  ')}
+  ${SHOW_START}
+  <div class="wrap show-dots-wrap">${showDots()}</div>
 </section>
 
-<section class="wrap caves">
-  <div class="caves-head"><h2>Four worlds under the mountain, and three who never left.</h2><p>Every cave has its own monsters, its own puzzles and a story of how the Veil took someone. These pictures are from the game.</p></div>
-  <div class="caves-grid">
-    ${caves.map(([n, name, text]) => `<figure class="cave"><a class="cave-img" href="${page}#worlds"><img src="${S}${n}.webp" width="1920" height="1080" alt="${esc(alt(n))}" loading="lazy"></a><figcaption><b>${esc(name)}</b><br>${esc(text)}</figcaption></figure>`).join('\n    ')}
-  </div>
+<section class="wrap section home-games">
+  <div class="section-head"><h2>Our games</h2><a class="link-more" href="/games/">Browse all ${I.arrow}</a></div>
+  <div class="caps caps-grid">${[...shelf.map((g) => [g.releaseDate, capsule(g)]), [BROWSER_GAME.releaseDate, browserCard()]].sort((x, y) => String(y[0] || '').localeCompare(String(x[0] || ''))).map((x) => x[1]).join('\n')}</div>
 </section>
 
-<section class="duo">
+<div class="bands">
+${showGames.map((g) => `<section class="duo" style="--band:${g.home.color}">
   <div class="wrap duo-in">
     <div class="duo-copy">
-      <h2>Two players. One screen. No one left behind.</h2>
-      <p>Pick 2 Players and the screen splits. One plays Stefan with his mace or sword, the other plays Luka with his slingshot. If one falls, the other has a few seconds to help him up.</p>
-      <a class="btn btn-primary" href="${page}#features">See how it plays</a>
+      <h2>${esc(g.home.title)}</h2>
+      <p>${esc(g.home.text)}</p>
+      <a class="btn btn-primary" href="${g.page}"><span>See how it plays</span></a>
     </div>
-    <div class="duo-img"><img src="${S}split-screen.webp" width="1920" height="1080" alt="${esc(alt('split-screen'))}" loading="lazy"></div>
+    <div class="duo-img"><img src="${g.home.image}" width="1920" height="1080" alt="${esc(g.home.alt)}" loading="lazy"></div>
   </div>
-</section>
-
-<section class="wrap playside">
-  <a class="playside-img" href="/run/for/life/2d/"><img src="/assets/games/run-for-life-2d/cover.webp" width="1600" height="900" alt="Run For Life 2D: Stefan and Luka run through a dark cave with a lantern" loading="lazy"></a>
-  <div>
-    <h2>Got five minutes? Play Run For Life 2D here.</h2>
-    <p>A small free game right in your browser. Stefan and Luka share one lantern, and the dark is right behind them. Alone or two on one screen, on a computer or a phone.</p>
-    <a class="btn btn-primary" href="/run/for/life/2d/"><span>Play now</span></a>
-  </div>
-</section>
-
-${games.filter(paid).map((r) => `<section class="duo race">
-  <div class="wrap duo-in">
-    <div class="duo-copy">
-      <h2>${esc(r.tagline)}</h2>
-      <p>${esc(r.summary)}</p>
-      <div class="row"><a class="btn btn-primary" href="/games/${r.slug}/"><span>${esc(r.shortTitle)} · ${esc(r.price)}</span></a></div>
-    </div>
-    <div class="duo-img"><img src="${r.images.hero}" width="1920" height="820" alt="${esc(r.screens[1].alt)}" loading="lazy"></div>
-  </div>
-</section>`).join('')}
+</section>`).join('\n')}
+</div>
 
 <div class="paper">
   <section class="wrap appside">
@@ -460,15 +468,14 @@ ${site.teasers.map((x) => `<section class="wrap next">
 </section>`).join('')}`;
   return layout({
     path: '/',
-    title: 'PB Studios: free co-op games for Windows, macOS and Linux',
-    description: `Free games to play together on one screen. Download ${g.title}, a split-screen co-op horror game for Windows, macOS and Linux.`,
+    title: 'PB Studios: games for Windows, macOS and Linux',
+    description: `Games by PB Studios: ${showGames.map((x) => x.title).join(', ')}. Download them for Windows, macOS and Linux, or play in your browser.`,
     imageAlt: 'PB Studios: Games made to be played together',
     active: '/',
-    preload: `<link rel="preload" as="image" href="/assets/games/${g.slug}/camp-2400.webp" media="(min-width: 901px)" fetchpriority="high">\n<link rel="preload" as="image" href="/assets/games/${g.slug}/camp-1200.webp" media="(max-width: 900px)" fetchpriority="high">\n`,
     jsonld: [
       { '@type': 'WebSite', '@id': abs('/#website'), name: site.name, url: abs('/'), publisher: { '@id': abs('/#organization') }, inLanguage: 'en',
         potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: abs('/games/?q={search_term_string}') }, 'query-input': 'required name=search_term_string' } },
-      { '@type': 'ItemList', name: 'PB Studios games', itemListElement: games.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/games/${x.slug}/`), name: x.title })) },
+      { '@type': 'ItemList', name: 'PB Studios games', itemListElement: showGames.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(x.page), name: x.title })) },
     ],
     body,
   });
@@ -491,7 +498,7 @@ function pageGames() {
   </div>
   <div class="browse-group" data-browse-group>
     <div class="section-head"><h2>Games to download</h2></div>
-    <div class="caps caps-grid" data-browse-list>${games.map((g) => capsule(g, false)).join('\n')}${site.teasers.map(teaserCard).join('\n')}</div>
+    <div class="caps caps-grid" data-browse-list>${shelf.map((g) => capsule(g, false)).join('\n')}${site.teasers.map(teaserCard).join('\n')}</div>
   </div>
   <div class="browse-group" id="browser" data-browse-group>
     <div class="section-head"><h2>Browser games</h2></div>
@@ -878,7 +885,7 @@ function pagePost(n) {
 
 /* A small browser game (src/assets/js/run-for-life-2d.js). It loads only here. */
 function pagePlay() {
-  const g = games[0];
+  const g = games.find((x) => x.slug === 'run-for-life');
   const body = `
 <section class="vr-stage"><div class="vr" data-veilrun><noscript><p>Run For Life 2D needs JavaScript.</p></noscript></div></section>
 <section class="wrap section vr-about">
@@ -901,7 +908,6 @@ function pagePlay() {
 }
 
 function pageAbout() {
-  const g = games[0];
   const body = `
 <section class="wrap page-head">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Store</a><span>/</span><span aria-current="page">About</span></nav>
@@ -911,20 +917,20 @@ function pageAbout() {
 <section class="wrap section">
   <figure class="banner-fig"><img src="/assets/brand/hero-studio.webp" width="1920" height="820" alt="The PB Studios logo glowing in the dark"><figcaption><b>${esc(site.tagline)}</b><span>Independent games for Windows, macOS and Linux.</span></figcaption></figure>
   <div class="prose">
-    <p>PB Studios makes games for people who like to play side by side: a parent and a child, two friends, two siblings on one couch. Our worlds are dark and a little bit scary, and our heroes get through them because they stay together.</p>
-    <p>Our first game is <a href="/games/${g.slug}/">${esc(g.title)}</a>, a third-person horror action game about a father and his son trapped in the Veil. Its characters, monsters, caves, music and sound were made for the game.</p>
+    <p>PB Studios makes games for people who like to play side by side: a parent and a child, two friends, two siblings on one couch.</p>
+    ${showGames.map((g) => `<p><a href="${g.page}">${esc(g.title)}</a>: <span>${esc(g.summary)}</span></p>`).join('\n    ')}
   </div>
   <div class="values">
     <div class="value"><h2>Play together</h2><p>Co-op on one screen is at the heart of what we make.</p></div>
     <div class="value"><h2>Every computer</h2><p>Windows, macOS and Linux from day one, keyboard or controller.</p></div>
-    <div class="value"><h2>Free or paid once</h2><p>Run For Life I is free. Drivers of Race costs €7.50 and is yours to keep.</p></div>
+    <div class="value"><h2>Free or paid once</h2><p>Some of our games are free. The others you buy once, and they are yours to keep.</p></div>
   </div>
   <div class="tipbox"><div><h2>Support PB Studios</h2><p>Like our games? A small tip on Ko-fi helps us make the next one.</p></div><a class="btn btn-kofi" href="${KOFI}" rel="noopener" target="_blank">${I.heart}<span>Tip us on Ko-fi</span></a></div>
   ${discordBox()}
   ${site.email ? `<p class="contact">Contact: <a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>` : ''}
 </section>`;
   return layout({
-    path: '/about/', title: 'About PB Studios | Independent game studio', description: 'PB Studios is an independent game studio making co-op games for Windows, macOS and Linux. Our first game is ' + g.title + '.',
+    path: '/about/', title: 'About PB Studios | Independent game studio', description: 'PB Studios is an independent game studio making games for Windows, macOS and Linux: ' + showGames.map((g) => g.title).join(', ') + '.',
     active: '/about/', body,
     jsonld: [ldBreadcrumbs([['Store', '/'], ['About', '/about/']]), { '@type': 'AboutPage', name: 'About PB Studios', url: abs('/about/'), about: { '@id': abs('/#organization') } }],
   });
@@ -1005,7 +1011,7 @@ const googleBtn = (label) => `<button class="btn btn-google btn-block" type="but
 const field = (label, input, hint = '') => `<label class="field"><span>${label}</span>${input}${hint ? `<small>${hint}</small>` : ''}</label>`;
 
 function pageLogin() {
-  return authPage('/login/', 'Sign in', 'Sign in to your PB Studios account.', `
+  return authPage('/login/', 'Sign in', 'Sign in to your PB Studios account.', `${authStage(`
 <section class="wrap auth" data-auth="login">
   <div class="auth-card">
     <span class="kicker">PB Studios account</span>
@@ -1033,11 +1039,11 @@ function pageLogin() {
       <p>Go back to the PB Studios App. You can close this tab.</p>
     </div>
   </div>
-</section>`);
+</section>`)}`);
 }
 
 function pageSignup() {
-  return authPage('/signup/', 'Create account', 'Create a PB Studios account to keep your saves, trophies and games.', `
+  return authPage('/signup/', 'Create account', 'Create a PB Studios account to keep your saves, trophies and games.', `${authStage(`
 <section class="wrap auth" data-auth="signup">
   <div class="auth-card">
     <span class="kicker">PB Studios account</span>
@@ -1055,11 +1061,11 @@ function pageSignup() {
     </form>
     <p class="auth-alt">Already have an account? <a href="/login/">Sign in</a></p>
   </div>
-</section>`);
+</section>`)}`);
 }
 
 function pageReset() {
-  return authPage('/reset/', 'Reset password', 'Get an email to choose a new PB Studios password.', `
+  return authPage('/reset/', 'Reset password', 'Get an email to choose a new PB Studios password.', `${authStage(`
 <section class="wrap auth" data-auth="reset">
   <div class="auth-card">
     <span class="kicker">PB Studios account</span>
@@ -1072,7 +1078,7 @@ function pageReset() {
     </form>
     <p class="auth-alt"><a href="/login/">Back to sign in</a></p>
   </div>
-</section>`);
+</section>`)}`);
 }
 
 function pageAccount() {

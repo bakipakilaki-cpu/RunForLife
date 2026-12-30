@@ -705,7 +705,7 @@ function initFriends() {
   const fbtn = $('button[type="submit"]', form);
   let user = null;
   let me = null;
-  const GAMES = { 'run-for-life': 'Run For Life I' };
+  const GAMES = { 'run-for-life': 'Run For Life I', 'drivers-of-race': 'Drivers of Race' };
 
   const read = async (p) => { try { const s = await get(ref(db, p)); return s.exists() ? s.val() : null; } catch { return null; } };
   async function person(id, extra = {}) {

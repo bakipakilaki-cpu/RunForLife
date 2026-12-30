@@ -19,6 +19,8 @@ npm run art       # re-render logos, banners, social images and icons (needs Goo
 2. Put its art in `src/assets/games/<slug>/` (capsule 600×800, wide 1280×720, hero 1920×820,
    logo, og 1200×630, `screens/<name>.webp` + `screens/<name>-thumb.webp`).
    The `brand/compose/*.html` files show how the Run For Life art was made.
+   `home` in `games.json` is the game's band on the home page (title, text, one of its screens, a color).
+   No game is the main one: the home page, the sign-in pages and the app show all of them in turn, newest first in lists.
 3. Remove or change the teaser card in `src/data/site.json` (`teasers`).
 4. `npm run deploy`.
 

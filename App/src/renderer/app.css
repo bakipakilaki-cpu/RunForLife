@@ -327,10 +327,29 @@ html[data-os="macos"][data-glass="clear"] .menu { background: color-mix(in srgb,
 /* ---------- account: sign-in screen over the whole app ---------- */
 body.locked .side, body.locked .main { display: none; }
 /* Solid on purpose: the window is see-through on macOS and Windows, and old pixels must not show behind the sign-in. */
-.auth { background: #1a0e0a url("assets/camp.jpg") 0 40% / auto max(108vh, 67.5vw) no-repeat; }
-.auth::before { content: ""; position: fixed; inset: 0; background: rgba(18, 9, 6, .5); pointer-events: none; }
+.auth-show { position: fixed; inset: 0; z-index: 49; background: #1a0e0a; }
+.auth-show[hidden] { display: none; }
+.auth-slide > img, .heroes .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
+.auth-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+.auth-slide.on { opacity: 1; }
+.auth-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 9, 6, .62), rgba(18, 9, 6, .12) 60%), linear-gradient(0deg, rgba(18, 9, 6, .85), rgba(18, 9, 6, 0) 48%); }
+.auth-game { position: absolute; right: 5vw; bottom: 64px; z-index: 1; width: min(400px, 36vw); color: #fbeedb; }
+.auth-game img { width: 100%; }
+.auth-game p { margin: 10px 0 0; font: 800 26px/1.08 var(--display); text-wrap: balance; }
+.auth-show .turn-dots { right: 5vw; bottom: 30px; }
+/* A small window has room for the form only: the pictures still take turns behind it. */
+@media (max-width: 999px) { .auth-game, .auth-show .turn-dots { display: none; } }
+
+/* one dot for each game */
+.turn-dots { position: absolute; z-index: 2; display: flex; gap: 2px; }
+.turn-dots button { width: 24px; height: 24px; display: grid; place-items: center; }
+.turn-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #fbeedb; opacity: .45; transition: opacity .2s; }
+.turn-dots button:hover::before { opacity: .8; }
+.turn-dots button.on::before { opacity: 1; }
 .auth > * { position: relative; }
 .auth { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 40px 20px; overflow-y: auto; user-select: text; }
+.auth { pointer-events: none; }
+.auth > * { pointer-events: auto; }
 .auth[hidden] { display: none; }
 .auth > .auth-drag { position: fixed; inset: 0 0 auto 0; height: 44px; -webkit-app-region: drag; }
 .auth-brand { display: flex; align-items: center; gap: 10px; }
@@ -464,6 +483,19 @@ html[data-os="macos"] .side::before { background: none; }
 .me .avatar { display: inline-grid; line-height: 1; }
 html[data-os] .actionbar.glass, html[data-os] .feat.glass, html[data-os] .gside .card.glass, html[data-os] .lib-row.glass, html[data-os] .friend.glass { background: none; box-shadow: none; backdrop-filter: none; border-radius: 0; }
 .hero-copy p, .view .tagline { text-wrap: balance; }
+/* all store pictures lie on top of each other, so every game gets the same place and size */
+.heroes { position: relative; display: grid; margin: -66px -28px 34px; }
+html[data-os="windows"] .heroes { margin-top: -20px; }
+html .heroes .hero, html[data-os="windows"] .heroes .hero { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility .9s; }
+html .heroes .hero.on, html[data-os="windows"] .heroes .hero.on { opacity: 1; visibility: visible; }
+html .heroes .hero, html[data-os="windows"] .heroes .hero { background: #120906; }
+html .heroes .hero > img { object-position: 0 40%; }   /* the cars and the heroes stand beside the text, not under it */
+html .heroes .hero::after { background: linear-gradient(90deg, rgba(18, 9, 6, .86) 0, rgba(18, 9, 6, .5) 38%, rgba(18, 9, 6, 0) 64%); }
+.heroes .turn-dots { right: 24px; bottom: 24px; }
+/* the old name goes before the new one comes, so two names never lie on top of each other */
+.auth-game, .heroes .hero-copy { opacity: 0; transition: opacity .25s ease; }
+.auth-slide.on .auth-game, .heroes .hero.on .hero-copy { opacity: 1; transition: opacity .6s ease .45s; }
+@media (prefers-reduced-motion: reduce) { .auth-game, .auth-slide.on .auth-game, .heroes .hero-copy, .heroes .hero.on .hero-copy, .auth-slide, html .heroes .hero, html[data-os="windows"] .heroes .hero { transition: none; } }
 .shot:nth-child(n+6) { grid-column: span 2; }
 html[data-theme="dark"] .link, html[data-theme="dark"] .accent { color: #ffb27d; }
 @media (min-width: 1000px) { .auth { align-items: flex-start; padding-left: 7vw; } }

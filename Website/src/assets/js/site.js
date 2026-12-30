@@ -34,44 +34,30 @@
     });
   }
 
-  /* ---- home hero carousel ---- */
-  const hero = $('[data-carousel]');
-  if (hero) {
-    const slides = $$('[data-slide]', hero);
-    const items = $$('.hero-item', hero);
-    const dots = $$('.hero-dots button', hero);
-    const MS = 7000;
-    hero.style.setProperty('--slide-ms', MS + 'ms');
-    let cur = 0;
+  /* ---- the show: games take turns on the home page and behind the sign-in pages ---- */
+  $$('[data-show]').forEach((box) => {
+    const slides = $$('[data-slide]', box);
+    const dots = $$('[data-goto]', box);
+    let cur = Math.max(0, slides.findIndex((s) => s.classList.contains('is-active')));
     let timer = null;
     const show = (i) => {
       cur = (i + slides.length) % slides.length;
-      slides.forEach((s, k) => {
-        const on = k === cur;
-        s.classList.toggle('is-active', on);
-        s.setAttribute('aria-hidden', String(!on));
-        $$('a', s).forEach((a) => (on ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1')));
-      });
-      items.forEach((b, k) => {
-        b.classList.toggle('is-active', k === cur);
-        b.setAttribute('aria-selected', String(k === cur));
-        const bar = $('.hero-progress', b);
-        if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
-      });
+      slides.forEach((s, k) => { s.classList.toggle('is-active', k === cur); s.inert = k !== cur; });
       dots.forEach((d, k) => d.setAttribute('aria-current', String(k === cur)));
     };
     const start = () => {
-      if (reduceMotion || slides.length < 2) return;
       clearInterval(timer);
-      timer = setInterval(() => { if (!hero.classList.contains('is-paused')) show(cur + 1); }, MS);
+      if (reduceMotion || slides.length < 2) return;
+      timer = setInterval(() => {
+        // Wait while someone reads or is about to press a button, or looks at another tab.
+        if (document.hidden || $('[data-show-copy]:hover, [data-show-copy] :focus-visible', box)) return;
+        show(cur + 1);
+      }, 7000);
     };
-    $$('[data-goto]', hero).forEach((b) => b.addEventListener('click', () => { show(+b.dataset.goto); start(); }));
-    hero.addEventListener('mouseenter', () => hero.classList.add('is-paused'));
-    hero.addEventListener('mouseleave', () => hero.classList.remove('is-paused'));
-    hero.addEventListener('focusin', () => hero.classList.add('is-paused'));
-    hero.addEventListener('focusout', () => hero.classList.remove('is-paused'));
+    dots.forEach((d, k) => d.addEventListener('click', () => { show(k); start(); }));
+    show(cur);
     start();
-  }
+  });
 
   /* ---- game page gallery ---- */
   const gal = $('[data-gallery]');

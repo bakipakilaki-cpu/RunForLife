@@ -700,7 +700,13 @@
       "Scanned rocks, wood and props: Poly Haven (CC0).",
       "Human base meshes: Blender Foundation (CC0).",
       "Characters, monsters, caves, music and sound: made for this game."
-    ]
+    ],
+    "home": {
+      "title": "Two players. One screen. No one left behind.",
+      "text": "Pick 2 Players and the screen splits. One plays Stefan with his mace or sword, the other plays Luka with his slingshot. If one falls, the other has a few seconds to help him up.",
+      "screen": "split-screen",
+      "color": "#a83c16"
+    }
   },
   {
     "slug": "drivers-of-race",
@@ -1393,6 +1399,12 @@
       "Car body: “Car Concept” by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, CC BY 4.0. Logos removed, colors and parts changed.",
       "Font: Inter (SIL Open Font License).",
       "Tracks, world, car physics and sound: made for this game."
-    ]
+    ],
+    "home": {
+      "title": "Race the circuit. Or just drive.",
+      "text": "A ring road, a town, a mountain road, a lake and an old airfield. Find the 30 red discs and beat your own speed at the speed traps.",
+      "screen": "town",
+      "color": "#2a2f33"
+    }
   }
 ]

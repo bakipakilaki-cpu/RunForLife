@@ -21,6 +21,7 @@ shot logo-pb-dark      "logo-pb.html?dark"  1600 400
 shot logo-rfl          logo-rfl.html        1500 420
 shot hero-studio       hero-studio.html     1920 820
 shot capsule-next      capsule-next.html    600 800
+shot og-home           og-home.html         1200 630
 shot icon-bg          "icon.html?bg"       1024 1024
 shot icon-raw          icon.html            1024 1024
 # Chrome has a minimum window size, so icons are rendered big and scaled down.
@@ -34,6 +35,7 @@ cwebp -quiet -q 90 -alpha_q 100 "$OUT/logo-pb.png" -o "$B/logo-pb.webp"
 cwebp -quiet -q 90 -alpha_q 100 "$OUT/logo-rfl.png" -o "$G/logo.webp"; cp "$OUT/logo-rfl.png" "$G/logo.png"
 cwebp -quiet -q 82 "$OUT/hero-studio.png" -o "$B/hero-studio.webp"
 cwebp -quiet -q 82 "$OUT/capsule-next.png" -o "$B/capsule-next.webp"
+sips -s format jpeg -s formatOptions 86 "$OUT/og-home.png" --out "$B/og-home.jpg" >/dev/null
 cp "$OUT/icon-32-raw.png" "$B/favicon-32.png"; cp "$OUT/icon-48-raw.png" "$B/favicon-48.png"
 cp "$OUT/icon-180.png" "$B/apple-touch-icon.png"; cp "$OUT/icon-192.png" "$B/icon-192.png"; cp "$OUT/icon-512.png" "$B/icon-512.png"
 echo "Done."
