@@ -36,6 +36,19 @@ const bool = v('newData.isBoolean()');
 const closed = v('false');
 const keyOk = (k, max = 40) => and(`${k}.length <= ${max}`, `${k}.matches(/^[a-z0-9_-]+$/)`);
 
+// ---------- rooms of Impostor In The Sky: only for players to find each other ----------
+// The game itself runs directly between the players and never through this database.
+const ROOM_HOURS = 2; // an older room counts as closed and its number can be used again
+const roomAt = (code) => `root.child('rooms').child(${code})`;
+const roomFresh = (code) => `${roomAt(code)}.child('createdAt').val() > now - ${ROOM_HOURS * 3600000}`;
+const roomHost = (code) => `${roomAt(code)}.child('host').val()`;
+const inRoom = (code, uid) => `root.child('roomMembers').child(${code}).child(${uid}).exists()`;
+const notBanned = "(auth != null && !root.child('bans').child(auth.uid).exists())";
+const codeOk = "$code.matches(/^[1-9][0-9][0-9][0-9][0-9][0-9]$/)";
+const iAmHost = and(notBanned, `${roomHost('$code')} == auth.uid`);
+// Only the host may clear away everything under a room number (at the end, or what an old room left behind).
+const hostClears = and(iAmHost, '!newData.exists()');
+
 // ---------- library: how a player may add a game to their own library ----------
 // /library/$uid/$gameId  (depth 3)
 const L = newRoot(3);
@@ -471,6 +484,148 @@ const rules = {
         callerCandidates: { $id: { candidate: str(1000), sdpMid: str(50), sdpMLineIndex: int(0), usernameFragment: str(100), $other: closed } },
         calleeCandidates: { $id: { candidate: str(1000), sdpMid: str(50), sdpMLineIndex: int(0), usernameFragment: str(100), $other: closed } },
         $other: closed,
+      },
+    },
+
+    // ---------- rooms (Impostor In The Sky) ----------
+    // Separate paths on purpose: permission to read a parent opens everything under it. Nothing here can be listed.
+    rooms: {
+      $code: {
+        '.read': notBanned,
+        '.write': and(notBanned, or(
+          and("data.child('host').val() == auth.uid", or('!newData.exists()', "newData.child('host').val() == auth.uid")),
+          and(
+            or('!data.exists()', `data.child('createdAt').val() <= now - ${ROOM_HOURS * 3600000}`),
+            "newData.child('host').val() == auth.uid",
+            "newData.child('createdAt').val() == now",
+          ),
+        )),
+        '.validate': and(codeOk, "newData.hasChildren(['host', 'version', 'state', 'max', 'createdAt'])",
+          // one room for each host, so nobody can fill the database with rooms
+          `${newRoot(2)}.child('hostRooms').child(auth.uid).val() == $code`),
+        host: v('newData.val() == auth.uid'),
+        version: v('newData.isString() && newData.val().matches(/^[0-9][0-9.]*$/) && newData.val().length <= 12'),
+        state: oneOf('making', 'open', 'playing'),
+        max: oneOf('4', '5', '6', '7', '8'),
+        createdAt: v("newData.val() == now || (newData.val() == data.val() && data.parent().child('host').val() == auth.uid)"),
+        $other: closed,
+      },
+    },
+    // hostRooms/<uid> = the room this player has open. It changes only when the old room is gone or too old.
+    hostRooms: {
+      $uid: {
+        '.read': own('$uid'),
+        '.write': and(own('$uid'), or(
+          '!data.exists()',
+          'newData.val() == data.val()',
+          `${newRoot(2)}.child('rooms').child(data.val()).child('host').val() != $uid`,
+          `${roomAt('data.val()')}.child('createdAt').val() <= now - ${ROOM_HOURS * 3600000}`,
+        )),
+        '.validate': and('newData.isString()', `${newRoot(2)}.child('rooms').child(newData.val()).child('host').val() == $uid`),
+      },
+    },
+    // A player takes a numbered place in the same write. Rules cannot count children, but eight places are eight players.
+    roomMembers: {
+      $code: {
+        '.read': and(notBanned, or(`${roomHost('$code')} == auth.uid`, "data.child(auth.uid).exists()")),
+        '.write': hostClears,
+        $uid: {
+          '.write': or(
+            // leaving, or removed by the host: the place becomes free in the same write
+            and('!newData.exists()', or(own('$uid'), iAmHost),
+              `${newRoot(3)}.child('roomSeats').child($code).child(data.child('seat').val()).val() != $uid`),
+            and(own('$uid'), '!data.exists()', roomFresh('$code'), or(
+              `${roomHost('$code')} == $uid`,
+              and(
+                `${roomAt('$code')}.child('state').val() == 'open'`,
+                "!root.child('roomBans').child($code).child($uid).exists()",
+                `!root.child('blocked').child(${roomHost('$code')}).child($uid).exists()`,
+              ),
+            )),
+          ),
+          '.validate': "newData.hasChildren(['name', 'seat', 'joinedAt'])",
+          name: v("newData.isString() && newData.val().length <= 20 && newData.val() == root.child('profiles').child($uid).child('username').val()"),
+          seat: v(and('newData.isString()', 'newData.val().matches(/^[1-8]$/)', `newData.val() <= ${roomAt('$code')}.child('max').val()`,
+            `${newRoot(4)}.child('roomSeats').child($code).child(newData.val()).val() == $uid`)),
+          joinedAt: v('newData.val() == now'),
+          $other: closed,
+        },
+      },
+    },
+    roomSeats: {
+      $code: {
+        '.write': hostClears,
+        $seat: {
+          '.write': or(
+            and('!newData.exists()', or("data.val() == auth.uid", iAmHost),
+              `!${newRoot(3)}.child('roomMembers').child($code).child(data.val()).exists()`),
+            and(notBanned, '!data.exists()', 'newData.val() == auth.uid', `!${inRoom('$code', 'auth.uid')}`),
+          ),
+          '.validate': and('newData.isString()', '$seat.matches(/^[1-8]$/)',
+            `${newRoot(3)}.child('roomMembers').child($code).child(newData.val()).child('seat').val() == $seat`),
+        },
+      },
+    },
+    // Players the host removed: they cannot come back into this room.
+    roomBans: {
+      $code: {
+        '.write': hostClears,
+        $uid: {
+          '.read': own('$uid'),
+          '.write': and(iAmHost, '$uid != auth.uid'),
+          '.validate': 'newData.val() == true',
+        },
+      },
+    },
+    // roomSignals/<CODE>/<to>/<from>: how two computers find each other. Only the host and one player, never two guests.
+    roomSignals: {
+      $code: {
+        '.write': hostClears,
+        $to: {
+          '.read': own('$to'),
+          $from: {
+            '.read': own('$from'),
+            '.write': or(
+              and('!newData.exists()', or(own('$from'), own('$to'))),
+              and(own('$from'), '$from != $to', roomFresh('$code'), inRoom('$code', '$from'), inRoom('$code', '$to'),
+                or(`${roomHost('$code')} == $from`, `${roomHost('$code')} == $to`)),
+            ),
+            '.validate': "newData.hasChildren(['type', 'sdp', 'at'])",
+            type: oneOf('offer', 'answer'),
+            sdp: str(4000),
+            at: v('newData.val() == now'),
+            ice: {
+              $n: {
+                '.validate': and('$n.matches(/^([0-9]|1[0-9])$/)', "newData.hasChildren(['c', 'm', 'i'])"),
+                c: str(300), m: str(20), i: v('newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 == 0'),
+                $other: closed,
+              },
+            },
+            $other: closed,
+          },
+        },
+      },
+    },
+    // roomInvites/<uid>/<from> = the room a friend plays in
+    roomInvites: {
+      $uid: {
+        '.read': own('$uid'),
+        $from: {
+          '.write': or(
+            and('!newData.exists()', or(own('$from'), own('$uid'))),
+            and(
+              own('$from'), '$from != $uid',
+              "root.child('friends').child($uid).child($from).exists()",
+              "root.child('friends').child($from).child($uid).exists()",
+              "!root.child('blocked').child($uid).child($from).exists()",
+              inRoom("newData.child('code').val()", '$from'),
+            ),
+          ),
+          '.validate': "newData.hasChildren(['code', 'at'])",
+          code: v('newData.isString() && newData.val().matches(/^[1-9][0-9][0-9][0-9][0-9][0-9]$/)'),
+          at: v('newData.val() == now'),
+          $other: closed,
+        },
       },
     },
 

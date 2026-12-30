@@ -6,6 +6,7 @@
 const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
+const rooms = require('./rooms');
 const { safeStorage } = require('electron');
 
 const API_KEY = 'AIzaSyBtMpG5Iqhhkvlykt2NebCHgZGd6iv8SaI';
@@ -450,6 +451,11 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       if (put.newer) return { save: (await dbGet(savePath(uid, slug))) || null };
       return { savedAt: put.body.savedAt };
     },
+    // Rooms for the online game (lib/rooms.js), new for every start of the game.
+    openRooms: () => rooms.create({
+      get: dbGet, patch: dbPatch, put: dbPut, now: NOW, fail, playerId,
+      me: () => { if (!session || info.status !== 'signedIn') throw fail('denied'); return { uid: session.uid, name: session.cache ? session.cache.username : '' }; },
+    }),
     collectPack: async (slug, id) => {
       if (!session || !/^[a-z0-9_-]{1,40}~[a-z0-9]{1,40}$/.test(id)) throw fail('denied');
       const p = await dbGet(`purchases/${session.uid}/${slug}/${id}`);

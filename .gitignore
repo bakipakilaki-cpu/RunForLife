@@ -20,6 +20,7 @@ Website/.cache/
 # PB Studios App build output
 App/node_modules/
 App/dist/
+App/dist-test/
 !App/build/
 Website/node_modules/
 Website/.firebase/

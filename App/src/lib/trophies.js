@@ -6,17 +6,19 @@ const path = require('path');
 const os = require('os');
 const { PLATFORM } = require('./util');
 
-function saveDir(name) {
+// d is the game's "detect": userData = the folder Godot makes by itself, userDir = a folder with its own name.
+function saveDir(d) {
   const home = os.homedir();
-  if (PLATFORM === 'macos') return path.join(home, 'Library', 'Application Support', 'Godot', 'app_userdata', name);
-  if (PLATFORM === 'windows') return path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Godot', 'app_userdata', name);
-  return path.join(process.env.XDG_DATA_HOME || path.join(home, '.local', 'share'), 'godot', 'app_userdata', name);
+  const base = PLATFORM === 'macos' ? path.join(home, 'Library', 'Application Support')
+    : PLATFORM === 'windows' ? process.env.APPDATA || path.join(home, 'AppData', 'Roaming')
+      : process.env.XDG_DATA_HOME || path.join(home, '.local', 'share');
+  return d.userDir ? path.join(base, d.userDir) : path.join(base, PLATFORM === 'linux' ? 'godot' : 'Godot', 'app_userdata', d.userData);
 }
 
 function readSaves(game) {
   const d = game.detect;
-  if (!d || !d.userData) return [];
-  const dir = saveDir(d.userData);
+  if (!d || !(d.userDir || d.userData)) return [];
+  const dir = saveDir(d);
   const re = new RegExp(d.saves || '^save_\\d+\\.json$');
   let files = [];
   try { files = fs.readdirSync(dir).filter((f) => re.test(f)); } catch { return []; }

@@ -344,3 +344,146 @@ test('online pass: off until the admin opens it, then 10.00 for 30 days', async 
   await assertSucceeds(pay(500, until + 30 * DAY)); // a second month is added to the first
   await assertFails(pay(-500, until + 60 * DAY));
 });
+
+// ---------- rooms of Impostor In The Sky ----------
+const HOUR = 3600000;
+const names = (...uids) => seed(Object.fromEntries(uids.map((u) => [`profiles/${u}/username`, u])));
+const room = (uid, over = {}) => ({ host: uid, version: '0.1.0', state: 'open', max: '8', createdAt: NOW, ...over });
+const makeRoom = (uid, code = '482915', over = {}) => user(uid).ref().update({ [`rooms/${code}`]: room(uid, over), [`hostRooms/${uid}`]: code });
+const sit = (uid, seat, code = '482915', over = {}) => user(uid).ref().update({
+  [`roomMembers/${code}/${uid}`]: { name: uid, seat: String(seat), joinedAt: NOW, ...over }, [`roomSeats/${code}/${seat}`]: uid,
+});
+const signal = (over = {}) => ({ type: 'offer', sdp: 'v=0', at: NOW, ice: { 0: { c: 'candidate:1 1 UDP 1 192.0.2.1 5000 typ host', m: '0', i: 0 } }, ...over });
+const wipe = (uid, code = '482915') => user(uid).ref().update(Object.fromEntries(
+  [...['rooms', 'roomMembers', 'roomSeats', 'roomBans', 'roomSignals'].map((p) => [`${p}/${code}`, null]), [`hostRooms/${uid}`, null]]));
+
+test('rooms: making one', async () => {
+  await names('alice', 'bob');
+  await assertFails(guest().ref('rooms/482915').set(room('alice')));
+  for (const bad of ['099999', '12345', '1234567', '48291a', 'ABCDEF']) await assertFails(makeRoom('alice', bad));
+  await assertFails(user('alice').ref('rooms/482915').set(room('alice'))); // not noted as this host's one room
+  await assertFails(makeRoom('alice', '482915', { host: 'bob' }));
+  await assertFails(makeRoom('alice', '482915', { createdAt: 5 }));
+  await assertFails(makeRoom('alice', '482915', { max: '9' }));
+  await assertFails(makeRoom('alice', '482915', { state: 'secret' }));
+  await assertFails(makeRoom('alice', '482915', { version: 'x'.repeat(13) }));
+  await assertFails(makeRoom('alice', '482915', { impostor: 'bob' })); // no unknown fields, no roles
+  await assertSucceeds(makeRoom('alice'));
+  await assertFails(makeRoom('bob')); // the number is in use
+  await assertFails(makeRoom('alice', '500000')); // one room for each host
+  await assertSucceeds(user('bob').ref('rooms/482915').get());
+  await assertFails(guest().ref('rooms/482915').get());
+  for (const p of ['rooms', 'roomMembers', 'roomSeats', 'roomSignals', 'roomInvites', 'roomBans', 'hostRooms']) await assertFails(user('bob').ref(p).get());
+  await assertFails(user('bob').ref('rooms/482915/state').set('playing'));
+  await assertFails(user('bob').ref('rooms/482915').remove());
+  await assertFails(user('alice').ref('rooms/482915/host').set('bob'));
+  await assertFails(user('alice').ref('hostRooms/alice').remove()); // the room is still there
+  await assertSucceeds(user('alice').ref('rooms/482915/state').set('playing'));
+  await assertSucceeds(wipe('alice'));
+  await assertSucceeds(makeRoom('alice', '500000'));
+});
+
+test('rooms: an old number can be used again, a banned player cannot play', async () => {
+  await names('alice', 'bob', 'carol');
+  await seed({ 'rooms/482915': { ...room('alice'), createdAt: Date.now() - 3 * HOUR }, 'hostRooms/alice': '482915', 'roomMembers/482915/carol': { name: 'carol', seat: '2', joinedAt: 1 }, 'roomSeats/482915/2': 'carol' });
+  await assertFails(sit('bob', 3)); // too old to join
+  await assertSucceeds(makeRoom('alice', '600000')); // the old one does not hold its host back
+  await assertSucceeds(makeRoom('bob', '482915', { state: 'making' }));
+  await assertSucceeds(user('bob').ref().update({ 'roomMembers/482915': null, 'roomSeats/482915': null, 'roomBans/482915': null, 'roomSignals/482915': null }));
+  await assertSucceeds(sit('bob', 1));
+  await assertFails(sit('carol', 2)); // still being made
+  await seed({ 'bans/carol': { at: 1 } });
+  await user('bob').ref('rooms/482915/state').set('open');
+  await assertFails(sit('carol', 2));
+  await assertFails(makeRoom('carol', '700000'));
+  await assertFails(user('carol').ref('rooms/482915').get());
+});
+
+test('rooms: joining, places, leaving and being removed', async () => {
+  const all = ['alice', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'];
+  await names(...all);
+  await assertFails(sit('p2', 2)); // no such room
+  await makeRoom('alice');
+  await assertSucceeds(sit('alice', 1));
+  await assertFails(user('p2').ref('roomMembers/482915/p2').set({ name: 'p2', seat: '2', joinedAt: NOW })); // no place taken
+  await assertFails(user('p2').ref('roomSeats/482915/2').set('p2')); // a place without a player
+  await assertFails(sit('p2', 1)); // taken
+  await assertFails(sit('p2', 9));
+  await assertFails(sit('p2', 2, '482915', { name: 'alice' })); // someone else's name
+  await assertFails(sit('p2', 2, '482915', { role: 'crew' }));
+  await assertFails(user('p2').ref().update({ 'roomMembers/482915/p3': { name: 'p3', seat: '2', joinedAt: NOW }, 'roomSeats/482915/2': 'p3' }));
+  await assertFails(user('p2').ref('roomMembers/482915').get()); // not a member yet
+  for (let i = 2; i <= 8; i++) await assertSucceeds(sit(`p${i}`, i));
+  await assertFails(sit('p9', 8)); // full
+  await assertFails(sit('p2', 3));
+  await assertSucceeds(user('p2').ref('roomMembers/482915').get());
+  await assertFails(user('p9').ref('roomMembers/482915').get());
+  await assertFails(user('p2').ref('roomSeats/482915/2').remove()); // a player without a place would be a ninth
+  await assertFails(user('p2').ref('roomMembers/482915/p2').remove()); // and a place without a player blocks others
+  await assertFails(user('p2').ref().update({ 'roomMembers/482915/p3': null, 'roomSeats/482915/3': null }));
+  await assertFails(user('p2').ref('roomMembers/482915').remove());
+  await assertSucceeds(user('p2').ref().update({ 'roomMembers/482915/p2': null, 'roomSeats/482915/2': null }));
+  await assertSucceeds(sit('p9', 2));
+  await assertFails(user('p3').ref('roomBans/482915/p9').set(true));
+  await assertSucceeds(user('alice').ref().update({ 'roomMembers/482915/p9': null, 'roomSeats/482915/2': null, 'roomBans/482915/p9': true }));
+  await assertFails(sit('p9', 2)); // removed by the host
+  await assertSucceeds(user('p9').ref('roomBans/482915/p9').get());
+  await assertFails(user('p9').ref('roomBans/482915/p9').remove());
+  await user('alice').ref('blocked/alice/p2').set(true);
+  await assertFails(sit('p2', 2)); // blocked by the host
+  await user('alice').ref('blocked/alice/p2').remove();
+  await user('alice').ref('rooms/482915/state').set('playing');
+  await assertFails(sit('p2', 2)); // the round has started
+  await assertSucceeds(user('p3').ref().update({ 'roomMembers/482915/p3': null, 'roomSeats/482915/3': null }));
+  await assertSucceeds(wipe('alice'));
+});
+
+test('rooms: a smaller room has fewer places', async () => {
+  await names('alice', 'p2', 'p5');
+  await makeRoom('alice', '482915', { max: '4' });
+  await sit('alice', 1);
+  await assertFails(sit('p5', 5));
+  await assertSucceeds(sit('p5', 4));
+});
+
+test('rooms: connection messages only between the host and one player', async () => {
+  await names('alice', 'bob', 'carol', 'dave');
+  await makeRoom('alice');
+  await sit('alice', 1); await sit('bob', 2); await sit('carol', 3);
+  const at = (to, from) => `roomSignals/482915/${to}/${from}`;
+  await assertSucceeds(user('bob').ref(at('alice', 'bob')).set(signal()));
+  await assertFails(user('bob').ref(at('carol', 'bob')).set(signal())); // two guests
+  await assertFails(user('bob').ref(at('alice', 'carol')).set(signal())); // in someone else's name
+  await assertFails(user('dave').ref(at('alice', 'dave')).set(signal())); // not in the room
+  await assertFails(user('bob').ref(at('alice', 'bob')).set(signal({ sdp: 'x'.repeat(4001) })));
+  await assertFails(user('bob').ref(at('alice', 'bob')).set(signal({ type: 'role' })));
+  await assertFails(user('bob').ref(at('alice', 'bob')).set(signal({ extra: 1 })));
+  await assertFails(user('bob').ref(at('alice', 'bob')).set(signal({ ice: { 20: { c: 'x', m: '0', i: 0 } } })));
+  await assertFails(user('bob').ref(at('alice', 'bob')).set(signal({ ice: { 0: { c: 'x'.repeat(301), m: '0', i: 0 } } })));
+  await assertSucceeds(user('alice').ref('roomSignals/482915/alice').get()); // the host reads everything sent to the host
+  await assertFails(user('carol').ref('roomSignals/482915/alice').get());
+  await assertFails(user('carol').ref(at('alice', 'bob')).get());
+  await assertFails(user('carol').ref(at('alice', 'bob')).remove());
+  await assertSucceeds(user('alice').ref().update({ [at('bob', 'alice')]: signal({ type: 'answer' }), [at('alice', 'bob')]: null }));
+  await assertSucceeds(user('bob').ref(at('bob', 'alice')).get());
+  await assertFails(user('carol').ref(at('bob', 'alice')).get());
+  await assertSucceeds(user('bob').ref(at('bob', 'alice')).remove());
+});
+
+test('rooms: invitations only from friends', async () => {
+  await names('alice', 'bob', 'carol');
+  await makeRoom('alice');
+  await sit('alice', 1);
+  const invite = (from, to, over = {}) => user(from).ref(`roomInvites/${to}/${from}`).set({ code: '482915', at: NOW, ...over });
+  await assertFails(invite('alice', 'bob')); // not friends
+  await makeFriends('alice', 'bob');
+  await assertSucceeds(invite('alice', 'bob'));
+  await assertFails(invite('bob', 'alice')); // not in that room
+  await assertFails(invite('alice', 'bob', { code: '48291' }));
+  await assertFails(invite('alice', 'bob', { text: 'hi' }));
+  await assertSucceeds(user('bob').ref('roomInvites/bob').get());
+  await assertFails(user('carol').ref('roomInvites/bob').get());
+  await assertSucceeds(user('bob').ref('roomInvites/bob/alice').remove());
+  await user('bob').ref('blocked/bob/alice').set(true);
+  await assertFails(invite('alice', 'bob'));
+});

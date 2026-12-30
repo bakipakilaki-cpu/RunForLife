@@ -52,6 +52,19 @@ gift codes, download links, orders, wallets and billing.
 
 Money is in **euro cents** (`100` = €1.00). The store currency is EUR.
 
+### Rooms (Impostor In The Sky)
+
+Nobody can list rooms: you need the 6-digit number. Banned players cannot make or join one.
+
+* `rooms/<number>` host, game version, state (open or playing), most players, time. Closed for others after 2 hours.
+* `hostRooms/<uid>` the one room a player may have at a time.
+* `roomMembers/<number>/<uid>` and `roomSeats/<number>/<seat>` who is in it. The seats keep it at 8 players.
+* `roomBans/<number>/<uid>` players the host removed.
+* `roomSignals/<number>/<to>/<from>` how two computers find each other: only the host and one player, deleted after use.
+* `roomInvites/<uid>/<from>` an invitation from a friend.
+
+Test them with `npm test` and `npm run test:rooms`.
+
 ## The writes the apps must make
 
 All of these are single multi-path `update()` calls at the database root, with

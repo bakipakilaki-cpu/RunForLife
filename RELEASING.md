@@ -111,6 +111,8 @@ replaces the game as the "Latest" release.
 New games, versions and trophies need no app release: the app reads `https://pbstudios.web.app/api/catalog.json`
 (built from `Website/src/data/games.json`) and each game's GitHub releases. Trophies are rules over the
 game's save files, listed under `"trophies"` in `games.json`.
+The app finds the save files with `"detect"`: `userData` for Godot's own folder, or (app 1.4 or newer) `userDir` for a game
+with its own folder name. Check every trophy with `cd App && npm run test:trophies` after the site is built.
 
 Try the app locally with `cd App && npm install && npm start`.
 

@@ -14,6 +14,9 @@ const CATALOG_URL = process.env.PBS_CATALOG || `${SITE}/api/catalog.json`;
 const APP_REPO = 'bakipakilaki-cpu/RunForLife';
 const APP_PREFIX = 'app-v';
 const PROTOCOL = 'pbstudios';
+// A test copy for friends (scripts/build-test.js): its own name and data, one game that is packed inside, no updates and
+// no pbstudios:// links, so the real app on the same computer never notices it.
+const TEST = require('../package.json').pbsTest || null;
 // Development only: PBS_EMULATORS=1 signs in against the local Firebase emulators, PBS_SITE=<url> uses a local website.
 const DEV_EMULATORS = !app.isPackaged && process.env.PBS_EMULATORS === '1';
 const ACCOUNT_SITE = (!app.isPackaged && process.env.PBS_SITE) || SITE;
@@ -25,7 +28,7 @@ if (process.env.PBS_SHOT && !app.isPackaged) app.commandLine.appendSwitch('disab
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 const PICTURE = !!process.env.PBS_SHOT && !app.isPackaged;
 if (PICTURE && process.platform === 'darwin') app.setActivationPolicy('accessory'); // no Dock icon, never comes to the front
-if (process.env.PBS_DATA && !app.isPackaged) { /* a test copy must not take over pbstudios:// links */ }
+if (TEST || (process.env.PBS_DATA && !app.isPackaged)) { /* a test copy must not take over pbstudios:// links */ }
 else if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
 else app.setAsDefaultProtocolClient(PROTOCOL);
 let pendingLink = process.argv.find((a) => a.startsWith(PROTOCOL + '://')) || null;
@@ -90,6 +93,7 @@ function notify(kind, text, slug) {
 
 /* ---------- catalog and versions ---------- */
 async function refreshCatalog() {
+  if (TEST) { useTestGame(); push(); return; }
   try {
     const { data } = await getJSON(CATALOG_URL);
     if (data && Array.isArray(data.games)) { catalog = data; writeJSON(F.cache, data); }
@@ -99,6 +103,15 @@ async function refreshCatalog() {
   push();
   await Promise.all(catalog.games.map(refreshVersions));
   push();
+}
+
+// The packed game counts as installed. It is looked up at every start, because the app may have moved.
+function useTestGame() {
+  catalog = { games: [TEST.game], teasers: [] };
+  const { slug } = TEST.game, dir = path.join(process.resourcesPath, 'game');
+  const was = installs[slug] || {};
+  installs[slug] = { version: TEST.version, dir, entry: TEST.game.launch[PLATFORM], size: 0, installedAt: '', playTime: was.playTime || 0, lastPlayed: was.lastPlayed || null, desktop: null, menu: null };
+  versions[slug] = [{ version: TEST.version, date: TEST.game.releaseDate, files: { [PLATFORM]: { url: '', size: 0 } } }];
 }
 
 async function refreshVersions(g) {
@@ -212,6 +225,7 @@ function cancel(slug) {
 
 /* ---------- self update ---------- */
 async function checkAppUpdate(manual) {
+  if (TEST) { appUpdate = { state: 'latest', latest: app.getVersion() }; push(); return; }
   if (appUpdate.state === 'downloading') return;
   appUpdate = { ...appUpdate, state: 'checking' }; push();
   try {
@@ -343,7 +357,7 @@ function buildMenu() {
 
 // Linux AppImage: put the app itself in the app menu and register pbstudios:// links.
 function linuxIntegrate() {
-  if (PLATFORM !== 'linux' || !process.env.APPIMAGE) return;
+  if (TEST || PLATFORM !== 'linux' || !process.env.APPIMAGE) return;
   try {
     const share = process.env.XDG_DATA_HOME || path.join(require('os').homedir(), '.local', 'share');
     const icon = path.join(share, 'icons', 'hicolor', '512x512', 'apps', 'pbstudios-app.png');
@@ -378,6 +392,7 @@ function checkTrophies(quiet) {
 
 /* ---------- games that are already on this computer ---------- */
 async function detectInstalled() {
+  if (TEST) return;
   for (const g of catalog.games) {
     const rec = installs[g.slug];
     if (rec && !rec.broken) {
@@ -416,6 +431,7 @@ H('install', (slug, version) => enqueue(needGame(slug), version));
 H('cancel', (slug) => cancel(needGame(slug)));
 H('uninstall', async (slug) => {
   needGame(slug);
+  if (TEST) throw new Error(T('The game is part of this test app.', 'Igra je deo ove test aplikacije.'));
   const rec = installs[slug];
   if (!rec) return;
   if (running[slug]) throw new Error(T('Close the game first.', 'Prvo zatvori igru.'));
@@ -513,7 +529,7 @@ H('friend-cancel', (uid) => account.cancelRequest(str(uid)));
 H('friend-remove', (uid) => account.removeFriend(str(uid)));
 
 /* ---------- start ---------- */
-app.setAppUserModelId('rs.pbstudios.app');
+app.setAppUserModelId(TEST ? 'rs.pbstudios.app.test' : 'rs.pbstudios.app');
 app.whenReady().then(async () => {
   account = accountLib.create({
     file: path.join(DATA, DEV_EMULATORS ? 'account-emulators.bin' : 'account.bin'),
@@ -533,6 +549,7 @@ app.whenReady().then(async () => {
   if (PLATFORM === 'macos') systemPreferences.subscribeNotification('AppleColorPreferencesChangedNotification', push);
   linuxIntegrate();
   // Games whose folder was deleted by hand are looked for again (or forgotten).
+  if (TEST) useTestGame();
   for (const rec of Object.values(installs)) if (!games.verify(rec)) rec.broken = true;
   checkTrophies(true);
   await refreshCatalog();
@@ -543,7 +560,7 @@ app.whenReady().then(async () => {
   setInterval(() => { refreshCatalog().then(autoUpdate); checkAppUpdate(false); }, 3 * 60 * 60 * 1000);
 
   // macOS: offer to move the app into Applications so it can update itself.
-  if (PLATFORM === 'macos' && app.isPackaged && !app.isInApplicationsFolder()) {
+  if (!TEST && PLATFORM === 'macos' && app.isPackaged && !app.isInApplicationsFolder()) {
     const r = await dialog.showMessageBox(win, { type: 'question', buttons: [T('Move to Applications', 'Premesti u Applications'), T('Not now', 'Ne sada')], defaultId: 0, cancelId: 1,
       message: T('Move PB Studios to your Applications folder?', 'Premestiti PB Studios u folder Applications?'), detail: T('It then shows up in Launchpad and can update itself.', 'Tada se pojavljuje u Launchpadu i može sam da se ažurira.') });
     if (r.response === 0) { try { app.moveToApplicationsFolder(); } catch (e) { notify('error', e.message); } }
