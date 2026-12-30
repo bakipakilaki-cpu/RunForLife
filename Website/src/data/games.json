@@ -711,7 +711,7 @@
     "price": "€7.50",
     "priceCents": 750,
     "releaseDate": "2026-12-28",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "dor-v",
     "coop": false,
@@ -728,9 +728,347 @@
     },
     "icon": "/assets/games/drivers-of-race/icon-256.png",
     "detect": {
-      "macosBundleId": "com.pbstudios.driversofrace"
+      "macosBundleId": "com.pbstudios.driversofrace",
+      "userData": "Drivers of Race",
+      "saves": "^(garage|records)\\.json$"
     },
-    "trophies": [],
+    "trophies": [
+      {
+        "id": "lap",
+        "icon": "flag",
+        "name": {
+          "en": "First Lap",
+          "sr": "Prvi krug"
+        },
+        "text": {
+          "en": "Finish a lap of Lipa Ring.",
+          "sr": "Završi krug na stazi Lipa Ring."
+        },
+        "when": {
+          "path": "lipa",
+          "op": "exists"
+        }
+      },
+      {
+        "id": "race",
+        "icon": "wheel",
+        "name": {
+          "en": "On the Grid",
+          "sr": "Na startu"
+        },
+        "text": {
+          "en": "Finish a race.",
+          "sr": "Završi trku."
+        },
+        "when": {
+          "path": "races",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "win",
+        "icon": "trophy",
+        "name": {
+          "en": "First Win",
+          "sr": "Prva pobeda"
+        },
+        "text": {
+          "en": "Win a race.",
+          "sr": "Pobedi u trci."
+        },
+        "when": {
+          "path": "wins",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "wins",
+        "icon": "trophy",
+        "name": {
+          "en": "Winning Habit",
+          "sr": "Navika pobeđivanja"
+        },
+        "text": {
+          "en": "Win 10 races.",
+          "sr": "Pobedi u 10 trka."
+        },
+        "when": {
+          "path": "wins",
+          "op": "gte",
+          "value": 10
+        }
+      },
+      {
+        "id": "champion",
+        "icon": "shield",
+        "name": {
+          "en": "Champion",
+          "sr": "Šampion"
+        },
+        "text": {
+          "en": "Win a race against three or more Champion bots.",
+          "sr": "Pobedi u trci protiv tri ili više Šampion botova."
+        },
+        "when": {
+          "path": "wins_champion",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "rain",
+        "icon": "heart",
+        "name": {
+          "en": "Rain Master",
+          "sr": "Majstor za kišu"
+        },
+        "text": {
+          "en": "Win a race in the rain.",
+          "sr": "Pobedi u trci po kiši."
+        },
+        "when": {
+          "path": "wins_rain",
+          "op": "gte",
+          "value": 1
+        }
+      },
+      {
+        "id": "rival",
+        "icon": "sword",
+        "name": {
+          "en": "Rival Beaten",
+          "sr": "Rival pobeđen"
+        },
+        "text": {
+          "en": "Beat the rival in 5 races.",
+          "sr": "Pobedi rivala u 5 trka."
+        },
+        "when": {
+          "path": "rivals",
+          "op": "gte",
+          "value": 5
+        }
+      },
+      {
+        "id": "clean",
+        "icon": "check",
+        "name": {
+          "en": "Clean Hands",
+          "sr": "Čiste ruke"
+        },
+        "text": {
+          "en": "Drive 10 clean laps.",
+          "sr": "Odvezi 10 čistih krugova."
+        },
+        "when": {
+          "path": "clean_laps",
+          "op": "gte",
+          "value": 10
+        }
+      },
+      {
+        "id": "fast",
+        "icon": "clock",
+        "name": {
+          "en": "Quick Lap",
+          "sr": "Brz krug"
+        },
+        "text": {
+          "en": "Lap Lipa Ring in 1:35 or less.",
+          "sr": "Odvezi krug na stazi Lipa Ring za 1:35 ili brže."
+        },
+        "when": {
+          "path": "lipa",
+          "op": "lte",
+          "value": 95
+        }
+      },
+      {
+        "id": "faster",
+        "icon": "clock",
+        "name": {
+          "en": "Flying Lap",
+          "sr": "Leteći krug"
+        },
+        "text": {
+          "en": "Lap Lipa Ring in 1:30 or less.",
+          "sr": "Odvezi krug na stazi Lipa Ring za 1:30 ili brže."
+        },
+        "when": {
+          "path": "lipa",
+          "op": "lte",
+          "value": 90
+        }
+      },
+      {
+        "id": "test-b",
+        "icon": "note",
+        "name": {
+          "en": "Good Driver",
+          "sr": "Dobar vozač"
+        },
+        "text": {
+          "en": "Get 65 or more in the skill test.",
+          "sr": "Osvoji 65 ili više na testu vožnje."
+        },
+        "when": {
+          "path": "test",
+          "op": "max",
+          "value": 65
+        }
+      },
+      {
+        "id": "test-s",
+        "icon": "note",
+        "name": {
+          "en": "Grade S",
+          "sr": "Ocena S"
+        },
+        "text": {
+          "en": "Get 90 or more in the skill test.",
+          "sr": "Osvoji 90 ili više na testu vožnje."
+        },
+        "when": {
+          "path": "test",
+          "op": "max",
+          "value": 90
+        }
+      },
+      {
+        "id": "disc",
+        "icon": "map",
+        "name": {
+          "en": "Explorer",
+          "sr": "Istraživač"
+        },
+        "text": {
+          "en": "Find a red disc in the free world.",
+          "sr": "Nađi crveni disk u slobodnoj vožnji."
+        },
+        "when": {
+          "path": "found",
+          "op": "count",
+          "value": 1
+        }
+      },
+      {
+        "id": "discs",
+        "icon": "map",
+        "name": {
+          "en": "All 30 Discs",
+          "sr": "Svih 30 diskova"
+        },
+        "text": {
+          "en": "Find every red disc in the free world.",
+          "sr": "Nađi sve crvene diskove u slobodnoj vožnji."
+        },
+        "when": {
+          "path": "found",
+          "op": "count",
+          "value": 30
+        }
+      },
+      {
+        "id": "trap",
+        "icon": "wheel",
+        "name": {
+          "en": "Smile for the Camera",
+          "sr": "Nasmeši se radaru"
+        },
+        "text": {
+          "en": "Pass a speed trap at 250 km/h.",
+          "sr": "Prođi pored radara sa 250 km/h."
+        },
+        "when": {
+          "any": [
+            {
+              "path": "trap0",
+              "op": "gte",
+              "value": 250
+            },
+            {
+              "path": "trap1",
+              "op": "gte",
+              "value": 250
+            },
+            {
+              "path": "trap2",
+              "op": "gte",
+              "value": 250
+            },
+            {
+              "path": "trap3",
+              "op": "gte",
+              "value": 250
+            },
+            {
+              "path": "trap4",
+              "op": "gte",
+              "value": 250
+            }
+          ]
+        }
+      },
+      {
+        "id": "cars3",
+        "icon": "car",
+        "name": {
+          "en": "Small Collection",
+          "sr": "Mala kolekcija"
+        },
+        "text": {
+          "en": "Own 3 cars.",
+          "sr": "Imaj 3 automobila."
+        },
+        "when": {
+          "op": "union",
+          "paths": [
+            "cars",
+            "account"
+          ],
+          "value": 3
+        }
+      },
+      {
+        "id": "cars8",
+        "icon": "home",
+        "name": {
+          "en": "Full Garage",
+          "sr": "Puna garaža"
+        },
+        "text": {
+          "en": "Own all 8 cars.",
+          "sr": "Imaj svih 8 automobila."
+        },
+        "when": {
+          "op": "union",
+          "paths": [
+            "cars",
+            "account"
+          ],
+          "value": 8
+        }
+      },
+      {
+        "id": "paint",
+        "icon": "shrine",
+        "name": {
+          "en": "New Colors",
+          "sr": "Nove boje"
+        },
+        "text": {
+          "en": "Buy 3 paint colors.",
+          "sr": "Kupi 3 boje za auto."
+        },
+        "when": {
+          "path": "paints",
+          "op": "count",
+          "value": 3
+        }
+      }
+    ],
     "tagline": "Real weight. Real grip. Your hands on the wheel.",
     "metaTitle": "Drivers of Race: realistic racing game for PC, Mac and Linux | PB Studios",
     "metaDescription": "Drivers of Race is a realistic 3D racing game by PB Studios: eight cars, bots that make mistakes, a skill test and a free world. For Windows, macOS and Linux, €7.50.",

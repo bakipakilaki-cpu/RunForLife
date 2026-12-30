@@ -1,6 +1,6 @@
 /* Trophies. Each game lists its trophies in the catalog with a rule over its save files
-   (Godot's user://save_N.json). The app reads every save slot, unlocks a trophy when any
-   slot meets its rule, and remembers it with the date, even if that save is deleted later. */
+   (Godot's user://, detect.userData and detect.saves say which). The app reads every file, unlocks a trophy when any
+   file meets its rule, and remembers it with the date, even if that save is deleted later. */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -36,17 +36,25 @@ const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k
 const size = (v) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
 const sum = (v) => (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (Number(b) || 0), 0) : Number(v) || 0);
 
+const most = (v) => (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => Math.max(a, Number(b) || 0), 0) : Number(v) || 0);
+
 // Returns { ok, have, need } — have/need are set for rules with a number to reach.
 function test(rule, save) {
   if (rule.all) { const r = rule.all.map((x) => test(x, save)); return { ok: r.every((x) => x.ok) }; }
   if (rule.any) { const r = rule.any.map((x) => test(x, save)); return { ok: r.some((x) => x.ok) }; }
-  const v = get(save, rule.path);
+  const v = rule.path ? get(save, rule.path) : undefined;
   switch (rule.op) {
     case 'exists': return { ok: v !== undefined && v !== null };
     case 'eq': return { ok: v === rule.value };
     case 'gte': return { ok: (Number(v) || 0) >= rule.value, have: Math.min(Number(v) || 0, rule.value), need: rule.value };
     case 'count': return { ok: size(v) >= rule.value, have: Math.min(size(v), rule.value), need: rule.value };
     case 'sum': return { ok: sum(v) >= rule.value, have: Math.min(sum(v), rule.value), need: rule.value };
+    case 'lte': return { ok: Number(v) > 0 && Number(v) <= rule.value };                     // a time to beat
+    case 'max': { const m = most(v); return { ok: m >= rule.value, have: Math.min(m, rule.value), need: rule.value }; }
+    case 'union': {                                                                          // different things in several lists
+      const n = new Set(rule.paths.flatMap((p) => { const l = get(save, p); return Array.isArray(l) ? l : []; })).size;
+      return { ok: n >= rule.value, have: Math.min(n, rule.value), need: rule.value };
+    }
     default: return { ok: false };
   }
 }

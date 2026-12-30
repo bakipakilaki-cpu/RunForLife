@@ -17,6 +17,7 @@ const icons = new Set([...app.slice(app.indexOf('const ICON'), app.indexOf('cons
 function make(rule, save, less) {
   if (rule.all) { rule.all.forEach((r) => make(r, save, less)); return save; }
   if (rule.any) { (less ? rule.any : rule.any.slice(0, 1)).forEach((r) => make(r, save, less)); return save; }
+  if (rule.op === 'union') { rule.paths.forEach((p, i) => { save[p] = Array.from({ length: i ? 1 : rule.value - (less ? 1 : 0) }, (_, k) => 'k' + k); }); return save; }
   const keys = rule.path.split('.'), last = keys.pop();
   const o = keys.reduce((a, k) => (a[k] = a[k] || {}), save);
   const n = rule.value - (less ? 1 : 0);
@@ -25,6 +26,8 @@ function make(rule, save, less) {
   else if (rule.op === 'gte') o[last] = Math.max(n, Number(o[last]) || 0);
   else if (rule.op === 'count') o[last] = Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, 1]));
   else if (rule.op === 'sum') o[last] = { a: n };
+  else if (rule.op === 'max') o[last] = { a: n, b: 1 };
+  else if (rule.op === 'lte') o[last] = rule.value + (less ? 0.1 : 0);
   else throw new Error('unknown rule ' + rule.op);
   return save;
 }
@@ -35,7 +38,8 @@ for (const g of games) {
   const dir = saveDir(g.detect);
   ok(`${g.slug}: the save folder is inside this user's home`, dir.startsWith(home) && dir.length > home.length, dir.slice(home.length));
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, 'save_1.json');
+  const name = ['save_1.json', 'records.json', 'record.json'].find((f) => new RegExp(g.detect.saves || '^save_').test(f));
+  const file = path.join(dir, name);
   const T = g.trophies, wrong = [];
   const put = (s) => fs.writeFileSync(file, JSON.stringify(s));
   const at = (id) => evaluate(g).list.find((x) => x.id === id);

@@ -41,6 +41,9 @@
     mail: '<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',
     logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    flag: '<path d="M5 21V4m0 1h13l-3 4 3 4H5"/>',
+    wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 11 10 12M20.2 11 14 12M12 14v6.5"/>',
+    car: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2.5M17 16v2.5M7.5 14h.01M16.5 14h.01"/>',
     coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6c0 2.4-5 1.2-5 3.6 0 1 1.1 1.8 2.5 1.8s2.5-.6 2.5-1.5"/>',
   };
   const GOOGLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h6a5.1 5.1 0 0 1-2.2 3.4v2.8h3.6c2-1.9 3.2-4.7 3.2-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4z"/></svg>';
@@ -266,7 +269,7 @@
           <div class="shots">${g.screens.map((s, i) => `<button type="button" class="shot" data-shot="${i}"><img src="${esc(s.thumb)}" alt="${esc((x.screens || [])[i] || '')}" loading="lazy"></button>`).join('')}</div>
         </section>
         ${(g.trophies || []).length ? `<section class="sect">
-          <div class="t-title"><h2>${esc(t('trophies'))}</h2><button class="link" type="button" data-view="trophies">${esc(t('seeAll'))}</button></div>
+          <div class="t-title"><h2>${esc(t('trophies'))}</h2><button class="link" type="button" data-trophies="${esc(g.slug)}">${esc(t('seeAll'))}</button></div>
           ${trophyHead(g)}${trophyGrid(g, 6)}
         </section>` : ''}
         <section class="sect">
@@ -315,8 +318,13 @@
     return `<div class="t-head"><div class="t-ring" style="--p:${m ? (n / m) * 100 : 0}%"><span>${n}</span></div><div><b>${esc(t('trophiesOf', { n, m }))}</b><small>${esc(t('trophiesHow'))}</small></div></div>`;
   }
   function viewTrophies() {
-    const list = S.catalog.games.filter((g) => (g.trophies || []).length);
+    const all = S.catalog.games.filter((g) => (g.trophies || []).length);
+    const one = all.find((g) => g.slug === route.slug);
+    const list = one ? [one] : all;
+    const have = (l) => l.reduce((a, g) => a + trophyCount(g.slug), 0), of = (l) => l.reduce((a, g) => a + g.trophies.length, 0);
+    const tab = (slug, name, l) => `<button type="button" role="radio" aria-checked="${(one ? one.slug : '') === slug}" data-trophies="${esc(slug)}">${esc(name)} <small>${have(l)}/${of(l)}</small></button>`;
     return `<section class="sect"><h1>${esc(t('trophies'))}</h1>
+      ${all.length > 1 ? `<div class="seg t-pick" role="radiogroup" aria-label="${esc(t('gamesSection'))}">${tab('', t('allGames'), all)}${all.map((g) => tab(g.slug, txt(g).shortTitle || txt(g).title, [g])).join('')}</div>` : ''}
       ${list.map((g) => `<div class="sect"><div class="t-game"><img src="${esc(g.images.capsule)}" alt=""><div><h2>${esc(txt(g).title)}</h2>${trophyHead(g)}</div></div>${trophyGrid(g)}</div>`).join('')}
     </section>`;
   }
@@ -586,6 +594,7 @@
     else if (d.friendDecline) act(async () => { await window.pb.friends.decline(d.friendDecline); await loadFriends(); });
     else if (d.friendCancel) act(async () => { await window.pb.friends.cancel(d.friendCancel); await loadFriends(); });
     else if (d.friendRemove) { if (confirm(t('removeConfirm', { u: d.name }))) act(async () => { await window.pb.friends.remove(d.friendRemove); await loadFriends(); }); }
+    else if (d.trophies !== undefined) go({ view: 'trophies', slug: d.trophies }, route.view !== 'trophies');
     else if (d.view) { go({ view: d.view }); if (d.view === 'friends') { friendMsg = null; loadFriends(); } }
     else if (d.go) go({ view: d.go });
     else if (d.open) go({ view: 'game', slug: d.open });

@@ -1,7 +1,7 @@
 {
   "name": "pbstudios-app",
   "productName": "PB Studios",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "PB Studios App: install, update and play every PB Studios game.",
   "homepage": "https://pbstudios.web.app/app/",
   "author": "PB Studios",
@@ -11,7 +11,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node scripts/test.js",
-    "test:trophies": "node scripts/test-trophies.js",
+    "test:trophies": "node scripts/test-trophies.js && node scripts/test-trophies-saves.js",
     "dist:mac": "bash scripts/build-mac.sh",
     "dist:win": "electron-builder --win nsis --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"

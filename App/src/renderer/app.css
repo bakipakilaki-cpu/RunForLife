@@ -289,6 +289,9 @@ html[data-os="macos"][data-glass="clear"] .menu { background: color-mix(in srgb,
 .toast.info .ic { color: var(--accent); }
 
 /* ---------- trophies ---------- */
+.t-pick { display: inline-flex; flex-wrap: wrap; margin: 4px 0 22px; }
+.t-pick button { white-space: nowrap; }
+.t-pick small { color: var(--dim); font-weight: 500; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .ic.inline { width: 14px; height: 14px; vertical-align: -2px; }
 .trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .trophy { display: flex; gap: 12px; padding: 12px 14px; align-items: flex-start; opacity: .62; }
