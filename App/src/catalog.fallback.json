@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T10:55:37.640Z",
+ "generated": "2026-12-30T11:10:04.654Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -891,6 +891,31 @@
     "linux": "DriversOfRace-Linux.pbs"
    },
    "paidVersions": [
+    {
+     "version": "0.1.4",
+     "tag": "dor-v0.1.4",
+     "date": "2026-12-30",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.4/DriversOfRace-Windows.pbs",
+       "size": 55084011,
+       "locked": true,
+       "sha256": "70280c202c5ba7b2facae11794ec87941b3bc663817ea3524b623c87335b769c"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.4/DriversOfRace-macOS.pbs",
+       "size": 78058815,
+       "locked": true,
+       "sha256": "919ac7ff6f4e606ea1e7d9c8e1dd67895f522e45eb67760332976427dc8a8e36"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/dor-v0.1.4/DriversOfRace-Linux.pbs",
+       "size": 45415187,
+       "locked": true,
+       "sha256": "4c9b69df1dcf6daf65a971f156d205e9dc875298e63785d8194c255fbc5bd914"
+      }
+     }
+    },
     {
      "version": "0.1.3",
      "tag": "dor-v0.1.3",

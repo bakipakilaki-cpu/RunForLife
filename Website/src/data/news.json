@@ -1,5 +1,21 @@
 [
   {
+    "slug": "drivers-of-race-safe-drive",
+    "date": "2026-12-30",
+    "title": "Drivers of Race: drive 100 km safely for 500 Coins",
+    "excerpt": "Version 0.1.4 brings Safe drive: real traffic, speed limits and a car that never goes over 120 km/h.",
+    "image": "/assets/games/drivers-of-race/hero.webp",
+    "imageAlt": "A red car turns in behind a purple one over red and white kerbs",
+    "body": [
+      "Drivers of Race 0.1.4 is out for Windows, macOS and Linux.",
+      "The new mode is called Safe drive. You drive in the free world like on a real road: with other cars, speed limits and a car that never goes over 120 km/h.",
+      "Drive 100 km safely and you get 500 Coins. Keep right, keep to the speed limit and do not crash: a crash takes 5 km away.",
+      "You do not have to drive it all at once. The game remembers your kilometres on your computer."
+    ],
+    "link": "/games/drivers-of-race/",
+    "linkText": "See Drivers of Race"
+  },
+  {
     "slug": "drivers-of-race-pedals-and-trophies",
     "date": "2026-12-30",
     "title": "Drivers of Race: pedals on every system, and trophies",
