@@ -1,5 +1,23 @@
 [
   {
+    "slug": "mouysu-0-6-0",
+    "date": "2026-12-31",
+    "title": "MOUYSU 0.6.0: people, jobs and an airport",
+    "excerpt": "Go into any building, talk to the people, work as a police officer and fly to three new cities. It is a free update.",
+    "image": "/assets/games/mouysu/screens/kotsa-bay.webp",
+    "imageAlt": "The main character on a sunny street between palm trees and hotels in Kotsa Bay",
+    "body": [
+      "You can go into any building now. Inside, people work, eat, sleep and train, and you can order food too.",
+      "Press T and type to the people in English or Serbian. They have names and jobs, and they can follow you or go where you send them. For free conversation you need your own free Groq key in Settings, and what you type is then sent to Groq. Without a key they still understand simple orders.",
+      "There are eight new jobs: police officer, paramedic, firefighter, bus driver, food delivery, mechanic, waiter and warehouse worker. You find them on your phone.",
+      "West of the city is an airport. Get a passport, a bank card and a ticket, leave your weapons at the luggage desk and fly to Belvara, Port Azul or Norhaven. For $10,000 of game money you become a pilot and fly the plane yourself.",
+      "This is a big and very new update, so you may find bugs. Tell us about them and we will fix them.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "mouysu-0-5-2",
     "date": "2026-12-31",
     "title": "MOUYSU 0.5.2: many bugs fixed",

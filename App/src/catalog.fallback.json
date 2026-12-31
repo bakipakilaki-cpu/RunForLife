@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-31T16:38:46.428Z",
+ "generated": "2026-12-31T19:26:11.130Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -2494,6 +2494,31 @@
     "linux": "MOUYSU-Linux.pbs"
    },
    "paidVersions": [
+    {
+     "version": "0.6.0",
+     "tag": "mouysu-v0.6.0",
+     "date": "2026-12-31",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.6.0/MOUYSU-Windows.pbs",
+       "size": 262166532,
+       "locked": true,
+       "sha256": "98b35634eb974b51448d98980f1431491f48670c579ec8e4fc213729f217284f"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.6.0/MOUYSU-macOS.pbs",
+       "size": 284591973,
+       "locked": true,
+       "sha256": "7c5f6b373695dbb5359f978a25e914869804fc3a875aa6aa340db9a0d7156a86"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.6.0/MOUYSU-Linux.pbs",
+       "size": 252508619,
+       "locked": true,
+       "sha256": "6139976318cf90b33b63c5d50c59c5477eecf886d25b0ce6a2385bf1ffd439c0"
+      }
+     }
+    },
     {
      "version": "0.5.2",
      "tag": "mouysu-v0.5.2",
