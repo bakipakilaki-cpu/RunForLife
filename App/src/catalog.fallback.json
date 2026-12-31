@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T23:55:29.395Z",
+ "generated": "2026-12-31T10:36:04.284Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -2495,6 +2495,56 @@
    },
    "paidVersions": [
     {
+     "version": "0.5.0",
+     "tag": "mouysu-v0.5.0",
+     "date": "2026-12-31",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.5.0/MOUYSU-Windows.pbs",
+       "size": 261909256,
+       "locked": true,
+       "sha256": "b58764045615b3f40b5a6154a561edfe34b5439ea4b92811bfd238d9e8f7f01d"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.5.0/MOUYSU-macOS.pbs",
+       "size": 284254717,
+       "locked": true,
+       "sha256": "748bed1028fa464005be0c02eb225df8724244253ab65cb0fee8406e97ba0e4c"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.5.0/MOUYSU-Linux.pbs",
+       "size": 252251343,
+       "locked": true,
+       "sha256": "12b7f82b4c02ed150f3724d73235c87e717e9d06581edace23f8c068d2bbb4f9"
+      }
+     }
+    },
+    {
+     "version": "0.4.0",
+     "tag": "mouysu-v0.4.0",
+     "date": "2026-12-31",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.4.0/MOUYSU-Windows.pbs",
+       "size": 261895803,
+       "locked": true,
+       "sha256": "ab39c031b3335c70ed25c1f9afdb27b68c5bdc3ab8523dfc427ec2e33dc3b0b2"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.4.0/MOUYSU-macOS.pbs",
+       "size": 284245697,
+       "locked": true,
+       "sha256": "7f19c34bd609f8a1c4dc7dba89227daa663caf41274fb82cc93a0997fd1f51a0"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-v0.4.0/MOUYSU-Linux.pbs",
+       "size": 252237890,
+       "locked": true,
+       "sha256": "de4694062111143a92363fe52ddc7ffdab5c20d128e5a39a5157135c087ed81c"
+      }
+     }
+    },
+    {
      "version": "0.2.0",
      "tag": "mouysu-v0.2.0",
      "date": "2026-12-30",
@@ -2573,6 +2623,10 @@
      "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/weapon-shop-thumb.webp"
     },
     {
+     "full": "https://pbstudios.web.app/assets/games/mouysu/screens/vault.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/vault-thumb.webp"
+    },
+    {
      "full": "https://pbstudios.web.app/assets/games/mouysu/screens/helicopter.webp",
      "thumb": "https://pbstudios.web.app/assets/games/mouysu/screens/helicopter-thumb.webp"
     },
@@ -2631,7 +2685,7 @@
       },
       {
        "title": "Your phone",
-       "text": "Messages, jobs, map, contacts, camera and your bank. Call a taxi, a mechanic or your own car."
+       "text": "Messages, jobs, map, contacts, camera and your bank. Buy any car or motorcycle in the car shop, and it comes to your street."
       },
       {
        "title": "Saved in your account",
@@ -2643,11 +2697,12 @@
       "The main character on a sunny street between palm trees and hotels in Kotsa Bay",
       "A pink sports car drives through Downtown in the evening while police cars come closer",
       "A motorcycle in the air above the beach at sunset",
-      "A bank robbery: people behind the counter hold up their hands",
+      "A bank robbery: a clerk and a customer hold up their hands",
       "Three police officers and two police cars in Plaza Park",
       "The weapon wheel, open in the middle of the game",
       "The phone with messages, map, contacts and the bank",
-      "The weapon shop Kotsa Arms with its wall of weapons",
+      "The main character at the counter of the gun shop Kotsa Arms, with weapons on the wall",
+      "Inside the vault of the bank: walls of safe boxes and tables full of cash",
       "Flying a helicopter over the lights of the city at night",
       "The long beach of Kotsa City with hotels, blue water and a speedboat",
       "The main character beside a sports car on the beach at sunset"
@@ -2778,7 +2833,7 @@
       },
       {
        "title": "Tvoj telefon",
-       "text": "Poruke, poslovi, mapa, kontakti, kamera i tvoja banka. Pozovi taksi, mehaničara ili svoj auto."
+       "text": "Poruke, poslovi, mapa, kontakti, kamera i tvoja banka. U auto-salonu na telefonu kupi bilo koji automobil ili motocikl i on stiže u tvoju ulicu."
       },
       {
        "title": "Sačuvano na tvom nalogu",
@@ -2790,11 +2845,12 @@
       "Glavni lik na sunčanoj ulici između palmi i hotela u zalivu Kotsa Bay",
       "Roze sportski automobil vozi uveče kroz centar grada dok se policija približava",
       "Motocikl u vazduhu iznad plaže u zalazak sunca",
-      "Pljačka banke: ljudi iza pulta drže ruke uvis",
+      "Pljačka banke: službenik i mušterija drže ruke uvis",
       "Tri policajca i dva policijska automobila u parku Plaza Park",
       "Točak za izbor oružja, otvoren usred igre",
       "Telefon sa porukama, mapom, kontaktima i bankom",
-      "Prodavnica oružja Kotsa Arms sa zidom punim oružja",
+      "Glavni lik za pultom prodavnice oružja Kotsa Arms, sa oružjem na zidu",
+      "U trezoru banke: zidovi puni sefova i stolovi puni novca",
       "Let helikopterom iznad gradskih svetala noću",
       "Duga plaža grada Kotsa City sa hotelima, plavim morem i gliserom",
       "Glavni lik pored sportskog automobila na plaži u zalazak sunca"

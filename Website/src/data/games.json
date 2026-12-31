@@ -2041,7 +2041,7 @@
     "price": "€10.00",
     "priceCents": 1000,
     "releaseDate": "2026-12-31",
-    "version": "0.2.0",
+    "version": "0.5.0",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "mouysu-v",
     "coop": false,
@@ -2413,7 +2413,7 @@
       },
       {
         "name": "bank",
-        "alt": "A bank robbery: people behind the counter hold up their hands"
+        "alt": "A bank robbery: a clerk and a customer hold up their hands"
       },
       {
         "name": "police",
@@ -2429,7 +2429,11 @@
       },
       {
         "name": "weapon-shop",
-        "alt": "The weapon shop Kotsa Arms with its wall of weapons"
+        "alt": "The main character at the counter of the gun shop Kotsa Arms, with weapons on the wall"
+      },
+      {
+        "name": "vault",
+        "alt": "Inside the vault of the bank: walls of safe boxes and tables full of cash"
       },
       {
         "name": "helicopter",
@@ -2468,7 +2472,7 @@
       },
       {
         "title": "Your phone",
-        "text": "Messages, jobs, map, contacts, camera and your bank. Call a taxi, a mechanic or your own car."
+        "text": "Messages, jobs, map, contacts, camera and your bank. Buy any car or motorcycle in the car shop, and it comes to your street."
       },
       {
         "title": "Saved in your account",

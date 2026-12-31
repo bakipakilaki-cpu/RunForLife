@@ -1,5 +1,39 @@
 [
   {
+    "slug": "mouysu-0-5-0",
+    "date": "2026-12-31",
+    "title": "MOUYSU 0.5.0: buy any car on your phone",
+    "excerpt": "There is a car shop on your phone now. All 100 cars and motorcycles are in it, for the money you earn in the game. It is a free update.",
+    "image": "/assets/games/mouysu/hero.webp",
+    "imageAlt": "A red sports car on a wet street at night with two police cars behind it",
+    "body": [
+      "Open the phone and choose Car shop. All 100 cars and motorcycles are there, from a small scooter to the super cars.",
+      "You see each one from all sides, choose its color and buy it with the money you earn in the game. It comes to the nearest street, and a marker shows you where it stands.",
+      "If you are driving, on a job or the police are after you, it waits in your garage at home. The garage has room for 120 vehicles now.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
+    "slug": "mouysu-0-4-0",
+    "date": "2026-12-31",
+    "title": "MOUYSU 0.4.0: new rooms and a smarter city",
+    "excerpt": "The rooms you can walk into are new, a gun shop is one block from your home, and hits land where you aim. It is a free update.",
+    "image": "/assets/games/mouysu/screens/weapon-shop.webp",
+    "imageAlt": "The main character at the counter of the gun shop Kotsa Arms, with weapons on the wall",
+    "body": [
+      "The rooms you can walk into are new: real floors and walls, furniture, goods on the shelves and warm light. Have a look at the gun shop, the bank and its vault, the diner, the workshop and your home.",
+      "There is a gun shop one block from your first home now. It has big signs on the building and a red badge on the map.",
+      "Punches and shots land where you aim. Walls, trees, lamps and cars are solid, and people and drivers pay more attention to what is around them.",
+      "The cars at the dealer are locked now. If you want one, you have to buy it.",
+      "MOUYSU opens only from the PB Studios App. Press Play there. Your saved games stay as they are.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "mouysu-is-here",
     "date": "2026-12-31",
     "title": "MOUYSU is here: welcome to Kotsa City",
