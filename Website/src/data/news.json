@@ -1,5 +1,21 @@
 [
   {
+    "slug": "mouysu-0-6-1",
+    "date": "2026-12-31",
+    "title": "MOUYSU 0.6.1: people with feelings",
+    "excerpt": "People can be scared, angry, sad or happy now, and the police listen when you say sorry. It is a free update.",
+    "image": "/assets/games/mouysu/screens/police.webp",
+    "imageAlt": "Three police officers and two police cars in Plaza Park",
+    "body": [
+      "What you say and do changes how people feel. Be nice and they like you. Push, hit or insult them and they get angry, refuse to help or hit back. Say sorry and they calm down.",
+      "The police stop shooting while you talk to them. For small things, saying sorry is enough and you pay a fine. For big ones they arrest you without a shot. Do not try it twice in a row.",
+      "You can ask people for more things: laugh, cry, scream, pray, faint, take off a shirt or fight you.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "mouysu-0-6-0",
     "date": "2026-12-31",
     "title": "MOUYSU 0.6.0: people, jobs and an airport",
