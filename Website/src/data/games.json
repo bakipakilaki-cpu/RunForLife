@@ -2041,7 +2041,7 @@
     "price": "€10.00",
     "priceCents": 1000,
     "releaseDate": "2026-12-31",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "repo": "bakipakilaki-cpu/RunForLife",
     "tagPrefix": "mouysu-v",
     "coop": false,

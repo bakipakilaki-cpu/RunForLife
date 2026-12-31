@@ -1054,5 +1054,11 @@
  "Open the phone and choose Car shop. All 100 cars and motorcycles are there, from a small scooter to the super cars.": "Otvori telefon i izaberi Car shop. Tu je svih 100 automobila i motocikala, od malog skutera do superautomobila.",
  "If you are driving, on a job or the police are after you, it waits in your garage at home. The garage has room for 120 vehicles now.": "Ako voziš, radiš neki posao ili te juri policija, čeka te u garaži kod kuće. Garaža sada ima mesta za 120 vozila.",
  "You see each one from all sides, and for most of them you can choose the color. You pay with the money you earn in the game. It comes to the nearest street, and a marker shows you where it stands.": "Svaki možeš da vidiš sa svih strana, a za većinu možeš da izabereš boju. Plaćaš novcem koji zaradiš u igri. Stiže u najbližu ulicu, a oznaka ti pokazuje gde stoji.",
- "Version 0.5.1, from the same day, offers colors only for the vehicles that can be painted.": "Verzija 0.5.1, od istog dana, nudi boje samo za vozila koja mogu da se ofarbaju."
+ "Version 0.5.1, from the same day, offers colors only for the vehicles that can be painted.": "Verzija 0.5.1, od istog dana, nudi boje samo za vozila koja mogu da se ofarbaju.",
+ "MOUYSU 0.5.2: many bugs fixed": "MOUYSU 0.5.2: mnoge greške ispravljene",
+ "MOUYSU 0.5.2: many bugs fixed | PB Studios": "MOUYSU 0.5.2: mnoge greške ispravljene | PB Studios",
+ "Whoever is killed stays on the ground for a minute and then disappears, and many bugs are gone. It is a free update.": "Ko pogine, ostaje na zemlji jedan minut i onda nestaje, a mnoge greške su ispravljene. Ažuriranje je besplatno.",
+ "People who are killed used to stand up again after a few seconds. Now they fall, stay where they fell and disappear after one minute.": "Ljudi koji poginu ranije su posle nekoliko sekundi ponovo ustajali. Sada padnu, ostanu tamo gde su pali i nestanu posle jednog minuta.",
+ "If you loaded a saved game right after an arrest, you could not move. That is fixed. Shop menus close when you are wasted or arrested, and a night in the hospital no longer turns the clock back.": "Kada se sačuvana igra učita odmah posle hapšenja, lik nije mogao da se pomeri. To je ispravljeno. Meniji prodavnica se zatvaraju kada pogineš ili te uhapse, a noć u bolnici više ne vraća sat unazad.",
+ "There are many smaller fixes for traffic, jobs, shops and the police too.": "Ima i mnogo manjih ispravki za saobraćaj, poslove, prodavnice i policiju."
 }

@@ -1,5 +1,21 @@
 [
   {
+    "slug": "mouysu-0-5-2",
+    "date": "2026-12-31",
+    "title": "MOUYSU 0.5.2: many bugs fixed",
+    "excerpt": "Whoever is killed stays on the ground for a minute and then disappears, and many bugs are gone. It is a free update.",
+    "image": "/assets/games/mouysu/screens/police.webp",
+    "imageAlt": "Three police officers and two police cars in Plaza Park",
+    "body": [
+      "People who are killed used to stand up again after a few seconds. Now they fall, stay where they fell and disappear after one minute.",
+      "If you loaded a saved game right after an arrest, you could not move. That is fixed. Shop menus close when you are wasted or arrested, and a night in the hospital no longer turns the clock back.",
+      "There are many smaller fixes for traffic, jobs, shops and the police too.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "mouysu-0-5-0",
     "date": "2026-12-31",
     "title": "MOUYSU 0.5.0: buy any car on your phone",
