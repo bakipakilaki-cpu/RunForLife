@@ -1,5 +1,20 @@
 [
   {
+    "slug": "mouysu-0-6-3",
+    "date": "2027-01-01",
+    "title": "MOUYSU 0.6.3: talk with one button",
+    "excerpt": "On a controller you open your next message with X on PlayStation or A on Xbox. It is a free update.",
+    "image": "/assets/games/mouysu/screens/kotsa-bay.webp",
+    "imageAlt": "The main character on a sunny street between palm trees and hotels in Kotsa Bay",
+    "body": [
+      "While you talk to somebody with a controller, press X on PlayStation or A on Xbox to open the list for your next message. You do not need a keyboard.",
+      "If you are running, the same button still makes you run. Stand still to talk.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "mouysu-0-6-2",
     "date": "2027-01-01",
     "title": "MOUYSU 0.6.2: a big garage and safe flights",
