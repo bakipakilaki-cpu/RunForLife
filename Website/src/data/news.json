@@ -1,5 +1,23 @@
 [
   {
+    "slug": "mouysu-0-6-2",
+    "date": "2027-01-01",
+    "title": "MOUYSU 0.6.2: a big garage and safe flights",
+    "excerpt": "Your house has a garage for your cars and a safe with a code, and the airport guards no longer shoot at you for nothing. It is a free update.",
+    "image": "/assets/games/mouysu/screens/kotsa-bay.webp",
+    "imageAlt": "The main character on a sunny street between palm trees and hotels in Kotsa Bay",
+    "body": [
+      "The airport is fixed. In the last two versions the guards shot at everybody. Now they stay calm, and the alarm only goes off when you walk through the scanner with a weapon.",
+      "Before the scanner you can put your weapons in a box. You get them back when you come home to Kotsa City.",
+      "Under your house there is a garage you can walk through. Twenty cars stand on each floor, and you drive in and out.",
+      "The garage has a weapon safe. You choose the code, and the police cannot take what is inside.",
+      "With a controller, go to somebody and press the button for doors and cars, Triangle on PlayStation. You choose from more than 1000 sentences in English or Serbian.",
+      "The update is free for everybody who owns the game. Open the PB Studios App to get it."
+    ],
+    "link": "/games/mouysu/",
+    "linkText": "See MOUYSU"
+  },
+  {
     "slug": "mouysu-0-6-1",
     "date": "2026-12-31",
     "title": "MOUYSU 0.6.1: people with feelings",
