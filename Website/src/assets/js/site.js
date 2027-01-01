@@ -247,6 +247,24 @@
     bindAppLinks(box);
   }
 
+  /* ---- download counter ----
+     One anonymous +1 the first time this browser downloads the app or a game. Updates and other versions are not counted,
+     and neither is the admin's own browser (account.js sets pb.nocount). */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href*="/releases/"][href*="/download/"]');
+    if (!a) return;
+    const file = a.href.split('/').pop();
+    const own = a.closest('[data-slug]');
+    const item = /^PB-Studios-/.test(file) ? 'app' : own && own.dataset.slug;
+    const os = /windows/i.test(file) ? 'windows' : /macos/i.test(file) ? 'macos' : 'linux';
+    if (!item) return;
+    try {
+      if (localStorage.getItem('pb.nocount') || localStorage.getItem('pb.got.' + item)) return;
+      localStorage.setItem('pb.got.' + item, '1');
+      navigator.sendBeacon(`https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app/realDownloads/${item}/${os}.json?x-http-method-override=PUT`, '{".sv":{"increment":1}}');
+    } catch (err) { /* the download itself goes on */ }
+  });
+
   /* ---- PB Studios App download box ---- */
   $$('[data-appdl]').forEach(async (box) => {
     const assets = JSON.parse(box.dataset.assets || '{}');

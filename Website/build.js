@@ -1277,8 +1277,8 @@ function pageAdmin() {
     </section>
 
     <section class="admin-panel" data-panel="downloads" hidden>
-      <p class="small">How many times the files of each game were downloaded, all versions together. Updates, our own installs and automatic checks count too, so this is not the number of players.</p>
-      <div class="table-wrap"><table class="admin-table" data-dl-table data-items='${esc(JSON.stringify([...games.map((g) => [g.title, g.repo, g.tagPrefix || 'v']), ['PB Studios App', site.app.repo, site.app.tagPrefix]]))}'></table></div>
+      <p class="small">Real downloads: each person counts once, without updates and without your own. Counting started in January 2027. The last column is every file from GitHub, with updates and automatic checks.</p>
+      <div class="table-wrap"><table class="admin-table" data-dl-table data-items='${esc(JSON.stringify([...games.map((g) => [g.title, g.repo, g.tagPrefix || 'v', g.slug]), ['PB Studios App', site.app.repo, site.app.tagPrefix, 'app']]))}'></table></div>
     </section>
 
     <section class="admin-panel" data-panel="shop" hidden>

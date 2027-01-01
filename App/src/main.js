@@ -184,6 +184,12 @@ async function next() {
     if (first ? settings.desktopShortcut : keep.desktop) installs[q.slug].desktop = safeShortcut('desktop', q.slug, installs[q.slug], title, desc);
     if (first ? settings.menuShortcut : keep.menu) installs[q.slug].menu = safeShortcut('menu', q.slug, installs[q.slug], title, desc);
     saveInstalls();
+    // The download counter: the first install of a game on this computer, never an update or a reinstall.
+    const counted = settings.counted || [];
+    if (!counted.includes(q.slug)) {
+      settings.counted = [...counted, q.slug]; saveSettings();
+      if (!prev && !TEST) account.countInstall(q.slug, PLATFORM);
+    }
     // The copy found on the computer is now replaced: move it to the Trash so only one is left.
     if (prev && prev.external) await shell.trashItem(path.join(prev.dir, prev.entry)).catch(() => {});
     const verb = !prev ? T('is installed', 'je instalirana') : cmpVer(v.version, prev.version) > 0 ? T('is updated to', 'je ažurirana na') : T('is now on version', 'je sada na verziji');

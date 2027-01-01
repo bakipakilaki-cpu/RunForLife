@@ -539,7 +539,7 @@
  "Orders": "Porudžbine",
  "Downloads": "Preuzimanja",
  "Gift codes": "Poklon kodovi",
- "How many times the files of each game were downloaded, all versions together. Updates, our own installs and automatic checks count too, so this is not the number of players.": "Koliko puta su preuzeti fajlovi svake igre, sve verzije zajedno. Računaju se i ažuriranja, naše instalacije i automatske provere, pa ovo nije broj igrača.",
+ "Real downloads: each person counts once, without updates and without your own. Counting started in January 2027. The last column is every file from GitHub, with updates and automatic checks.": "Prava preuzimanja: svaka osoba se broji jednom, bez ažuriranja i bez tvojih. Brojanje je počelo u januaru 2027. Poslednja kolona su svi fajlovi sa GitHuba, sa ažuriranjima i automatskim proverama.",
  "Search by username": "Pretraži po korisničkom imenu",
  "Ko-fi payments: find the payment in your Ko-fi account (same email), then press Mark paid. Credit packs add the credits; games go to the player's library.": "Ko-fi uplate: pronađi uplatu na svom Ko-fi nalogu (isti email), pa pritisni Plaćeno. Paketi kredita dodaju kredite; igre idu u biblioteku igrača.",
  "Game": "Igra",

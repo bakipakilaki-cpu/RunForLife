@@ -194,6 +194,13 @@ async function player(name, email) {
     ok('the right code signs in', two.info().status === 'signedIn' && two.info().uid === uid && asked.mfaPendingCredential === 'ticket' && asked.mfaEnrollmentId === 'phone-app');
     global.fetch = real;
   }
+  {
+    const was = await peek('realDownloads/mouysu/macos') || 0;
+    ok('a first install adds one to the download counter', await acc.countInstall('mouysu', 'macos') && await peek('realDownloads/mouysu/macos') === was + 1);
+    ok('an unknown game is not counted', !(await acc.countInstall('something-else', 'macos')));
+    const r = await fetch(`${DB}/realDownloads/app/windows.json?${NS}&x-http-method-override=PUT`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: '{".sv":{"increment":1}}' });
+    ok('the website counts a download the way a browser sends it', r.ok && await peek('realDownloads/app/windows') === 1, String(r.status));
+  }
   let closed = false;
   try { await call('/me'); } catch { closed = true; }
   ok('the door closes with the game', closed);

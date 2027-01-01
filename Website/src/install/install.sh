@@ -49,6 +49,8 @@ if [ "$OS" = macos ]; then
   NEW="$(find "$TMP/app" -maxdepth 1 -name '*.app' | head -1)"
   [ -n "$NEW" ] || die "the download did not contain the app."
   osascript -e 'tell application id "rs.pbstudios.app" to quit' >/dev/null 2>&1 || true
+  # First install only: one anonymous +1 for the download counter.
+  [ -e "$DEST/PB Studios.app" ] || curl -fsS -m 10 -X PUT -d '{".sv":{"increment":1}}' "https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app/realDownloads/app/$OS.json" >/dev/null 2>&1 || true
   rm -rf "$DEST/PB Studios.app"
   ditto "$NEW" "$DEST/PB Studios.app"
   say "Installed in $DEST/PB Studios.app"
@@ -56,6 +58,7 @@ if [ "$OS" = macos ]; then
 else
   DEST="${XDG_DATA_HOME:-$HOME/.local/share}/pb-studios"
   mkdir -p "$DEST"
+  [ -e "$DEST/PB-Studios.AppImage" ] || curl -fsS -m 10 -X PUT -d '{".sv":{"increment":1}}' "https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app/realDownloads/app/$OS.json" >/dev/null 2>&1 || true
   install -m 755 "$TMP/$ASSET" "$DEST/PB-Studios.AppImage"
   say "Installed in $DEST/PB-Studios.AppImage"
   # The app adds itself to your app menu the first time it starts.

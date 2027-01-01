@@ -34,6 +34,12 @@ if ($sum) {
   Write-Host 'Checksum OK.'
 }
 
+# First install only: one anonymous +1 for the download counter.
+$had = @('PB Studios', 'pb-studios', 'pb-studios-app') | Where-Object { Test-Path (Join-Path $env:LOCALAPPDATA "Programs\$_") }
+if (-not $had) {
+  try { Invoke-RestMethod "https://pb-studios-default-rtdb.europe-west1.firebasedatabase.app/realDownloads/app/windows.json" -Method Put -Body '{".sv":{"increment":1}}' -ContentType 'application/json' -TimeoutSec 10 | Out-Null } catch { }
+}
+
 Write-Host 'Installing...'
 Start-Process -FilePath $file -Wait
 Remove-Item $file -Force -ErrorAction SilentlyContinue

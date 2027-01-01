@@ -407,6 +407,14 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       if (key.length !== 32) throw new Error(T('This game cannot be installed yet. Try again later.', 'Ova igra još ne može da se instalira. Probaj kasnije.'));
       return key;
     },
+    // One anonymous +1 the first time a game is installed (never for an update, never for the admin). True if it was counted.
+    countInstall: async (slug, os) => {
+      if (session && session.email === ADMIN_EMAIL) return true;
+      try {
+        await call(dbUrl(`realDownloads/${slug}/${os}`), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{".sv":{"increment":1}}' });
+        return true;
+      } catch { return false; }
+    },
     gameInfo: async (slug) => {
       if (!session || info.status !== 'signedIn') throw fail('denied');
       const uid = session.uid;

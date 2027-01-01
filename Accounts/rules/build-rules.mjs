@@ -15,6 +15,9 @@ const CREDIT_PACKS = [500, 1000, 2000];
 const PASS_DAYS = 30;
 const RESERVED = ['branko', 'admin', 'administrator', 'pbstudios', 'pb_studios', 'support', 'moderator', 'mod', 'system', 'official', 'staff'];
 
+// What the download counter knows. A new game must be added here, then npm run deploy:rules.
+const COUNTED = ['app', 'run-for-life', 'drivers-of-race', 'impostor-in-the-sky', 'mouysu', 'mouysu-demo'];
+
 // ---------- helpers ----------
 const signedIn = 'auth != null';
 const isAdmin = `(auth != null && ((auth.token.email == '${ADMIN_EMAIL}' && auth.token.email_verified == true) || root.child('admins').child(auth.uid).val() == true))`;
@@ -289,6 +292,20 @@ const rules = {
       $gameId: {
         '.read': or(isAdmin, and(signedIn, "root.child('library').child(auth.uid).child($gameId).exists()")),
         '.write': isAdmin,
+      },
+    },
+
+    // First downloads, without updates. Anyone may add exactly one; only the admin sees the numbers. Nothing about the person is kept.
+    realDownloads: {
+      '.read': isAdmin,
+      $item: {
+        $os: {
+          '.write': and(
+            `$item.matches(/^(${COUNTED.join('|')})$/)`, '$os.matches(/^(windows|macos|linux)$/)',
+            or('(!data.exists() && newData.val() == 1)', '(data.isNumber() && newData.val() == data.val() + 1)'),
+          ),
+          '.validate': 'newData.isNumber()',
+        },
       },
     },
 

@@ -822,40 +822,38 @@ function initAdmin() {
   const empty = (cols, text) => `<tr><td class="empty" colspan="${cols}">${E(text)}</td></tr>`;
   const btn = (attrs, label, cls = 'btn-ghost') => `<button class="btn ${cls} btn-sm" type="button" ${attrs}>${E(label)}</button>`;
 
-  // Downloads: GitHub counts them for every release file. Read live, no account needed.
+  // Downloads: our own counter (realDownloads, first downloads only), and next to it every file GitHub sent out.
   async function loadDownloads() {
     const table = $('[data-dl-table]', root);
     const items = JSON.parse(table.dataset.items);
+    const me = auth.currentUser ? auth.currentUser.uid : '';
+    const [real, library, catalog] = await Promise.all(['realDownloads', 'library', 'catalog'].map((p) => read(p).catch(() => null)));
+    const files = {};
     try {
-      const rel = {};
       for (const repo of new Set(items.map((x) => x[1]))) {
-        rel[repo] = [];
+        files[repo] = [];
         for (let page = 1, got = 100; got === 100; page++) {
           const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, { cache: 'no-cache' });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const part = await r.json();
           got = part.length;
-          rel[repo].push(...part);
+          files[repo].push(...part);
         }
       }
-      const osOf = (n) => (/windows|\.exe$/i.test(n) ? 'windows' : /macos|\.dmg$/i.test(n) ? 'macos' : 'linux');
-      const rows = items.map(([title, repo, prefix]) => {
-        const n = { title, windows: 0, macos: 0, linux: 0, all: 0, version: '', latest: 0 };
-        rel[repo].filter((r) => !r.draft && r.tag_name.startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(r.tag_name.slice(prefix.length)))
-          .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))
-          .forEach((r, i) => {
-            const sum = r.assets.reduce((s, a) => { n[osOf(a.name)] += a.download_count; return s + a.download_count; }, 0);
-            n.all += sum;
-            if (i === 0) { n.version = r.tag_name.slice(prefix.length); n.latest = sum; }
-          });
-        return n;
-      }).sort((a, b) => b.all - a.all);
-      table.innerHTML = `<thead><tr>${[t('Game', 'Igra'), t('Total', 'Ukupno'), 'Windows', 'macOS', 'Linux', t('Newest version', 'Najnovija verzija')].map((h) => `<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${
-        rows.map((n) => `<tr><td class="who"><b>${E(n.title)}</b></td><td><b>${n.all}</b></td><td>${n.windows}</td><td>${n.macos}</td><td>${n.linux}</td><td class="sub">${n.version ? `${E(n.version)}: ${n.latest}` : '—'}</td></tr>`).join('')}</tbody>`;
-    } catch (e) {
-      console.warn('[downloads]', e);
-      table.innerHTML = `<tbody>${empty(6, t('GitHub did not send the numbers. Wait a little and press Refresh.', 'GitHub nije poslao brojeve. Sačekaj malo i pritisni Osveži.'))}</tbody>`;
-    }
+    } catch (e) { console.warn('[downloads]', e); items.forEach((x) => { files[x[1]] = null; }); }
+    const rows = items.map(([title, repo, prefix, id]) => {
+      const c = (real || {})[id] || {};
+      const os = ['windows', 'macos', 'linux'].map((k) => c[k] || 0);
+      const paid = ((catalog || {})[id] || {}).priceCents > 0;
+      return {
+        title, os, sum: os[0] + os[1] + os[2],
+        owners: paid && library ? Object.entries(library).filter(([uid, l]) => uid !== me && l && l[id]).length : null,
+        all: files[repo] && files[repo].filter((r) => !r.draft && r.tag_name.startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(r.tag_name.slice(prefix.length)))
+          .reduce((n, r) => n + r.assets.reduce((m, x) => m + x.download_count, 0), 0),
+      };
+    }).sort((a, b) => b.sum - a.sum || (b.all || 0) - (a.all || 0));
+    table.innerHTML = `<thead><tr>${[t('Game', 'Igra'), t('Real downloads', 'Prava preuzimanja'), 'Windows', 'macOS', 'Linux', t('Players who own it', 'Igrači koji je imaju'), t('All files', 'Svi fajlovi')].map((h) => `<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${
+      rows.map((n) => `<tr><td class="who"><b>${E(n.title)}</b></td><td><b>${n.sum}</b></td>${n.os.map((x) => `<td>${x}</td>`).join('')}<td>${n.owners ?? '—'}</td><td class="sub">${n.all ?? '—'}</td></tr>`).join('')}</tbody>`;
   }
 
   async function load() {
@@ -1128,6 +1126,7 @@ function initAdmin() {
     await u.getIdToken(true).catch(() => {}); // the rules read email_verified from a fresh token
     const p = await get(ref(db, `profiles/${u.uid}/username`)).catch(() => null);
     if (p && p.exists()) setChip(p.val());
+    try { localStorage.setItem('pb.nocount', '1'); } catch { /* ignore */ } // the admin's own downloads are not counted
     show('main');
     try { await load(); } catch (e) { say(main, errText(e)); }
   });

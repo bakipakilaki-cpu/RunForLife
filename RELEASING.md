@@ -147,6 +147,12 @@ with its own folder name. Check every trophy with `cd App && npm run test:trophi
 
 Try the app locally with `cd App && npm install && npm start`.
 
+### Counting real downloads
+
+The Downloads tab on `/admin/` shows `realDownloads/<game>/<system>` from the accounts database: first downloads on the
+website, first installs in the app (1.4.4 or newer) and the one-command installs, never updates. A new game must be added to
+`COUNTED` in `Accounts/rules/build-rules.mjs`, then `cd Accounts && npm run deploy:rules`.
+
 ### Signing the app (no more warnings)
 
 Without certificates the app is signed ad hoc: macOS says it cannot check the app for malicious software and

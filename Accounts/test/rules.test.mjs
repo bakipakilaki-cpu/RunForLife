@@ -487,3 +487,21 @@ test('rooms: invitations only from friends', async () => {
   await user('bob').ref('blocked/bob/alice').set(true);
   await assertFails(invite('alice', 'bob'));
 });
+
+test('download counter: one at a time, only the admin reads it', async () => {
+  const one = { '.sv': { increment: 1 } };
+  await assertSucceeds(guest().ref('realDownloads/app/windows').set(one));
+  await assertSucceeds(guest().ref('realDownloads/app/windows').set(one));
+  await assertSucceeds(user('alice').ref('realDownloads/mouysu/macos').set(one));
+  await assertFails(guest().ref('realDownloads/app/windows').set({ '.sv': { increment: 5 } }));
+  await assertFails(guest().ref('realDownloads/app/windows').set(1000));
+  await assertFails(guest().ref('realDownloads/app/linux').set(50));
+  await assertFails(guest().ref('realDownloads/app/windows').remove());
+  await assertFails(guest().ref('realDownloads/app').set({ windows: 1 }));
+  await assertFails(guest().ref('realDownloads/other/windows').set(one));
+  await assertFails(guest().ref('realDownloads/app/amiga').set(one));
+  await assertFails(guest().ref('realDownloads').get());
+  await assertFails(user('alice').ref('realDownloads/app').get());
+  const s = await assertSucceeds(admin().ref('realDownloads').get());
+  if (s.val().app.windows !== 2 || s.val().mouysu.macos !== 1) throw new Error(JSON.stringify(s.val()));
+});
