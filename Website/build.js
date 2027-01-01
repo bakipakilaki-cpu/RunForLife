@@ -342,6 +342,7 @@ function buyBox(g) {
   <p class="dl-have" data-owned hidden><b>In your library</b></p>
   <a class="btn btn-primary btn-block" data-unowned href="/account/?buy=${esc(g.slug)}" rel="nofollow"><span>${esc(`Buy for ${g.price}`)}</span></a>
   <p class="dl-note" data-unowned>You pay once with PB Studios credits. You top them up on Ko-fi with PayPal or a card.</p>
+  ${g.demo ? `<a class="btn btn-app btn-block" data-unowned href="/games/${g.demo}/"><span>Play the free demo</span></a>` : ''}
   <div class="dl-or" data-unowned><span>already yours?</span></div>
   <a class="btn btn-app btn-block" data-app-link href="pbstudios://install/${esc(g.slug)}">${I.pb}<span>Install with PB Studios App</span></a>
   <p class="dl-note dl-app-note" data-app-hint>The game is installed and started in the app. <a href="/app/">Get the app</a></p>
@@ -387,7 +388,7 @@ function appDownloadBox() {
    Used on the home page and behind the sign-in pages. The small script right after the slides picks
    the first one by chance, before anything is painted; site.js does the rest. */
 const showGames = [
-  ...shelf.map((g) => ({
+  ...shelf.filter((g) => !g.demoOf).map((g) => ({            // a demo is not a game of its own, so it gets no slide
     title: g.title, page: `/games/${g.slug}/`, hero: g.images.hero, logo: g.images.logo, releaseDate: g.releaseDate, tagline: g.tagline, summary: g.summary,
     facts: `${osesOf(g).map((o) => OS_NAMES[o]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${g.playersText || (/2/.test(g.players) ? 'One or two players' : 'One player')}. ${g.languages === 'English' ? 'In English' : 'In English and Serbian'}.`,
     button: !released(g) ? 'Coming soon' : paid(g) ? `Buy for ${g.price}` : 'Download free', more: ['/app/', 'Get the app'],

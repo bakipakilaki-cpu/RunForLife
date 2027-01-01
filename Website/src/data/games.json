@@ -2646,6 +2646,10 @@
         "Press Buy and sign in to your PB Studios account. The game costs €10.00 in credits, and you top up credits on Ko-fi with PayPal or a card. You pay once."
       ],
       [
+        "Can I try it first?",
+        "Yes. The MOUYSU Demo is free, with all of Kotsa City, 24 cars and motorcycles and 6 jobs."
+      ],
+      [
         "Is this game for children?",
         "No. There is shooting, blood and crime in it. We recommend it for players aged 16 and over."
       ],
@@ -2682,6 +2686,315 @@
       "text": "100 cars and motorcycles, three banks, 26 weapons and a police force that does not give up.",
       "screen": "sunset",
       "color": "#2b2338"
-    }
+    },
+    "demo": "mouysu-demo"
+  },
+  {
+    "slug": "mouysu-demo",
+    "title": "MOUYSU Demo",
+    "shortTitle": "MOUYSU Demo",
+    "kind": "Demo",
+    "status": "released",
+    "price": "Free",
+    "releaseDate": "2027-01-01",
+    "version": "0.6.3",
+    "repo": "bakipakilaki-cpu/RunForLife",
+    "tagPrefix": "mouysu-demo-v",
+    "coop": false,
+    "assets": {
+      "windows": "MOUYSU-Demo-Windows.zip",
+      "macos": "MOUYSU-Demo-macOS.zip",
+      "linux": "MOUYSU-Demo-Linux.zip"
+    },
+    "launch": {
+      "windows": "MOUYSU-Demo.exe",
+      "macos": "MOUYSU Demo.app",
+      "linux": "MOUYSU-Demo.x86_64"
+    },
+    "icon": "/assets/games/mouysu-demo/icon-256.png",
+    "detect": {
+      "macosBundleId": "com.pbstudios.mouysu.demo",
+      "userData": "MOUYSU Demo",
+      "saves": "^progress\\.json$"
+    },
+    "trophies": [],
+    "tagline": "Try Kotsa City for free. No time limit.",
+    "metaTitle": "MOUYSU Demo: free open-world game for PC, Mac and Linux | PB Studios",
+    "metaDescription": "Play the free demo of MOUYSU, an open-world action game by PB Studios. All of Kotsa City, 24 cars and motorcycles, 7 weapons, 6 jobs and no time limit. For Windows, macOS and Linux.",
+    "summary": "A free part of our open-world game MOUYSU: all of Kotsa City, 24 cars and motorcycles, 6 jobs and the police. No time limit and no account.",
+    "genres": [
+      "Action",
+      "Open World"
+    ],
+    "features": [
+      "Single Player",
+      "Controller Support",
+      "Open World",
+      "Ages 16 and Over"
+    ],
+    "players": "1",
+    "engine": "Godot 4.7",
+    "languages": "English",
+    "images": {
+      "capsule": "/assets/games/mouysu-demo/capsule.webp",
+      "wide": "/assets/games/mouysu-demo/wide.webp",
+      "hero": "/assets/games/mouysu-demo/hero.webp",
+      "heroCoop": "/assets/games/mouysu-demo/hero.webp",
+      "logo": "/assets/games/mouysu-demo/logo.webp",
+      "og": "/assets/games/mouysu-demo/og.jpg"
+    },
+    "screens": [
+      {
+        "name": "night-chase",
+        "alt": "A red sports car on a wet street at night with two police cars behind it"
+      },
+      {
+        "name": "kotsa-bay",
+        "alt": "The main character on a sunny street between palm trees and hotels in Kotsa Bay"
+      },
+      {
+        "name": "downtown",
+        "alt": "A pink sports car drives through Downtown in the evening while police cars come closer"
+      },
+      {
+        "name": "jump",
+        "alt": "A motorcycle in the air above the beach at sunset"
+      },
+      {
+        "name": "phone",
+        "alt": "The phone with messages, map, contacts and the bank"
+      },
+      {
+        "name": "coast",
+        "alt": "The long beach of Kotsa City with hotels, blue water and a speedboat"
+      },
+      {
+        "name": "sunset",
+        "alt": "The main character beside a sports car on the beach at sunset"
+      }
+    ],
+    "about": [
+      "The whole of Kotsa City is open from the first minute: Downtown, Kotsa Bay, the docks, the Heights and the long beach. Take a car and go, for as long as you like.",
+      "There are six jobs in the demo: a race, a delivery, a stunt jump, a time trial, a getaway and the robbery of the smallest bank. You can also drive a taxi, rob shops and buy two properties.",
+      "The full game has 100 cars and motorcycles, 26 weapons, two bigger banks, many more jobs, helicopters, an airport and other cities. It costs €10.00."
+    ],
+    "highlights": [
+      {
+        "title": "All of Kotsa City",
+        "text": "No locked streets and no time limit. Day, night, rain and a long beach."
+      },
+      {
+        "title": "24 cars and motorcycles",
+        "text": "Steal them, buy them, tune them and keep them in your garage. A speedboat waits at Kotsa Bay."
+      },
+      {
+        "title": "Six jobs",
+        "text": "A race, a delivery, a stunt jump, a time trial, a getaway and your first bank."
+      },
+      {
+        "title": "Lose the police",
+        "text": "Up to five stars, with patrol cars, roadblocks and a police helicopter."
+      },
+      {
+        "title": "7 weapons",
+        "text": "From a baseball bat to a carbine rifle, with silencers, sights and colors."
+      },
+      {
+        "title": "No account",
+        "text": "Download it, open it and play. The demo saves on your computer."
+      }
+    ],
+    "controls": [
+      [
+        "Move / steer",
+        "Left stick",
+        "W A S D"
+      ],
+      [
+        "Look around",
+        "Right stick",
+        "Mouse"
+      ],
+      [
+        "Gas / brake",
+        "RT / LT",
+        "W / S"
+      ],
+      [
+        "Get in, talk, use",
+        "Y / Triangle",
+        "F"
+      ],
+      [
+        "Aim / shoot",
+        "LT / RT",
+        "Right / left mouse button"
+      ],
+      [
+        "Weapon wheel (hold)",
+        "LB / L1",
+        "Tab"
+      ],
+      [
+        "Run / nitro",
+        "A / Cross",
+        "Shift"
+      ],
+      [
+        "Jump",
+        "X / Square",
+        "Space"
+      ],
+      [
+        "Handbrake",
+        "RB / R1",
+        "Space"
+      ],
+      [
+        "Phone",
+        "D-pad up",
+        "P"
+      ],
+      [
+        "Map",
+        "Back / Create",
+        "M"
+      ],
+      [
+        "Pause",
+        "Start / Options",
+        "Esc"
+      ]
+    ],
+    "controlsNote": "All buttons for driving and the speedboat are on the Controls page in the game.",
+    "requirements": {
+      "note": "This early version was tested on a Mac with an M5 chip. On Windows and Linux it is new: start with Low graphics if your computer is older. The very first start prepares the graphics and can take a few minutes, after that it is fast.",
+      "windows": [
+        [
+          "OS",
+          "Windows 10 or 11 (64-bit)"
+        ],
+        [
+          "Processor",
+          "Quad-core 64-bit CPU"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Vulkan-capable GPU (GeForce GTX 1060 / Radeon RX 580 or better recommended)"
+        ],
+        [
+          "Storage",
+          "1 GB available space"
+        ],
+        [
+          "Controller",
+          "Optional"
+        ]
+      ],
+      "macos": [
+        [
+          "OS",
+          "macOS 12 Monterey or newer"
+        ],
+        [
+          "Processor",
+          "Apple silicon (M1 or newer) or Intel"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Metal-capable GPU"
+        ],
+        [
+          "Storage",
+          "1 GB available space"
+        ],
+        [
+          "Controller",
+          "Optional"
+        ]
+      ],
+      "linux": [
+        [
+          "OS",
+          "64-bit Linux (Ubuntu 22.04 or similar)"
+        ],
+        [
+          "Processor",
+          "Quad-core 64-bit CPU"
+        ],
+        [
+          "Memory",
+          "8 GB RAM"
+        ],
+        [
+          "Graphics",
+          "Vulkan drivers (recent Mesa or NVIDIA)"
+        ],
+        [
+          "Storage",
+          "1 GB available space"
+        ],
+        [
+          "Controller",
+          "Optional"
+        ]
+      ]
+    },
+    "install": {
+      "windows": [
+        "Press Install in the PB Studios App, or download the .zip and extract it.",
+        "Run MOUYSU-Demo.exe. If SmartScreen appears, click More info, then Run anyway."
+      ],
+      "macos": [
+        "Press Install in the PB Studios App, or download the .zip and open it.",
+        "The first time, right-click MOUYSU Demo and choose Open."
+      ],
+      "linux": [
+        "Press Install in the PB Studios App, or download the .zip and extract it.",
+        "Run ./MOUYSU-Demo.x86_64."
+      ]
+    },
+    "faq": [
+      [
+        "Is the demo really free?",
+        "Yes. There is no time limit, no account and nothing to buy in it."
+      ],
+      [
+        "What is only in the full game?",
+        "76 more cars and motorcycles, 19 more weapons, two bigger banks, many more jobs, helicopters to fly, an airport and other cities, and saves in your PB Studios account."
+      ],
+      [
+        "Does my progress move to the full game?",
+        "No. The demo and the full game are saved separately, and you can have both."
+      ],
+      [
+        "Is this game for children?",
+        "No. There is shooting, blood and crime in it. We recommend it for players aged 16 and over."
+      ],
+      [
+        "Can I play with a controller?",
+        "Yes, the whole game and all menus work with one."
+      ],
+      [
+        "Can I play online with friends?",
+        "Not in this version. You play alone."
+      ]
+    ],
+    "credits": [
+      "Developed and published by PB Studios.",
+      "Made with the Godot Engine.",
+      "The cars and motorcycles, the buildings, the people and many textures are by other artists, under free licenses (CC BY 4.0, MIT and CC0). All their names and links are in the game: Settings, Credits.",
+      "Car names, companies and places in the game are made up.",
+      "Font: Inter (SIL Open Font License)."
+    ],
+    "demoOf": "mouysu"
   }
 ]

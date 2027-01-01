@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2027-01-01T17:02:26.180Z",
+ "generated": "2027-01-01T21:10:29.455Z",
  "site": "https://pbstudios.web.app",
  "app": {
   "repo": "bakipakilaki-cpu/RunForLife",
@@ -12,33 +12,33 @@
    "linuxDeb": "PB-Studios-Linux.deb",
    "macosZip": "PB-Studios-macOS.zip"
   },
-  "latest": "1.4.3",
-  "date": "2026-12-30",
+  "latest": "1.4.5",
+  "date": "2027-01-01",
   "files": {
    "windows": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-Windows-Setup.exe",
-    "size": 123192880,
-    "sha256": "3d29ada40846fdccf630f3e6a65d8e9e80a57e54b7f245ebddd4382b8c840dd1"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.5/PB-Studios-Windows-Setup.exe",
+    "size": 123201422,
+    "sha256": "ccf13aa48ee094fba3cfb63201c6c699973ec354680735222be283eb07c85a1e"
    },
    "macos": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-macOS.dmg",
-    "size": 247212163,
-    "sha256": "d10a5c22959a4900caf5815d31b1a872943f8a1e93997b75a237fe9d1014d22e"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.5/PB-Studios-macOS.dmg",
+    "size": 247232330,
+    "sha256": "3a1c9f15867ca7a91bcd34b28f86a9d7673fc4a19d68c7e13ed295fd2785ada7"
    },
    "linux": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-Linux.AppImage",
-    "size": 127384393,
-    "sha256": "507a719927543b5f95ed9248ce2dfa7526017e42e10c20288998d86e2ef5ceb6"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.5/PB-Studios-Linux.AppImage",
+    "size": 127392535,
+    "sha256": "30fe016be454f72fee5a482034a836cecd70b7e3c84d2425814815ddb138ec57"
    },
    "linuxDeb": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-Linux.deb",
-    "size": 103361764,
-    "sha256": "d37509923bbec36315f2e598d8c1af758ef31d15617a4d62abd4ab6427fd63f4"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.5/PB-Studios-Linux.deb",
+    "size": 103205312,
+    "sha256": "c96ab5e824dae443b49bce4693bd65f3284f9ee3ca145dedd96c885f6f939d54"
    },
    "macosZip": {
-    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.3/PB-Studios-macOS.zip",
-    "size": 225922312,
-    "sha256": "c800ed5ce357c29943b2f59fc81db9a342f3793f47da05aacdc974dc92da8f68"
+    "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/app-v1.4.5/PB-Studios-macOS.zip",
+    "size": 225934210,
+    "sha256": "dda633fdf896ef3e78f489b91ddca72c43330bc75915499fce88da27f20f4848"
    }
   },
   "page": "https://pbstudios.web.app/app/"
@@ -3400,6 +3400,377 @@
      }
     }
    ]
+  },
+  {
+   "slug": "mouysu-demo",
+   "status": "released",
+   "repo": "bakipakilaki-cpu/RunForLife",
+   "tagPrefix": "mouysu-demo-v",
+   "assets": {
+    "windows": "MOUYSU-Demo-Windows.zip",
+    "macos": "MOUYSU-Demo-macOS.zip",
+    "linux": "MOUYSU-Demo-Linux.zip"
+   },
+   "launch": {
+    "windows": "MOUYSU-Demo.exe",
+    "macos": "MOUYSU Demo.app",
+    "linux": "MOUYSU-Demo.x86_64"
+   },
+   "page": "https://pbstudios.web.app/games/mouysu-demo/",
+   "icon": "https://pbstudios.web.app/assets/games/mouysu-demo/icon-256.png",
+   "images": {
+    "capsule": "https://pbstudios.web.app/assets/games/mouysu-demo/capsule.webp",
+    "wide": "https://pbstudios.web.app/assets/games/mouysu-demo/wide.webp",
+    "hero": "https://pbstudios.web.app/assets/games/mouysu-demo/hero.webp",
+    "heroCoop": "https://pbstudios.web.app/assets/games/mouysu-demo/hero.webp",
+    "logo": "https://pbstudios.web.app/assets/games/mouysu-demo/logo.webp",
+    "og": "https://pbstudios.web.app/assets/games/mouysu-demo/og.jpg"
+   },
+   "screens": [
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/night-chase.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/night-chase-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/kotsa-bay.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/kotsa-bay-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/downtown.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/downtown-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/jump.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/jump-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/phone.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/phone-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/coast.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/coast-thumb.webp"
+    },
+    {
+     "full": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/sunset.webp",
+     "thumb": "https://pbstudios.web.app/assets/games/mouysu-demo/screens/sunset-thumb.webp"
+    }
+   ],
+   "releaseDate": "2027-01-01",
+   "text": {
+    "en": {
+     "title": "MOUYSU Demo",
+     "shortTitle": "MOUYSU Demo",
+     "kind": "Demo",
+     "price": "Free",
+     "tagline": "Try Kotsa City for free. No time limit.",
+     "summary": "A free part of our open-world game MOUYSU: all of Kotsa City, 24 cars and motorcycles, 6 jobs and the police. No time limit and no account.",
+     "about": [
+      "The whole of Kotsa City is open from the first minute: Downtown, Kotsa Bay, the docks, the Heights and the long beach. Take a car and go, for as long as you like.",
+      "There are six jobs in the demo: a race, a delivery, a stunt jump, a time trial, a getaway and the robbery of the smallest bank. You can also drive a taxi, rob shops and buy two properties.",
+      "The full game has 100 cars and motorcycles, 26 weapons, two bigger banks, many more jobs, helicopters, an airport and other cities. It costs €10.00."
+     ],
+     "genres": [
+      "Action",
+      "Open World"
+     ],
+     "features": [
+      "Single Player",
+      "Controller Support",
+      "Open World",
+      "Ages 16 and Over"
+     ],
+     "players": "1",
+     "languages": "English",
+     "highlights": [
+      {
+       "title": "All of Kotsa City",
+       "text": "No locked streets and no time limit. Day, night, rain and a long beach."
+      },
+      {
+       "title": "24 cars and motorcycles",
+       "text": "Steal them, buy them, tune them and keep them in your garage. A speedboat waits at Kotsa Bay."
+      },
+      {
+       "title": "Six jobs",
+       "text": "A race, a delivery, a stunt jump, a time trial, a getaway and your first bank."
+      },
+      {
+       "title": "Lose the police",
+       "text": "Up to five stars, with patrol cars, roadblocks and a police helicopter."
+      },
+      {
+       "title": "7 weapons",
+       "text": "From a baseball bat to a carbine rifle, with silencers, sights and colors."
+      },
+      {
+       "title": "No account",
+       "text": "Download it, open it and play. The demo saves on your computer."
+      }
+     ],
+     "screens": [
+      "A red sports car on a wet street at night with two police cars behind it",
+      "The main character on a sunny street between palm trees and hotels in Kotsa Bay",
+      "A pink sports car drives through Downtown in the evening while police cars come closer",
+      "A motorcycle in the air above the beach at sunset",
+      "The phone with messages, map, contacts and the bank",
+      "The long beach of Kotsa City with hotels, blue water and a speedboat",
+      "The main character beside a sports car on the beach at sunset"
+     ],
+     "requirements": {
+      "note": "This early version was tested on a Mac with an M5 chip. On Windows and Linux it is new: start with Low graphics if your computer is older. The very first start prepares the graphics and can take a few minutes, after that it is fast.",
+      "windows": [
+       [
+        "OS",
+        "Windows 10 or 11 (64-bit)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan-capable GPU (GeForce GTX 1060 / Radeon RX 580 or better recommended)"
+       ],
+       [
+        "Storage",
+        "1 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional"
+       ]
+      ],
+      "macos": [
+       [
+        "OS",
+        "macOS 12 Monterey or newer"
+       ],
+       [
+        "Processor",
+        "Apple silicon (M1 or newer) or Intel"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Metal-capable GPU"
+       ],
+       [
+        "Storage",
+        "1 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional"
+       ]
+      ],
+      "linux": [
+       [
+        "OS",
+        "64-bit Linux (Ubuntu 22.04 or similar)"
+       ],
+       [
+        "Processor",
+        "Quad-core 64-bit CPU"
+       ],
+       [
+        "Memory",
+        "8 GB RAM"
+       ],
+       [
+        "Graphics",
+        "Vulkan drivers (recent Mesa or NVIDIA)"
+       ],
+       [
+        "Storage",
+        "1 GB available space"
+       ],
+       [
+        "Controller",
+        "Optional"
+       ]
+      ]
+     }
+    },
+    "sr": {
+     "title": "MOUYSU Demo",
+     "shortTitle": "MOUYSU Demo",
+     "kind": "Demo",
+     "price": "Besplatno",
+     "tagline": "Isprobaj Kotsa City besplatno. Bez vremenskog ograničenja.",
+     "summary": "Besplatan deo naše igre otvorenog sveta MOUYSU: ceo Kotsa City, 24 automobila i motocikla, 6 poslova i policija. Bez vremenskog ograničenja i bez naloga.",
+     "about": [
+      "Ceo Kotsa City je otvoren od prvog minuta: centar, zaliv Kotsa Bay, dokovi, brdo i duga plaža. Uzmi auto i vozi koliko god želiš.",
+      "U demou ima šest poslova: trka, dostava, skok, vožnja na vreme, bekstvo i pljačka najmanje banke. Možeš i da voziš taksi, pljačkaš prodavnice i kupiš dve nekretnine.",
+      "Puna igra ima 100 automobila i motocikala, 26 oružja, dve veće banke, mnogo više poslova, helikoptere, aerodrom i druge gradove. Košta 10,00 €."
+     ],
+     "genres": [
+      "Akcija",
+      "Otvoreni svet"
+     ],
+     "features": [
+      "Jedan igrač",
+      "Podrška za kontroler",
+      "Otvoreni svet",
+      "Od 16 godina"
+     ],
+     "players": "1",
+     "languages": "Engleski",
+     "highlights": [
+      {
+       "title": "Ceo Kotsa City",
+       "text": "Bez zaključanih ulica i bez vremenskog ograničenja. Dan, noć, kiša i duga plaža."
+      },
+      {
+       "title": "24 automobila i motocikla",
+       "text": "Kradi ih, kupuj, budži i čuvaj u svojoj garaži. Gliser te čeka u zalivu Kotsa Bay."
+      },
+      {
+       "title": "Šest poslova",
+       "text": "Trka, dostava, skok, vožnja na vreme, bekstvo i tvoja prva banka."
+      },
+      {
+       "title": "Pobegni policiji",
+       "text": "Do pet zvezdica, sa patrolama, blokadama puteva i policijskim helikopterom."
+      },
+      {
+       "title": "7 oružja",
+       "text": "Od bejzbol palice do karabina, sa prigušivačima, nišanima i bojama."
+      },
+      {
+       "title": "Bez naloga",
+       "text": "Preuzmi, otvori i igraj. Demo se čuva na tvom računaru."
+      }
+     ],
+     "screens": [
+      "Crveni sportski automobil na mokroj ulici noću, iza njega dva policijska automobila",
+      "Glavni lik na sunčanoj ulici između palmi i hotela u zalivu Kotsa Bay",
+      "Roze sportski automobil vozi uveče kroz centar grada dok se policija približava",
+      "Motocikl u vazduhu iznad plaže u zalazak sunca",
+      "Telefon sa porukama, mapom, kontaktima i bankom",
+      "Duga plaža grada Kotsa City sa hotelima, plavim morem i gliserom",
+      "Glavni lik pored sportskog automobila na plaži u zalazak sunca"
+     ],
+     "requirements": {
+      "note": "Ova rana verzija je isprobana na Macu sa M5 čipom. Na Windowsu i Linuxu je nova: ako ti je računar stariji, počni sa niskom grafikom (Low). Prvo pokretanje priprema grafiku i može da traje nekoliko minuta, a posle je brzo.",
+      "windows": [
+       [
+        "Sistem",
+        "Windows 10 ili 11 (64-bit)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafička sa podrškom za Vulkan (preporuka: GeForce GTX 1060 / Radeon RX 580 ili bolja)"
+       ],
+       [
+        "Prostor",
+        "1 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Nije obavezno"
+       ]
+      ],
+      "macos": [
+       [
+        "Sistem",
+        "macOS 12 Monterey ili noviji"
+       ],
+       [
+        "Procesor",
+        "Apple silicon (M1 ili noviji) ili Intel"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Grafika sa Metal podrškom"
+       ],
+       [
+        "Prostor",
+        "1 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Nije obavezno"
+       ]
+      ],
+      "linux": [
+       [
+        "Sistem",
+        "64-bitni Linux (Ubuntu 22.04 ili sličan)"
+       ],
+       [
+        "Procesor",
+        "Četvorojezgarni 64-bitni procesor"
+       ],
+       [
+        "Memorija",
+        "8 GB RAM"
+       ],
+       [
+        "Grafika",
+        "Vulkan drajveri (noviji Mesa ili NVIDIA)"
+       ],
+       [
+        "Prostor",
+        "1 GB slobodnog prostora"
+       ],
+       [
+        "Kontroler",
+        "Nije obavezno"
+       ]
+      ]
+     }
+    }
+   },
+   "versions": [
+    {
+     "version": "0.6.3",
+     "tag": "mouysu-demo-v0.6.3",
+     "date": "2027-01-01",
+     "files": {
+      "windows": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-demo-v0.6.3/MOUYSU-Demo-Windows.zip",
+       "size": 180683816,
+       "sha256": "298fd568d4c63d3fc43d32e3b9cacf9e40ae85cc7605a9949bd746bd5875e320"
+      },
+      "macos": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-demo-v0.6.3/MOUYSU-Demo-macOS.zip",
+       "size": 203025302,
+       "sha256": "ed9089cb3b767596cb6462ad7e0a6164030c6e1c65255ee241e21e1f424bb3aa"
+      },
+      "linux": {
+       "url": "https://github.com/bakipakilaki-cpu/RunForLife/releases/download/mouysu-demo-v0.6.3/MOUYSU-Demo-Linux.zip",
+       "size": 171025903,
+       "sha256": "fe2429659d3876717d9795e3f4694db4635abd019075597dcbcbecf331b169d3"
+      }
+     }
+    }
+   ],
+   "detect": {
+    "macosBundleId": "com.pbstudios.mouysu.demo",
+    "userData": "MOUYSU Demo",
+    "saves": "^progress\\.json$"
+   },
+   "trophies": []
   }
  ],
  "teasers": [

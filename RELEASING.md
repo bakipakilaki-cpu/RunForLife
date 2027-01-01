@@ -50,6 +50,13 @@ files here: this repository is public.
 What players pay is in the database, `catalog/mouysu`; the packs of game money are in `shop/mouysu` (a copy is in
 `Accounts/shop.json`). How much game money a pack gives is in `Mouysu/src/net/cloud.gd` (`PACKS`).
 
+### The free MOUYSU Demo
+
+An open download with its own page (`mouysu-demo`) and release tag `mouysu-demo-vX.Y.Z` (never "Latest"). In the private folder `Mouysu`:
+`zsh publish/demo.sh <work folder> build`, then `upload` (into a draft), then `open`. `tools/demo.py` takes everything that
+belongs to the paid game out of a copy, so never put any other open build of MOUYSU here. Then set the version in `games.json`
+and deploy the website.
+
 ## Impostor In The Sky (a free online game)
 
 The game is in `Impostor In The Sky/`. Its releases have the tag `iits-vX.Y.Z` and are never "Latest" (that is always Run For Life I).

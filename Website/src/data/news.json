@@ -1,5 +1,20 @@
 [
   {
+    "slug": "mouysu-demo",
+    "date": "2027-01-01",
+    "title": "Play the free MOUYSU Demo",
+    "excerpt": "All of Kotsa City, 24 cars and motorcycles and 6 jobs. Free, with no time limit and no account.",
+    "image": "/assets/games/mouysu-demo/screens/downtown.webp",
+    "imageAlt": "A pink sports car drives through Downtown in the evening while police cars come closer",
+    "body": [
+      "You can now try MOUYSU for free. The demo has all of Kotsa City, 24 cars and motorcycles, 7 weapons, 6 jobs and the police. There is no time limit, and you do not need an account.",
+      "Install it in the PB Studios App or download it from its page, for Windows, macOS and Linux. The game is for players aged 16 and over.",
+      "The full game has 100 cars and motorcycles, 26 weapons, three banks, helicopters and other cities. The demo and the full game are saved separately."
+    ],
+    "link": "/games/mouysu-demo/",
+    "linkText": "Get the demo"
+  },
+  {
     "slug": "mouysu-0-6-3",
     "date": "2027-01-01",
     "title": "MOUYSU 0.6.3: talk with one button",
