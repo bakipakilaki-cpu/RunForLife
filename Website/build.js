@@ -1278,7 +1278,7 @@ function pageAdmin() {
     </section>
 
     <section class="admin-panel" data-panel="downloads" hidden>
-      <p class="small">Players: every account that has the game, without yours. Website downloads: people who pressed Download on our website, each counted once, also without an account. Updates never count.</p>
+      <p class="small">Players: every account that has the game, without yours and your family's. Website downloads: people who pressed Download on our website, each counted once, also without an account. Updates never count.</p>
       <div class="table-wrap"><table class="admin-table" data-dl-table data-items='${esc(JSON.stringify([...games.map((g) => [g.title, g.slug]), ['PB Studios App', 'app']]))}'></table></div>
     </section>
 

@@ -827,9 +827,9 @@ function initAdmin() {
   async function loadDownloads() {
     const table = $('[data-dl-table]', root);
     const me = auth.currentUser ? auth.currentUser.uid : '';
-    const [profiles, library, purchases, progress, wallets, web] = await Promise.all(
-      ['profiles', 'library', 'purchases', 'progress', 'wallets', 'realDownloads'].map((p) => read(p).catch(() => null).then((v) => v || {})));
-    const uids = Object.keys(profiles).filter((u) => u !== me);
+    const [profiles, library, purchases, progress, wallets, web, skip] = await Promise.all(
+      ['profiles', 'library', 'purchases', 'progress', 'wallets', 'realDownloads', 'notPlayers'].map((p) => read(p).catch(() => null).then((v) => v || {})));
+    const uids = Object.keys(profiles).filter((u) => u !== me && !skip[u]); // notPlayers: the owner's other accounts and family
     const rows = JSON.parse(table.dataset.items).map(([title, id]) => ({
       title,
       who: uids.filter((u) => (id === 'app' ? (wallets[u] || {}).installBonusAt : [library, purchases, progress].some((d) => (d[u] || {})[id]))).map((u) => profiles[u].username || u.slice(0, 8)),

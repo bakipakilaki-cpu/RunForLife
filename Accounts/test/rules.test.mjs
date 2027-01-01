@@ -505,3 +505,11 @@ test('download counter: one at a time, only the admin reads it', async () => {
   const s = await assertSucceeds(admin().ref('realDownloads').get());
   if (s.val().app.windows !== 2 || s.val().mouysu.macos !== 1) throw new Error(JSON.stringify(s.val()));
 });
+
+test('the list of accounts that are not players is only for the admin', async () => {
+  await assertSucceeds(admin().ref('notPlayers/alice').set(true));
+  await assertSucceeds(admin().ref('notPlayers').get());
+  await assertFails(user('alice').ref('notPlayers').get());
+  await assertFails(user('alice').ref('notPlayers/alice').remove());
+  await assertFails(guest().ref('notPlayers').get());
+});

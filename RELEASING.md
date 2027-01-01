@@ -158,6 +158,7 @@ Try the app locally with `cd App && npm install && npm start`.
 
 The Downloads tab on `/admin/` counts accounts that have each game. Bought games are in `library/` already; app 1.4.5 or newer
 also puts installed free games there, but only if the game is in the database `catalog/` with price 0 (admin page, Games, Add a game).
+Accounts listed in the database under `notPlayers/<uid>: true` are left out.
 Next to it are first downloads on the website without an account (`realDownloads/`), never updates. For those a new game must be
 added to `COUNTED` in `Accounts/rules/build-rules.mjs`, then `cd Accounts && npm run deploy:rules`.
 

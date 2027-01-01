@@ -309,6 +309,9 @@ const rules = {
       },
     },
 
+    // Accounts of the owner and family: the Downloads tab on /admin/ leaves them out. Only the admin sees this list.
+    notPlayers: { '.read': isAdmin, '.write': isAdmin, $uid: bool },
+
     // Private account data.
     users: {
       '.read': isAdmin,
