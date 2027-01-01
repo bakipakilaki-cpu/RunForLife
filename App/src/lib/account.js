@@ -407,13 +407,13 @@ function create({ file, emulators, site, platform, T, openUrl, onChange, onBonus
       if (key.length !== 32) throw new Error(T('This game cannot be installed yet. Try again later.', 'Ova igra još ne može da se instalira. Probaj kasnije.'));
       return key;
     },
-    // One anonymous +1 the first time a game is installed (never for an update, never for the admin). True if it was counted.
-    countInstall: async (slug, os) => {
-      if (session && session.email === ADMIN_EMAIL) return true;
-      try {
-        await call(dbUrl(`realDownloads/${slug}/${os}`), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{".sv":{"increment":1}}' });
-        return true;
-      } catch { return false; }
+    // A free game that is installed goes into the player's library, like a bought one, so the admin page can count players.
+    noteFree: async (slug) => {
+      if (!session || info.status !== 'signedIn' || (info.library || []).includes(slug)) return false;
+      const uid = session.uid;
+      try { await dbPut(`library/${uid}/${slug}`, { source: 'free', at: NOW }); } catch { return false; } // next time then
+      if (session && session.uid === uid && info.status === 'signedIn') info.library = [...(info.library || []), slug];
+      return true;
     },
     gameInfo: async (slug) => {
       if (!session || info.status !== 'signedIn') throw fail('denied');

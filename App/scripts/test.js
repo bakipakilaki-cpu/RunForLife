@@ -195,9 +195,13 @@ async function player(name, email) {
     global.fetch = real;
   }
   {
-    const was = await peek('realDownloads/mouysu/macos') || 0;
-    ok('a first install adds one to the download counter', await acc.countInstall('mouysu', 'macos') && await peek('realDownloads/mouysu/macos') === was + 1);
-    ok('an unknown game is not counted', !(await acc.countInstall('something-else', 'macos')));
+    await seed('catalog/free-game', { title: 'Free', priceCents: 0, currency: 'EUR', published: true });
+    await seed('catalog/paid-game', { title: 'Paid', priceCents: 500, currency: 'EUR', published: true });
+    ok('an installed free game goes into the library', await acc.noteFree('free-game') && (await peek(`library/${uid}/free-game`)).source === 'free' && acc.owns('free-game'));
+    ok('and is saved only once', !(await acc.noteFree('free-game')));
+    await seed(`admins/${uid}`, null); // the admin may add anything, a player may not
+    ok('a paid game cannot get in this way', !(await acc.noteFree('paid-game')) && await peek(`library/${uid}/paid-game`) === null);
+    await seed(`admins/${uid}`, true);
     const r = await fetch(`${DB}/realDownloads/app/windows.json?${NS}&x-http-method-override=PUT`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: '{".sv":{"increment":1}}' });
     ok('the website counts a download the way a browser sends it', r.ok && await peek('realDownloads/app/windows') === 1, String(r.status));
   }

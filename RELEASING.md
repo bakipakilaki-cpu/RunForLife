@@ -149,9 +149,10 @@ Try the app locally with `cd App && npm install && npm start`.
 
 ### Counting real downloads
 
-The Downloads tab on `/admin/` shows `realDownloads/<game>/<system>` from the accounts database: first downloads on the
-website, first installs in the app (1.4.4 or newer) and the one-command installs, never updates. A new game must be added to
-`COUNTED` in `Accounts/rules/build-rules.mjs`, then `cd Accounts && npm run deploy:rules`.
+The Downloads tab on `/admin/` counts accounts that have each game. Bought games are in `library/` already; app 1.4.5 or newer
+also puts installed free games there, but only if the game is in the database `catalog/` with price 0 (admin page, Games, Add a game).
+Next to it are first downloads on the website without an account (`realDownloads/`), never updates. For those a new game must be
+added to `COUNTED` in `Accounts/rules/build-rules.mjs`, then `cd Accounts && npm run deploy:rules`.
 
 ### Signing the app (no more warnings)
 

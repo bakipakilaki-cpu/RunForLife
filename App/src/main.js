@@ -134,6 +134,19 @@ function autoUpdate() {
   }
 }
 
+/* ---------- free games in the player's library ---------- */
+let noting = false;
+async function noteFreeGames() {
+  if (TEST || noting || !signedIn()) return;
+  noting = true;
+  try {
+    for (const slug of Object.keys(installs)) {
+      const g = gameOf(slug);
+      if (g && !(g.priceCents > 0) && !installs[slug].broken) await account.noteFree(slug);
+    }
+  } finally { noting = false; }
+}
+
 /* ---------- install queue ---------- */
 const signedIn = () => !!account && account.info().status === 'signedIn';
 // A free game needs nothing; a paid one must be in the account's library.
@@ -184,12 +197,7 @@ async function next() {
     if (first ? settings.desktopShortcut : keep.desktop) installs[q.slug].desktop = safeShortcut('desktop', q.slug, installs[q.slug], title, desc);
     if (first ? settings.menuShortcut : keep.menu) installs[q.slug].menu = safeShortcut('menu', q.slug, installs[q.slug], title, desc);
     saveInstalls();
-    // The download counter: the first install of a game on this computer, never an update or a reinstall.
-    const counted = settings.counted || [];
-    if (!counted.includes(q.slug)) {
-      settings.counted = [...counted, q.slug]; saveSettings();
-      if (!prev && !TEST) account.countInstall(q.slug, PLATFORM);
-    }
+    noteFreeGames();
     // The copy found on the computer is now replaced: move it to the Trash so only one is left.
     if (prev && prev.external) await shell.trashItem(path.join(prev.dir, prev.entry)).catch(() => {});
     const verb = !prev ? T('is installed', 'je instalirana') : cmpVer(v.version, prev.version) > 0 ? T('is updated to', 'je ažurirana na') : T('is now on version', 'je sada na verziji');
@@ -529,7 +537,7 @@ app.whenReady().then(async () => {
     emulators: DEV_EMULATORS, site: ACCOUNT_SITE, platform: PLATFORM, T,
     // With the local emulators nobody may pay real money: Ko-fi links go to a pretend page of the local website.
     openUrl: (url) => shell.openExternal(DEV_EMULATORS && url.startsWith('https://ko-fi.com/') ? `${ACCOUNT_SITE}/pretend-kofi?item=${encodeURIComponent(url.split('/').pop())}` : url),
-    onChange: () => { push(); const on = signedIn(); if (on && !wasSignedIn) account.setStatus('online'); wasSignedIn = on; },
+    onChange: () => { push(); const on = signedIn(); if (on && !wasSignedIn) { account.setStatus('online'); noteFreeGames(); } wasSignedIn = on; },
     onBonus: () => notify('ok', T('You got €1 in credits for using the PB Studios App.', 'Dobio si 1 € kredita za korišćenje PB Studios aplikacije.')),
   });
   account.start();
