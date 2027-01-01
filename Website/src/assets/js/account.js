@@ -822,7 +822,44 @@ function initAdmin() {
   const empty = (cols, text) => `<tr><td class="empty" colspan="${cols}">${E(text)}</td></tr>`;
   const btn = (attrs, label, cls = 'btn-ghost') => `<button class="btn ${cls} btn-sm" type="button" ${attrs}>${E(label)}</button>`;
 
+  // Downloads: GitHub counts them for every release file. Read live, no account needed.
+  async function loadDownloads() {
+    const table = $('[data-dl-table]', root);
+    const items = JSON.parse(table.dataset.items);
+    try {
+      const rel = {};
+      for (const repo of new Set(items.map((x) => x[1]))) {
+        rel[repo] = [];
+        for (let page = 1, got = 100; got === 100; page++) {
+          const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, { cache: 'no-cache' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const part = await r.json();
+          got = part.length;
+          rel[repo].push(...part);
+        }
+      }
+      const osOf = (n) => (/windows|\.exe$/i.test(n) ? 'windows' : /macos|\.dmg$/i.test(n) ? 'macos' : 'linux');
+      const rows = items.map(([title, repo, prefix]) => {
+        const n = { title, windows: 0, macos: 0, linux: 0, all: 0, version: '', latest: 0 };
+        rel[repo].filter((r) => !r.draft && r.tag_name.startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(r.tag_name.slice(prefix.length)))
+          .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))
+          .forEach((r, i) => {
+            const sum = r.assets.reduce((s, a) => { n[osOf(a.name)] += a.download_count; return s + a.download_count; }, 0);
+            n.all += sum;
+            if (i === 0) { n.version = r.tag_name.slice(prefix.length); n.latest = sum; }
+          });
+        return n;
+      }).sort((a, b) => b.all - a.all);
+      table.innerHTML = `<thead><tr>${[t('Game', 'Igra'), t('Total', 'Ukupno'), 'Windows', 'macOS', 'Linux', t('Newest version', 'Najnovija verzija')].map((h) => `<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${
+        rows.map((n) => `<tr><td class="who"><b>${E(n.title)}</b></td><td><b>${n.all}</b></td><td>${n.windows}</td><td>${n.macos}</td><td>${n.linux}</td><td class="sub">${n.version ? `${E(n.version)}: ${n.latest}` : '—'}</td></tr>`).join('')}</tbody>`;
+    } catch (e) {
+      console.warn('[downloads]', e);
+      table.innerHTML = `<tbody>${empty(6, t('GitHub did not send the numbers. Wait a little and press Refresh.', 'GitHub nije poslao brojeve. Sačekaj malo i pritisni Osveži.'))}</tbody>`;
+    }
+  }
+
   async function load() {
+    loadDownloads();
     const keys = ['profiles', 'wallets', 'library', 'status', 'orders', 'giftCodes', 'catalog', 'bans', 'downloads', 'payments', 'verified', 'shop', 'config'];
     const vals = await Promise.all(keys.map(read));
     D = Object.fromEntries(keys.map((k, i) => [k, vals[i] || {}]));

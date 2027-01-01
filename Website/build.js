@@ -1232,7 +1232,7 @@ function pageAdmin() {
     </header>
     ${msg}
     <div class="stats" data-stats></div>
-    <nav class="tabs" role="tablist">${tab('accounts', 'Accounts', true)}${tab('orders', 'Orders')}${tab('codes', 'Gift codes')}${tab('games', 'Games')}${tab('shop', 'Shop')}</nav>
+    <nav class="tabs" role="tablist">${tab('accounts', 'Accounts', true)}${tab('orders', 'Orders')}${tab('codes', 'Gift codes')}${tab('games', 'Games')}${tab('downloads', 'Downloads')}${tab('shop', 'Shop')}</nav>
 
     <section class="admin-panel" data-panel="accounts">
       <input class="admin-search" type="search" data-search placeholder="Search by username" aria-label="Search by username">
@@ -1274,6 +1274,11 @@ function pageAdmin() {
         <button class="btn btn-primary" type="submit">Add game</button>
       </form>
       <p class="small">New versions of a game come out through GitHub (a vX.Y.Z tag); the store and the PB Studios App pick them up by themselves. The download link is hidden: only players who own the game can read it.</p>
+    </section>
+
+    <section class="admin-panel" data-panel="downloads" hidden>
+      <p class="small">How many times the files of each game were downloaded, all versions together. Updates, our own installs and automatic checks count too, so this is not the number of players.</p>
+      <div class="table-wrap"><table class="admin-table" data-dl-table data-items='${esc(JSON.stringify([...games.map((g) => [g.title, g.repo, g.tagPrefix || 'v']), ['PB Studios App', site.app.repo, site.app.tagPrefix]]))}'></table></div>
     </section>
 
     <section class="admin-panel" data-panel="shop" hidden>
